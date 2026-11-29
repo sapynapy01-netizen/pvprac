@@ -18,8 +18,10 @@ pub fn client() -> &'static reqwest::Client {
         reqwest::Client::builder()
             .user_agent(USER_AGENT)
             .connect_timeout(Duration::from_secs(10))
-            .pool_idle_timeout(Duration::from_secs(30))
+            .pool_idle_timeout(Duration::from_secs(60))
+            .pool_max_idle_per_host(32)   // Mojang/CurseForge/Modrinth each serve files from many hostnames; keep more warm connections so new downloads don't pay a fresh TLS handshake
             .tcp_nodelay(true)
+            .tcp_keepalive(Duration::from_secs(30))
             .build()
             .expect("http client")
     })
@@ -165,7 +167,7 @@ pub async fn download_many(tasks: Vec<Task>, on_progress: impl Fn(Progress) + Se
                 Err(e) => Err(format!("Could not download {} ({e}). Check your internet connection and press Play to retry.", t.dest.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())),
             }
         }
-    })).buffer_unordered(16).collect().await;
+    })).buffer_unordered(48).collect().await;   // was 16: most asset/mod files are a few KB, so the limit was the handshake count, not bandwidth
     emit(true);
     results.into_iter().find(|r| r.is_err()).unwrap_or(Ok(()))
 }

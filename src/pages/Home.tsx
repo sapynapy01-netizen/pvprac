@@ -9,6 +9,12 @@ import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 
 const skinCache: Record<string, SkinInfo | null> = {}
 
+/** Forces a re-render every second so "X seconds ago" labels stay live instead of freezing until something else updates. */
+export function useTicker(ms = 1000) {
+  const [, setN] = useState(0)
+  useEffect(() => { const t = setInterval(() => setN(n => n + 1), ms); return () => clearInterval(t) }, [ms])
+}
+
 export function timeAgo(iso?: string): string {
   if (!iso) return ''
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
@@ -21,6 +27,7 @@ export function Home(p: {
   onLaunch: (id: string) => void; onAddAccount: () => void; onSelectAccount: (id: string) => void
   onOpenProfile: (id: string) => void; onNew: () => void; onSelect: (id: string) => void; onAll: () => void; onServers: () => void
 }) {
+  useTicker(1000)
   const [skins, setSkins] = useState<Record<string, SkinInfo | null>>(() => ({ ...skinCache }))
   const [steve, setSteve] = useState<SkinInfo | null>(skinCache['__steve'] ?? null)
   useEffect(() => { if (!steve) void window.api.skin({ type: 'offline', uuid: '', name: 'Steve' }).then(s => { skinCache['__steve'] = s; setSteve(s) }) }, [steve])

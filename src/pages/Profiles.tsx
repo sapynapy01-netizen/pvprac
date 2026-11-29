@@ -5,11 +5,12 @@ import bg from '../assets/bg.webp'
 import logo from '../assets/logo.png'
 import { PlayButton } from '../components/PlayButton'
 import { profileSubtitle } from '../components/ProfileIcon'
-import { timeAgo } from './Home'
+import { timeAgo, useTicker } from './Home'
 
 export function Profiles({ profiles, states, onLaunch, onOpen, onNew }: {
   profiles: Profile[]; states: Record<string, LaunchState>; onLaunch: (id: string) => void; onOpen: (id: string) => void; onNew: () => void
 }) {
+  useTicker(1000)
   const [q, setQ] = useState('')
   const shown = profiles.filter(p => p.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (

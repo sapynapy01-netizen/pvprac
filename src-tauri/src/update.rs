@@ -31,9 +31,22 @@ pub async fn install(app: tauri::AppHandle) -> Result<(), String> {
             .and_then(|x| x["browser_download_url"].as_str()).ok_or("The release has no installer file.")?.to_string();
         let dest = std::env::temp_dir().join("pvprac-launcher-update.exe");
         crate::http::download_file(&url, &dest, &crate::http::DlOpts::default()).await?;
-        std::process::Command::new(&dest).args(["/P", "/UPDATE"]).spawn().map_err(|e| e.to_string())?;
         crate::servers::stop_all().await;
-        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+
+        // The running launcher's own .exe is locked while this process is alive, so the silent install (/S, the real
+        // NSIS switch - the old code sent made-up flags the installer ignored, which is why nothing happened) has to run
+        // AFTER we exit, then relaunch us. A tiny detached `cmd` does the waiting; `app.exit(0)` below starts the clock.
+        let app_exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let script = format!(
+            "@echo off\r\n:wait\r\ntasklist /fi \"PID eq {pid}\" | find \"{pid}\" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n\"{inst}\" /S\r\nstart \"\" \"{app}\"\r\ndel \"%~f0\"\r\n",
+            pid = std::process::id(), inst = dest.to_string_lossy(), app = app_exe.to_string_lossy());
+        let bat = std::env::temp_dir().join("pvprac-update.bat");
+        std::fs::write(&bat, script).map_err(|e| e.to_string())?;
+        #[cfg(windows)] use std::os::windows::process::CommandExt as _;
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(["/c", "start", "/min", "", &bat.to_string_lossy()]);
+        #[cfg(windows)] { cmd.creation_flags(0x0800_0000); } // CREATE_NO_WINDOW
+        cmd.spawn().map_err(|e| e.to_string())?;
         app.exit(0);
         Ok(())
     }
