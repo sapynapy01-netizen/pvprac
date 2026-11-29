@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      PVPRAC_MS_CLIENT_ID: ${{ vars.PVPRAC_MS_CLIENT_ID }}   # your Azure app id, set under Settings > Secrets and variables > Actions > Variables
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
