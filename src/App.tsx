@@ -1,0 +1,121 @@
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import type { LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
+import bgImg from './assets/bg.webp'
+import { TitleBar } from './components/TitleBar'
+import { Rail } from './components/Rail'
+import type { Page } from './components/TitleBar'
+const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
+const AccountDialog = lazy(() => import('./components/AccountDialog').then(m => ({ default: m.AccountDialog })))
+const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => ({ default: m.CreateProfile })))
+import { isBusy } from './components/PlayButton'
+import { Home } from './pages/Home'
+const Profiles = lazy(() => import('./pages/Profiles').then(m => ({ default: m.Profiles })))
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
+const Browse = lazy(() => import('./pages/Browse').then(m => ({ default: m.Browse })))
+const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })))
+import { BigTip } from './components/BigTip'
+
+/** "#E8C547" -> "232 197 71", plus a text color that stays readable on top of it. */
+function applyAccent(hex: string) {
+  const n = parseInt(hex.replace('#', ''), 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const root = document.documentElement.style
+  root.setProperty('--accent', `${r} ${g} ${b}`)
+  root.setProperty('--accent-ink', luma > 140 ? '8 14 8' : '255 255 255')
+}
+
+export default function App() {
+  const [page, setPage] = useState<Page>('home')
+  const [openId, setOpenId] = useState<string>('')
+  const [profileTab, setProfileTab] = useState<'content' | 'worlds' | 'logs' | 'settings'>('content')
+  const [settings, setSettings] = useState<S | null>(null)
+  const [accounts, setAccounts] = useState<PublicAccount[]>([])
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [states, setStates] = useState<Record<string, LaunchState>>({})
+  const [accountDialog, setAccountDialog] = useState(false)
+  const [createDialog, setCreateDialog] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [browseId, setBrowseId] = useState<string | null>(null)
+
+  const refresh = useCallback(async () => {
+    const [s, a, p] = await Promise.all([window.api.settings.get(), window.api.accounts.list(), window.api.profiles.list()])
+    setSettings(s); setAccounts(a); setProfiles(p)
+  }, [])
+
+  useEffect(() => {
+    void refresh()
+    return window.api.onGameState(st => {
+      setStates(m => ({ ...m, [st.profileId]: st }))
+      if (st.stage === 'running' || st.stage === 'idle') void refresh()
+    })
+  }, [refresh])
+  useEffect(() => { applyAccent('#AEB4BC') }, [])
+  const gameRunning = Object.values(states).some(s => s.stage === 'running')
+  useEffect(() => { document.documentElement.classList.toggle('game-running', gameRunning) }, [gameRunning])
+  useEffect(() => {
+    if (!settings) return
+    { const z = settings.uiScale ?? 100; if (z === 100) document.documentElement.style.removeProperty('zoom'); else document.documentElement.style.zoom = String(z / 100) }
+    document.documentElement.classList.toggle('no-anim', settings.animations === false || gameRunning)
+    document.documentElement.style.setProperty('--bgsteps', String(Math.max(1, Math.round((settings.backgroundFps ?? 24) * 40))))
+  }, [settings?.uiScale, settings?.animations, settings?.backgroundFps, gameRunning])
+
+  if (!settings) return null
+  const account = accounts.find(a => a.id === settings.selectedAccount) ?? null
+  const selected = profiles.find(p => p.id === settings.profile)?.id ?? profiles[0]?.id ?? ''
+  const update = (patch: Partial<S>) => { setSettings({ ...settings, ...patch }); void window.api.settings.set(patch) }
+
+  const play = (id: string) => {
+    if (!account) { setAccountDialog(true); return }
+    if (isBusy(states[id])) return
+    setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
+    void window.api.game.launch(id)
+  }
+  const openProfile = (id: string, tab: 'content' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
+  const current = profiles.find(p => p.id === openId) ?? profiles[0] ?? null
+  const selectAccount = async (id: string) => { await window.api.accounts.select(id); await refresh() }
+
+  return (
+    <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'} className="relative flex h-full overflow-hidden bg-pond">
+      <TitleBar />
+      <BigTip />
+      <UpdateBanner />
+      <Rail page={page} language={settings.language ?? 'en'} onPage={setPage} onSettings={() => setSettingsOpen(true)} />
+      <Suspense fallback={null}>
+      <main className="min-w-0 flex-1">
+        {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} accounts={accounts} animate={settings.bgMode !== 'off' && settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)} onSelectAccount={id => void selectAccount(id)}
+          onOpenProfile={openProfile} onNew={() => setCreateDialog(true)} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} />}
+        {page === 'profiles' && <Panel><Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => setCreateDialog(true)} /></Panel>}
+        {page === 'profile' && current && <Panel><ProfilePage key={current.id} initialTab={profileTab} profile={current} state={states[current.id]} onBack={() => setPage('profiles')} onLaunch={() => play(current.id)}
+          onBrowse={() => { setBrowseId(current.id); setPage('browse') }} onChanged={refresh} /></Panel>}
+        {page === 'browse' && <Panel><Browse profiles={profiles} profileId={browseId ?? selected} onProfile={setBrowseId} onInstalled={id => openProfile(id, 'content')} /></Panel>}
+        {page === 'servers' && <Servers />}
+      </main>
+      {settingsOpen && <SettingsModal settings={settings} onChange={update} onClose={() => setSettingsOpen(false)} onReset={() => { void window.api.settings.reset().then(setSettings) }} />}
+      {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
+      {createDialog && <CreateProfile onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); openProfile(p.id) }} />}
+      </Suspense>
+    </div>
+  )
+}
+
+function Panel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative h-full p-5 pt-10">
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: `linear-gradient(rgba(6,8,12,.82), rgba(6,8,12,.9)), url(${bgImg})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+      <div className="relative h-full overflow-hidden rounded-2xl border border-white/10 bg-black/30 shadow-2xl backdrop-blur-md">{children}</div>
+    </div>)
+}
+
+function UpdateBanner() {
+  const [u, setU] = useState<{ version?: string; url?: string } | null>(null)
+  useEffect(() => { const t = setTimeout(() => { void window.api.checkUpdate().then(r => r.available && setU(r)).catch(() => {}) }, 4000); return () => clearTimeout(t) }, [])
+  if (!u) return null
+  return (
+    <div className="absolute left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-emerald-400/30 bg-[#0c1410]/95 px-4 py-2 text-sm shadow-xl">
+      <span className="font-semibold text-emerald-300">Update available</span><span className="text-white/60">v{u.version}</span>
+      <button className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-black hover:bg-emerald-400" onClick={() => u.url && void window.api.openExternal(u.url)}>Download</button>
+      <button aria-label="Dismiss" className="text-white/40 hover:text-white" onClick={() => setU(null)}>×</button>
+    </div>
+  )
+}

@@ -1,0 +1,99 @@
+export interface Settings {
+  accent: string            // hex, e.g. #62C43A
+  ramMb: number
+  jvmArgs: string
+  width: number
+  height: number
+  fullscreen: boolean
+  gameDir: string
+  performanceFlags: boolean // tuned JVM flags for smoother frame times
+  highPerfGpu: boolean      // Windows: ask for the fast GPU on dual-GPU laptops
+  closeOnLaunch: boolean
+  selectedAccount: string | null
+  profile: string
+  showGameLog: boolean      // open the live game log window when the game launches
+  bgMode: 'smooth' | 'low' | 'off'
+  timeOfDay: 'cycle' | 'day' | 'sunset' | 'night'
+  selectedServer: string | null
+  // --- launcher ---
+  openOnStartup: boolean
+  startupMode: 'tray' | 'window'
+  discordRpc: boolean
+  language: 'en' | 'ur' | 'es' | 'fr' | 'de' | 'pt-BR' | 'ru' | 'zh-CN' | 'ja' | 'ko' | 'ar' | 'hi' | 'tr' | 'id' | 'it' | 'nl' | 'pl' | 'bn' | 'fa' | 'vi'
+  sendErrorReports: boolean
+  uiScale: number            // percent, 50..100
+  animations: boolean
+  graphicsRenderer: 'auto' | 'gpu' | 'software'
+  backgroundFps: 15 | 24 | 30 | 60
+  // --- game ---
+  java8: string; java17: string; java21: string; java25: string   // custom runtime paths ('' = managed)
+  javaOverride: { j8: boolean; j17: boolean; j21: boolean; j25: boolean }
+  prelaunchHook: string
+  postExitHook: string
+  wrapperHook: string
+  envVars: string            // KEY=VALUE separated by ; or newline
+  consoleOnLaunch: 'off' | 'primary' | 'secondary'
+  onGameStart: 'keep' | 'minimize' | 'close'
+}
+
+export interface PublicAccount {
+  id: string
+  type: 'msa' | 'offline'
+  name: string
+  uuid: string
+}
+
+export interface DeviceCodeInfo { userCode: string; verificationUri: string }
+
+export type LoaderKind = 'vanilla' | 'fabric'
+
+export interface Profile {
+  id: string
+  name: string
+  mcVersion: string
+  loader: LoaderKind
+  loaderVersion?: string
+  ramMb?: number             // overrides the global memory setting
+  jvmArgs?: string           // overrides the global JVM arguments
+  color: string
+  lastPlayed?: string
+  playSeconds?: number
+  quickServer?: string
+}
+
+export interface McVersionInfo { id: string; type: 'release' | 'snapshot'; releaseTime: string; fabric: boolean }
+
+export type ProjectType = 'mod' | 'modpack' | 'resourcepack' | 'shader'
+export interface BrowseHit { id: string; slug: string; title: string; description: string; icon: string | null; downloads: number; author: string }
+export interface InstalledItem { id: string; title: string; type: ProjectType; file: string; version: string; dep?: boolean; manual?: boolean; enabled?: boolean; icon?: string }
+export interface MigrateResult { updated: string[]; failed: { title: string; reason: string }[] }
+export interface WorldEntry { name: string; modified: number }
+
+export type LaunchStage = 'idle' | 'account' | 'java' | 'mods' | 'game' | 'starting' | 'running' | 'error'
+export interface LaunchState {
+  profileId: string
+  stage: LaunchStage
+  label: string
+  progress: number | null   // 0..1, null = indeterminate
+  detail?: string
+  error?: string
+}
+
+
+
+export interface SystemInfo {
+  customMsApp: boolean; totalMemMb: number; platform: string; defaultGameDir: string; appVersion: string }
+
+export interface UpdateCheck { current: string; latest: string | null; updated: boolean; error?: string }
+
+// ---------- hosted servers ----------
+export type ServerKind = 'paper' | 'vanilla' | 'fabric'
+export type ServerState = 'stopped' | 'starting' | 'running' | 'stopping'
+export interface HostedServer {
+  id: string; name: string; kind: ServerKind; mcVersion: string; ramMb: number; port: number; jvmArgs: string
+}
+export interface ServerStatusMsg { id: string; state: ServerState; label?: string; progress?: number | null; error?: string }
+export interface ServerMetrics { cpuPercent: number | null; ramBytes: number | null; ramLimitBytes: number; storageBytes: number; diskFreeBytes: number; uptimeSeconds: number }
+export interface FileEntry { name: string; dir: boolean; size: number }
+export interface BackupEntry { name: string; size: number; time: string }
+export interface SkinInfo { dataUrl: string; slim: boolean }

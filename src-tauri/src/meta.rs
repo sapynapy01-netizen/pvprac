@@ -1,0 +1,321 @@
+//! Minecraft/Fabric version lists, Modrinth browse + install, skins, log redaction/upload.
+use crate::{http::{self, client}, store};
+use base64::Engine as _;
+use regex::Regex;
+use serde_json::{json, Value};
+use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::{Mutex, OnceLock}, time::Duration};
+
+// ====================================================================== versions
+const OLDEST: &str = "2014-09-01";   // Minecraft 1.8 is the oldest version the launcher supports
+
+pub fn versions_cache() -> PathBuf { store::user_dir().join("versions-cache.json") }
+
+/// Read a previously saved list synchronously so the version picker can render immediately.
+pub fn read_cached_versions() -> Option<Value> {
+    let v: Value = store::read_json(&versions_cache())?;
+    if v["versions"].is_array() { Some(v) } else { None }
+}
+
+pub async fn list_versions() -> Result<Value, String> {
+    let (manifest, game, loaders) = tokio::join!(
+        http::get_json::<Value>("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json", 10_000),
+        http::get_json::<Value>("https://meta.fabricmc.net/v2/versions/game", 10_000),
+        http::get_json::<Value>("https://meta.fabricmc.net/v2/versions/loader", 10_000),
+    );
+    match manifest {
+        Ok(m) => {
+            let fabric: HashSet<String> = game.ok().and_then(|g| g.as_array().map(|a| a.iter().filter_map(|v| v["version"].as_str().map(String::from)).collect())).unwrap_or_default();
+            let latest_loader = loaders.ok().and_then(|l| l.as_array().and_then(|a| a.iter().find(|x| x["stable"] == true).and_then(|x| x["version"].as_str().map(String::from))));
+            let versions: Vec<Value> = m["versions"].as_array().cloned().unwrap_or_default().into_iter()
+                .filter(|v| matches!(v["type"].as_str(), Some("release") | Some("snapshot")) && v["releaseTime"].as_str().unwrap_or("") >= OLDEST)
+                .map(|v| { let id = v["id"].as_str().unwrap_or("").to_string(); json!({ "id": id, "type": v["type"], "releaseTime": v["releaseTime"], "fabric": fabric.contains(&id) }) })
+                .collect();
+            let out = json!({ "versions": versions, "latestLoader": latest_loader });
+            let _ = store::atomic_write(&versions_cache(), out.to_string().as_bytes());
+            Ok(out)
+        }
+        Err(e) => {
+            crate::log(&format!("version list fetch failed: {e}"));
+            read_cached_versions().ok_or("Could not load the Minecraft version list. Check your internet connection.".into())
+        }
+    }
+}
+
+// ====================================================================== modrinth
+const API: &str = "https://api.modrinth.com/v2";
+fn folder(t: &str) -> &'static str { match t { "modpack" => "modpacks", "resourcepack" => "resourcepacks", "shader" => "shaderpacks", _ => "mods" } }
+const TYPES: [&str; 4] = ["mod", "modpack", "resourcepack", "shader"];
+
+pub async fn search(o: &Value, mc: &str, loader: &str) -> Result<Value, String> {
+    let ty = o["type"].as_str().unwrap_or("mod");
+    let mut facets: Vec<Vec<String>> = vec![vec![format!("project_type:{ty}")], vec![format!("versions:{mc}")]];
+    if ty == "mod" { facets.push(vec![format!("categories:{loader}")]); }
+    if let Some(c) = o["category"].as_str().filter(|c| !c.is_empty()) { facets.push(vec![format!("categories:{c}")]); }
+    let query = o["query"].as_str().unwrap_or("");
+    let url = reqwest::Url::parse_with_params(&format!("{API}/search"), [
+        ("query", query.to_string()), ("facets", serde_json::to_string(&facets).unwrap()), ("limit", "20".into()),
+        ("offset", o["offset"].as_u64().unwrap_or(0).to_string()), ("index", if query.is_empty() { "downloads".into() } else { "relevance".to_string() }),
+    ]).map_err(|e| e.to_string())?;
+    let r: Value = http::get_json(url.as_str(), 10_000).await?;
+    let hits: Vec<Value> = r["hits"].as_array().cloned().unwrap_or_default().iter().map(|h| json!({
+        "id": h["project_id"], "slug": h["slug"], "title": h["title"], "description": h["description"],
+        "icon": h["icon_url"], "downloads": h["downloads"], "author": h["author"] })).collect();
+    Ok(json!({ "hits": hits, "total": r["total_hits"] }))
+}
+
+fn manifest_file(dir: &Path) -> PathBuf { dir.join(".blockforge-installed.json") }
+fn read_manifest(dir: &Path) -> serde_json::Map<String, Value> { store::read_json(&manifest_file(dir)).unwrap_or_default() }
+fn write_manifest(dir: &Path, m: &serde_json::Map<String, Value>) { let _ = store::atomic_write(&manifest_file(dir), serde_json::to_string_pretty(m).unwrap_or_default().as_bytes()); }
+
+/// Installs a project (id or slug) plus its required dependencies into the instance folder. Returns everything newly installed.
+pub fn install_project<'a>(dir: &'a Path, r: &'a str, ty: &'a str, mc: &'a str, loader: &'a str, is_dep: bool, depth: u32)
+    -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<Value>, String>> + Send + 'a>> {
+    Box::pin(async move {
+        let mut vurl = reqwest::Url::parse(&format!("{API}/project/{r}/version")).map_err(|e| e.to_string())?;
+        vurl.query_pairs_mut().append_pair("game_versions", &json!([mc]).to_string());
+        if ty == "mod" { vurl.query_pairs_mut().append_pair("loaders", &json!([loader]).to_string()); }
+        let purl = format!("{API}/project/{r}");
+        let (versions, project) = tokio::join!(
+            http::get_json::<Vec<Value>>(vurl.as_str(), 10_000),
+            http::get_json::<Value>(&purl, 10_000)
+        );
+        let versions = versions?;
+        let icon_url = project.as_ref().ok().and_then(|p| p["icon_url"].as_str().map(String::from));
+        let title = project.ok().and_then(|p| p["title"].as_str().map(String::from)).unwrap_or(r.to_string());
+        let v = versions.iter().find(|x| x["version_type"] == "release").or(versions.first())
+            .ok_or_else(|| format!("{title} has no {}build for Minecraft {mc}.", if ty == "mod" { format!("{loader} ") } else { String::new() }))?;
+        let files = v["files"].as_array().cloned().unwrap_or_default();
+        let f = files.iter().find(|x| x["primary"] == true).or(files.first()).ok_or("That project has no downloadable file.")?;
+        let filename = f["filename"].as_str().unwrap_or("download.jar");
+        let pid = v["project_id"].as_str().unwrap_or(r).to_string();
+        let manifest = read_manifest(dir);
+        let have = manifest.get(&pid).cloned();
+        let target = dir.join(folder(ty)).join(filename);
+        let mut done = Vec::new();
+
+        if !(have.as_ref().map(|h| h["file"] == filename).unwrap_or(false) && target.exists()) {
+            http::download_file(f["url"].as_str().unwrap_or(""), &target, &http::DlOpts {
+                hash: Some(http::Hash { alg: "sha512", hex: f["hashes"]["sha512"].as_str().unwrap_or("").into() }), ..Default::default() }).await?;
+            if let Some(h) = &have { if h["file"] != filename { let _ = fs::remove_file(dir.join(folder(h["type"].as_str().unwrap_or("mod"))).join(h["file"].as_str().unwrap_or(""))); } }
+            let mut item = json!({ "id": pid, "title": title, "type": ty, "file": filename, "version": v["version_number"] });
+            if is_dep { item["dep"] = json!(true); }
+            if let Some(u) = &icon_url { item["icon"] = json!(u); }
+            let mut m = read_manifest(dir);
+            let mut stored = item.clone();
+            if have.as_ref().map(|h| h["dep"] != true).unwrap_or(false) { stored.as_object_mut().unwrap().remove("dep"); }
+            m.insert(pid.clone(), stored);
+            write_manifest(dir, &m);
+            done.push(item);
+            crate::log(&format!("installed {title} {} -> {}", v["version_number"], target.display()));
+        }
+        if ty == "mod" && depth < 3 {
+            for d in v["dependencies"].as_array().cloned().unwrap_or_default() {
+                let Some(dp) = d["project_id"].as_str() else { continue };
+                if d["dependency_type"] != "required" || read_manifest(dir).contains_key(dp) { continue; }
+                match install_project(dir, dp, "mod", mc, loader, true, depth + 1).await {
+                    Ok(mut x) => done.append(&mut x),
+                    Err(e) => crate::log(&format!("dependency {dp} failed: {e}")),
+                }
+            }
+        }
+        Ok(done)
+    })
+}
+
+/// Older installs have no icon stored: fetch them all in one request and save them.
+pub async fn backfill_icons(dir: &Path) {
+    let mut m = read_manifest(dir);
+    let ids: Vec<String> = m.iter().filter(|(_, v)| v["icon"].is_null() && v["manual"] != true).map(|(k, _)| k.clone()).collect();
+    if ids.is_empty() { return; }
+    let url = format!("{API}/projects?ids={}", json!(ids));
+    let Ok(list) = http::get_json::<Vec<Value>>(&url, 8_000).await else { return };
+    for p in list {
+        if let (Some(id), Some(ic)) = (p["id"].as_str(), p["icon_url"].as_str()) { if let Some(e) = m.get_mut(id) { e["icon"] = json!(ic); } }
+    }
+    write_manifest(dir, &m);
+}
+
+/// Tracked items plus any jar the player dropped in by hand.
+pub fn list_installed(dir: &Path) -> Vec<Value> {
+    let m = read_manifest(dir);
+    let mut items: Vec<Value> = Vec::new();
+    for i in m.values() {
+        let p = dir.join(folder(i["type"].as_str().unwrap_or("mod"))).join(i["file"].as_str().unwrap_or(""));
+        let off = PathBuf::from(format!("{}.disabled", p.display()));
+        let mut it = i.clone();
+        if p.exists() { it["enabled"] = json!(true); items.push(it); } else if off.exists() { it["enabled"] = json!(false); items.push(it); }
+    }
+    let tracked: HashSet<String> = items.iter().map(|i| format!("{}/{}", i["type"].as_str().unwrap_or(""), i["file"].as_str().unwrap_or(""))).collect();
+    let ext = Regex::new(r"(?i)\.(jar|zip|mrpack)(\.disabled)?$").unwrap();
+    for ty in TYPES {
+        let Ok(rd) = fs::read_dir(dir.join(folder(ty))) else { continue };
+        for e in rd.flatten() {
+            let f = e.file_name().to_string_lossy().to_string();
+            let base = f.strip_suffix(".disabled").unwrap_or(&f).to_string();
+            if f.ends_with(".part") || tracked.contains(&format!("{ty}/{base}")) || !ext.is_match(&f) { continue; }
+            items.push(json!({ "id": format!("file:{ty}:{f}"), "title": ext.replace(&f, ""), "type": ty, "file": f, "version": "", "manual": true, "enabled": !f.ends_with(".disabled") }));
+        }
+    }
+    items
+}
+
+/// Enable/disable by renaming `x.jar` <-> `x.jar.disabled` (the game ignores the latter).
+pub fn set_enabled(dir: &Path, id: &str, enabled: bool) -> Result<(), String> {
+    let path = if let Some(rest) = id.strip_prefix("file:") {
+        let (ty, name) = rest.split_once(':').ok_or("Invalid item.")?;
+        if name.contains('/') || name.contains('\\') || name.contains("..") || !TYPES.contains(&ty) { return Err("Invalid file name.".into()); }
+        dir.join(folder(ty)).join(name.strip_suffix(".disabled").unwrap_or(name))
+    } else {
+        let m = read_manifest(dir);
+        let it = m.get(id).ok_or("That item is not installed.")?;
+        dir.join(folder(it["type"].as_str().unwrap_or("mod"))).join(it["file"].as_str().unwrap_or(""))
+    };
+    let off = PathBuf::from(format!("{}.disabled", path.display()));
+    if enabled { if off.exists() { fs::rename(&off, &path).map_err(|e| e.to_string())?; } }
+    else if path.exists() { fs::rename(&path, &off).map_err(|e| e.to_string())?; }
+    Ok(())
+}
+
+/// After a Minecraft version change: re-resolve every tracked item for the new version.
+/// Items with no build for it are disabled (not deleted) so the game still starts.
+pub async fn migrate(dir: &Path, mc: &str, loader: &str) -> Value {
+    let items: Vec<Value> = read_manifest(dir).values().cloned().collect();
+    let (mut updated, mut failed) = (Vec::new(), Vec::new());
+    for it in items {
+        let (id, ty, title) = (it["id"].as_str().unwrap_or("").to_string(), it["type"].as_str().unwrap_or("mod").to_string(), it["title"].as_str().unwrap_or("").to_string());
+        if ty == "mod" && loader == "vanilla" { continue; }
+        match install_project(dir, &id, &ty, mc, loader, it["dep"] == true, 0).await {
+            Ok(_) => updated.push(title),
+            Err(e) => { let _ = set_enabled(dir, &id, false); failed.push(json!({ "title": title, "reason": e })); }
+        }
+    }
+    json!({ "updated": updated, "failed": failed })
+}
+
+/// Re-check every tracked item for a newer build of the same Minecraft version.
+pub async fn update_all(dir: &Path, mc: &str, loader: &str) -> Value { migrate(dir, mc, loader).await }
+
+pub fn remove_installed(dir: &Path, id: &str) -> Result<(), String> {
+    if let Some(rest) = id.strip_prefix("file:") {
+        let (ty, name) = rest.split_once(':').ok_or("Invalid item.")?;
+        if name.contains('/') || name.contains('\\') || name.contains("..") || !TYPES.contains(&ty) { return Err("Invalid file name.".into()); }
+        let _ = fs::remove_file(dir.join(folder(ty)).join(name));
+        let _ = fs::remove_file(dir.join(folder(ty)).join(name.strip_suffix(".disabled").unwrap_or(name)));
+        return Ok(());
+    }
+    let mut m = read_manifest(dir);
+    let Some(it) = m.remove(id) else { return Ok(()) };
+    let f = dir.join(folder(it["type"].as_str().unwrap_or("mod"))).join(it["file"].as_str().unwrap_or(""));
+    let _ = fs::remove_file(&f);
+    let _ = fs::remove_file(PathBuf::from(format!("{}.disabled", f.display())));
+    write_manifest(dir, &m);
+    Ok(())
+}
+
+// ====================================================================== skins
+const STEVE_UUID: &str = "8667ba71b85a4004af54457a9734eed7";
+const DEFAULT_NAMEMC_SKIN: &str = "https://s.namemc.com/i/skin/texture/928b4b71727925c5.png";
+fn skin_cache() -> &'static Mutex<HashMap<String, Option<Value>>> { static C: OnceLock<Mutex<HashMap<String, Option<Value>>>> = OnceLock::new(); C.get_or_init(Default::default) }
+fn b64() -> base64::engine::GeneralPurpose { base64::engine::general_purpose::STANDARD }
+
+async fn fetch_png(url: &str, ms: u64) -> Option<Vec<u8>> {
+    let r = client().get(url).timeout(Duration::from_millis(ms)).send().await.ok()?;
+    if !r.status().is_success() { return None; }
+    Some(r.bytes().await.ok()?.to_vec())
+}
+
+async fn preferred_default_skin() -> Option<Value> {
+    let b = fetch_png(DEFAULT_NAMEMC_SKIN, 5000).await?;
+    // Only accept a real 64x64 PNG Minecraft skin texture.
+    if b.len() < 24 || b[..8] != [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] || u32::from_be_bytes(b[16..20].try_into().ok()?) != 64 || u32::from_be_bytes(b[20..24].try_into().ok()?) != 64 { return None; }
+    Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&b)), "slim": false }))
+}
+
+async fn skin_from_profile(id: &str) -> Option<(Option<Value>, bool)> {
+    let prof: Value = http::get_json(&format!("https://sessionserver.mojang.com/session/minecraft/profile/{id}"), 6000).await.ok()?;
+    let tex = prof["properties"].as_array()?.iter().find(|p| p["name"] == "textures")?;
+    let data: Value = serde_json::from_slice(&b64().decode(tex["value"].as_str()?).ok()?).ok()?;
+    let skin = &data["textures"]["SKIN"];
+    let url = skin["url"].as_str()?;
+    if !url.starts_with("http://textures.minecraft.net/") && !url.starts_with("https://textures.minecraft.net/") { return None; }
+    let bytes = fetch_png(url, 8000).await?;
+    Some((Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": skin["metadata"]["model"] == "slim" })), true))
+}
+
+async fn official_steve() -> Option<Value> { skin_from_profile(STEVE_UUID).await.and_then(|r| r.0) }
+
+fn steve_file() -> PathBuf { store::user_dir().join("skin-cache").join("steve.json") }
+
+/// The default Steve skin, cached on disk forever, so it is available instantly after the first run.
+pub async fn steve() -> Option<Value> {
+    if let Some(d) = store::read_json::<Value>(&steve_file()) { return Some(d); }
+    let d = official_steve().await?;
+    let _ = fs::create_dir_all(steve_file().parent().unwrap());
+    let _ = fs::write(steve_file(), d.to_string());
+    Some(d)
+}
+
+/// Returns IMMEDIATELY: a cached skin if we have one, otherwise Steve. Premium skins are fetched in the background
+/// and pushed to the UI with a `skin:updated` event, so adding an account never waits on the network.
+/// Offline accounts always use Steve.
+pub async fn fetch_skin(kind: &str, uuid: &str, _name: &str) -> Option<Value> {
+    if kind == "offline" { return steve().await; }
+    let key = format!("{kind}:{uuid}");
+    if let Some(c) = skin_cache().lock().unwrap().get(&key) { return c.clone(); }
+    let file = store::user_dir().join("skin-cache").join(format!("{}.json", hex::encode(<sha2::Sha256 as sha2::Digest>::digest(key.as_bytes()))));
+    if let Some(d) = store::read_json::<Value>(&file) {
+        if d["dataUrl"].as_str().map(|s| s.starts_with("data:image/png;base64,")).unwrap_or(false) { skin_cache().lock().unwrap().insert(key, Some(d.clone())); return Some(d); }
+    }
+    let (uuid2, key2) = (uuid.to_string(), key.clone());
+    tauri::async_runtime::spawn(async move {
+        if let Some((Some(skin), _)) = skin_from_profile(&uuid2).await {
+            skin_cache().lock().unwrap().insert(key2, Some(skin.clone()));
+            let _ = fs::create_dir_all(file.parent().unwrap());
+            let _ = fs::write(&file, skin.to_string());
+            crate::servers::emit_pub("skin:updated", json!({ "uuid": uuid2, "skin": skin }));
+        }
+    });
+    steve().await
+}
+fn urlenc(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
+
+// ====================================================================== logs
+/// Removes personal data before a log leaves the player's PC.
+pub fn redact(text: &str, player: Option<&str>) -> String {
+    let mut t = text.to_string();
+    for (re, rep) in [
+        (r"(?i)(--accessToken\s+)\S+", "${1}***"), (r"(?i)(--session\s+)\S+", "${1}***"),
+        (r"(?i)(token:)[A-Za-z0-9._-]{12,}(:[\w-]+)?", "${1}***"), (r"(?i)(Bearer\s+)[A-Za-z0-9._-]{12,}", "${1}***"),
+        (r"(?i)([A-Za-z]:\\Users\\)[^\\\r\n]+", "${1}<user>"), (r"(/Users/|/home/)[^/\s]+", "${1}<user>"),
+        (r"[\w.+-]+@[\w-]+\.[\w.-]+", "<email>"),
+    ] { t = Regex::new(re).unwrap().replace_all(&t, rep).to_string(); }
+    let ip = Regex::new(r"\b(?:\d{1,3}\.){3}\d{1,3}\b").unwrap();
+    t = ip.replace_all(&t, |c: &regex::Captures| {
+        let s = &c[0];
+        if s.starts_with("127.") || s.starts_with("0.0.0.0") || s.starts_with("10.") || s.starts_with("192.168.") { s.to_string() } else { "x.x.x.x".into() }
+    }).to_string();
+    if let Some(home) = dirs::home_dir().and_then(|h| h.file_name().map(|n| n.to_string_lossy().to_string())) { if home.len() > 2 { t = t.replace(&home, "<user>"); } }
+    if let Some(p) = player { if p.len() > 2 { t = t.replace(p, "<player>"); } }
+    t
+}
+
+/// Last `max` bytes of a file, starting on a line boundary.
+pub fn tail_file(file: &Path, max: usize) -> String {
+    let Ok(bytes) = fs::read(file) else { return String::new() };
+    let start = bytes.len().saturating_sub(max);
+    let text = String::from_utf8_lossy(&bytes[start..]).to_string();
+    if start > 0 { text.split_once('\n').map(|x| x.1.to_string()).unwrap_or(text) } else { text }
+}
+
+/// Uploads to mclo.gs (the log-sharing site Minecraft modders use) and returns the link.
+pub async fn upload_log(content: &str) -> Result<String, String> {
+    let lines: Vec<&str> = content.lines().collect();
+    let body = lines[lines.len().saturating_sub(20_000)..].join("\n");
+    let res = client().post("https://api.mclo.gs/1/log").form(&[("content", body)]).timeout(Duration::from_secs(20)).send().await.map_err(|e| e.to_string())?;
+    let status = res.status();
+    let j: Value = res.json().await.unwrap_or(Value::Null);
+    match (j["success"].as_bool(), j["url"].as_str()) {
+        (Some(true), Some(u)) if status.is_success() => Ok(u.to_string()),
+        _ => Err(j["error"].as_str().map(String::from).unwrap_or(format!("Upload failed ({}).", status.as_u16()))),
+    }
+}
