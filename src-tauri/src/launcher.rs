@@ -225,7 +225,8 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
     let rule = engine::current_ctx();
     let plan = engine::plan_install(&manifest, &root, &prof.mc_version, &rule)?;
     let index_same = state.as_ref().map(|st| st["assetIndex"] == plan.asset_index_id.as_str()).unwrap_or(false);
-    if !warm || !index_same || http::needs_download(&plan.asset_index_task) || plan.tasks.iter().any(http::needs_download) {
+    let needs_install = !warm || !index_same || http::needs_download(&plan.asset_index_task) || plan.tasks.iter().any(http::needs_download);
+    if needs_install {
         let st = step.clone();
         engine::install_game(&plan, &root, move |phase, p: Progress| {
             let ratio = if p.total_bytes > 0 { Some(p.done_bytes as f64 / p.total_bytes as f64) } else if p.total_files > 0 { Some(p.done_files as f64 / p.total_files as f64) } else { Some(1.0) };
@@ -233,6 +234,9 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
             if phase == "files" { st("game", "Downloading game files", span(0.35, 0.6, ratio), detail) } else { st("game", "Downloading sounds and textures", span(0.6, 0.97, ratio), detail) }
         }).await?;
     }
+    // A profile's very first launch writes hundreds of fresh jars/natives to disk and has no AppCDS archive yet,
+    // so it is normally slower to actually open its window than every later launch of the same profile.
+    let fresh_files = needs_install;
     let natives_dir = root.join("versions").join(&version_name).join("natives");
     fs::create_dir_all(&natives_dir).map_err(|e| e.to_string())?;
     engine::extract_natives(&plan.natives, &natives_dir)?;
@@ -297,7 +301,9 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
     game_flags(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("Could not start Java: {e}"))?;
 
-    // `ready` fires when the client reports its user (the window is opening), or after 25s as a fallback.
+    // `ready` fires once the client prints a line that only appears after its window/renderer is up, or after a
+    // fallback delay. The fallback is longer on a profile's first launch (see `fresh_files` above), so a slow first
+    // boot isn't shown as "running" well before the window actually exists.
     let ready = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let tail = Arc::new(Mutex::new(Vec::<String>::new()));
     let start_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
@@ -349,11 +355,14 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
                 { let mut t = tail.lock().unwrap(); t.push(line.to_string()); if t.len() > 40 { t.remove(0); } }
                 crate::log(&format!("[game] {line}"));
                 push_log(&app, &pid, line);
-                if line.contains("Setting user:") || line.contains("Backend library:") || line.contains("Reloading ResourceManager") { mr(); }
+                // These lines only print once LWJGL has created the game window and started loading into it.
+                // "Setting user:" used to be matched here too, but it prints during argument parsing, well before
+                // any window exists - that was marking the game "running" long before it actually was.
+                if line.contains("Backend library:") || line.contains("LWJGL Version") || line.contains("OpenAL initialized") || line.contains("Reloading ResourceManager") { mr(); }
             }
         });
     }
-    { let mr = mark_ready.clone(); tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(25)).await; mr(); }); }
+    { let mr = mark_ready.clone(); let wait = if fresh_files { 90 } else { 25 }; tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(wait)).await; mr(); }); }
 
     let started_at = std::time::Instant::now();
     let kill = Arc::new(Notify::new());
