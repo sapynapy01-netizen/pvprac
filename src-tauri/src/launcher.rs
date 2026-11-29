@@ -12,6 +12,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock},
     time::Duration,
 };
+use crate::procstats;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::{io::{AsyncBufReadExt, BufReader}, process::Command, sync::Notify};
 
