@@ -26,6 +26,9 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
                 let al = app.autolaunch();
                 let _ = if r["openOnStartup"] == true { al.enable() } else { al.disable() };
             }
+            if patch.get("instantLaunch").is_some() {
+                if r["instantLaunch"] == true { tauri::async_runtime::spawn(launcher::prewarm(app.clone())); } else { launcher::drop_prelaunched(); }
+            }
             if patch.get("discordRpc").is_some() { discord::configure(r["discordRpc"] == true); }
             ok(r)
         }

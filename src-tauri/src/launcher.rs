@@ -39,6 +39,12 @@ pub fn kill_game(id: &str) {
     for (k, n) in hit { killed().lock().unwrap().insert(k); n.notify_one(); }
 }
 
+/// Instant Launch was switched off: stop every hidden game nobody has claimed yet, so it stops using memory.
+pub fn drop_prelaunched() {
+    let ids: Vec<String> = prelaunched().lock().unwrap().iter().filter(|(_, e)| !e.claimed.load(std::sync::atomic::Ordering::SeqCst)).map(|(k, _)| k.clone()).collect();
+    for id in ids { kill_game(&id); }
+}
+
 /// True when this profile's game files, loader and natives were already downloaded by a previous launch or prewarm.
 pub fn is_prepared(prof: &profiles::Profile) -> bool {
     let root = store::game_dir();
@@ -236,7 +242,7 @@ fn prelaunched() -> &'static Mutex<HashMap<String, PrelaunchEntry>> { static R: 
 /// resource manager still takes real seconds that no launcher-side trick can skip - the only way around paying
 /// that cost at Play time is to have already paid it before Play is pressed.
 ///
-/// Opt-in via the "Instant launch" setting, off by default, because of real trade-offs: a real JVM+Minecraft
+/// On by default; the Home page has a switch for it. Real trade-offs: a real JVM+Minecraft
 /// process sits in memory (at idle priority, but not zero CPU/RAM) for as long as it's hidden and unclaimed; it
 /// only covers whichever single profile was prelaunched (switching profiles falls back to a normal launch); and
 /// Minecraft has no official "start hidden" flag, so the window can flash briefly before being minimized.

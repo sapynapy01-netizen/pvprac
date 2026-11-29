@@ -5,7 +5,7 @@ import type { LaunchState, Profile, PublicAccount, SetupStatus, Settings, System
 interface Row { id: string; title: string; detail: string; done: boolean; required: boolean; action?: { label: string; run: () => void } }
 
 /** "Good to go 4 / 5": what's ready for the selected profile, and a one-click way to fix whatever isn't. */
-export function SetupChecklist({ profile, account, state, onSignIn, onSettings, onOpenProfile }: {
+export function SetupChecklist({ profile, account, state, onSignIn, onOpenProfile }: {
   profile: Profile | null; account: PublicAccount | null; state?: LaunchState
   onSignIn: () => void; onSettings: () => void; onOpenProfile: (id: string) => void
 }) {
@@ -14,6 +14,10 @@ export function SetupChecklist({ profile, account, state, onSignIn, onSettings, 
   const [sys, setSys] = useState<SystemInfo | null>(null)
   const [preparing, setPreparing] = useState(false)
   const [open, setOpen] = useState(false)
+  const setInstant = (on: boolean) => {
+    setSettings(s => (s ? { ...s, instantLaunch: on } : s))
+    void window.api.settings.set({ instantLaunch: on }).then(setSettings).catch(() => {})
+  }
 
   const load = useCallback(() => {
     if (!profile) return
@@ -42,12 +46,11 @@ export function SetupChecklist({ profile, account, state, onSignIn, onSettings, 
     { id: 'java', title: 'Java', required: true, done: !!status?.javaReady, detail: status?.javaReady ? `Java ${status.javaMajor ?? ''} is installed.` : 'Downloads by itself the first time you play. Prepare it now to skip that wait.', action: status && !status.javaReady ? { label: preparing ? 'Preparing…' : 'Prepare now', run: () => { setPreparing(true); void window.api.setup.prepare() } } : undefined },
     { id: 'files', title: 'Game files', required: true, done: !!status?.gameReady, detail: status?.gameReady ? `Minecraft ${profile.mcVersion} is downloaded and ready.` : `Minecraft ${profile.mcVersion} will download the first time. Prepare it now so Play is quick.`, action: status && !status.gameReady ? { label: preparing ? 'Preparing…' : 'Prepare now', run: () => { setPreparing(true); void window.api.setup.prepare() } } : undefined },
     { id: 'ram', title: 'Memory', required: true, done: ramOk, detail: ramDetail, action: ramOk ? undefined : { label: 'Change', run: () => onOpenProfile(profile.id) } },
-    { id: 'instant', title: 'Instant Launch', required: false, done: !!settings?.instantLaunch, detail: settings?.instantLaunch ? 'The game is prepared in the background so Play is almost instant.' : 'Optional: keep the game ready in the background so Play opens almost instantly.', action: settings?.instantLaunch ? undefined : { label: 'Settings', run: onSettings } },
   ]
   const need = rows.filter(r => r.required)
   const doneCount = need.filter(r => r.done).length
   const allGood = doneCount === need.length
-  const shown = open || !allGood ? rows : rows.filter(r => !r.required && !r.done)
+  const shown = open || !allGood ? rows : []
 
   return (
     <section aria-label="Setup checklist" className="rounded-xl border border-white/[0.14] bg-[#101010]/80 p-4 backdrop-blur-md">
@@ -55,6 +58,13 @@ export function SetupChecklist({ profile, account, state, onSignIn, onSettings, 
         <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white/80">{allGood ? 'Good to go' : 'Getting ready'}</h2>
         <span className={`rounded-md border px-2 py-0.5 text-xs font-bold ${allGood ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300' : 'border-white/15 bg-white/[0.06] text-white/70'}`}>{doneCount} / {need.length}</span>
         <div className="flex-1" />
+        <label className="flex cursor-pointer items-center gap-2" title="Keeps the game ready in the background so Play opens almost instantly. Uses some memory while idle.">
+          <span className="text-xs font-bold uppercase tracking-wider text-white/70">Instant Launch</span>
+          <button role="switch" aria-checked={!!settings?.instantLaunch} aria-label="Instant Launch" disabled={!settings} onClick={() => setInstant(!settings?.instantLaunch)}
+            className={`relative h-6 w-11 shrink-0 rounded-full border transition ${settings?.instantLaunch ? 'border-emerald-400/60 bg-emerald-500/40' : 'border-white/20 bg-white/10'}`}>
+            <span className={`absolute top-0.5 rounded-full bg-white transition-all ${settings?.instantLaunch ? 'left-[22px]' : 'left-0.5'}`} style={{ width: 18, height: 18 }} />
+          </button>
+        </label>
         {allGood && <button onClick={() => setOpen(o => !o)} className="text-xs font-semibold text-white/45 hover:text-white">{open ? 'Hide' : 'Show all'}</button>}
       </div>
       {shown.length > 0 && (
