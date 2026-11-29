@@ -1,78 +1,121 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, Search, Trash2, Terminal, Activity, AlertTriangle, Layers } from 'lucide-react'
+import { Copy, Download, Search, Square } from 'lucide-react'
+import { Toggle } from './components/ui'
+import bg from './assets/bg.webp'
 
 type Filter = 'all' | 'process' | 'launcher'
-const tone = (line: string) => /\b(ERROR|FATAL|Exception|failed)\b/i.test(line) ? 'text-rose-300' : /\bWARN(?:ING)?\b/i.test(line) ? 'text-amber-300' : /^\[launcher\]/i.test(line) ? 'text-sky-300' : 'text-zinc-300'
-const isLauncher = (line: string) => /^\[launcher\]/i.test(line)
+type Stats = { osPid: number; elapsed: number; cpu: number; memMb: number; startSecs: number | null; ended: boolean }
 
-/** Live launch console shown when a game starts. */
+const isLauncher = (line: string) => /^\[launcher\]/i.test(line)
+const tone = (line: string) => /\b(ERROR|FATAL|Exception|failed)\b/i.test(line) ? 'text-rose-300' : /\bWARN(?:ING)?\b/i.test(line) ? 'text-amber-300' : 'text-white/85'
+const clock = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':')
+const mem = (mb: number) => mb >= 1024 ? `${(mb / 1024).toFixed(1)} GiB` : `${mb} MiB`
+
+const btn = 'flex h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.07] px-5 text-sm font-semibold text-white transition hover:bg-white/[0.14] active:scale-[.98]'
+
+/** Live console for a running game: output, playtime, CPU, memory and how long the game took to start. */
 export function LogWindow({ id, title }: { id: string; title: string }) {
   const [lines, setLines] = useState<string[]>([])
   const [follow, setFollow] = useState(true)
   const [paused, setPaused] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [st, setSt] = useState<Stats | null>(null)
+  const [msg, setMsg] = useState('')
   const pending = useRef<string[]>([])
+  const pausedRef = useRef(false)
   const box = useRef<HTMLDivElement>(null)
+  pausedRef.current = paused
 
   useEffect(() => {
     let alive = true
     void window.api.game.log(id).then(v => { if (alive) setLines(v) })
-    const off = window.api.onGameLog(m => {
+    const offLog = window.api.onGameLog(m => {
       if (m.id !== id) return
-      if (paused) pending.current.push(m.line)
+      if (pausedRef.current) pending.current.push(m.line)
       else setLines(old => old.length > 6000 ? [...old.slice(-4000), m.line] : [...old, m.line])
     })
-    return () => { alive = false; off() }
-  }, [id, paused])
+    const offStats = window.api.onGameStats(m => { if (m.profileId === id) setSt(m) })
+    return () => { alive = false; offLog(); offStats() }
+  }, [id])
 
-  useEffect(() => {
-    if (follow && box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [lines, follow, filter, query])
-  useEffect(() => { document.title = `${title} — PvpRac Console` }, [title])
+  useEffect(() => { if (follow && box.current) box.current.scrollTop = box.current.scrollHeight }, [lines, follow, filter, query])
+  useEffect(() => { document.title = `${title} - PvpRac Console` }, [title])
 
   const visible = useMemo(() => lines.filter(line => {
     if (filter === 'launcher' && !isLauncher(line)) return false
     if (filter === 'process' && isLauncher(line)) return false
     return !query || line.toLowerCase().includes(query.toLowerCase())
   }), [lines, filter, query])
-  const errors = lines.filter(l => /\b(ERROR|FATAL|Exception|failed)\b/i.test(l)).length
-  const addPending = () => {
-    if (pending.current.length) { const next = pending.current.splice(0); setLines(old => [...old, ...next].slice(-6000)) }
-    setPaused(false)
+
+  const setPause = (v: boolean) => {
+    setPaused(v)
+    if (!v && pending.current.length) { const next = pending.current.splice(0); setLines(old => [...old, ...next].slice(-6000)) }
   }
-  const copy = () => void navigator.clipboard.writeText(visible.join('\n'))
+  const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 2200) }
+  const status = !st ? 'Starting…' : st.ended ? 'Game closed' : st.startSecs !== null ? 'Game window ready' : 'Starting…'
+  const tabCls = (on: boolean) => `h-10 rounded-lg border px-5 text-sm font-bold transition ${on ? 'border-white/25 bg-white/[0.16] text-white' : 'border-white/10 bg-white/[0.04] text-white/60 hover:text-white'}`
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#0d0e10] text-zinc-100">
-      <header className="flex shrink-0 items-center justify-between border-b border-white/[.07] bg-[#151617] px-5 py-4">
-        <div className="min-w-0"><div className="flex items-center gap-2"><Terminal size={18} className="text-zinc-300"/><h1 className="font-display text-lg font-bold tracking-tight">PvpRac Console</h1><span className="rounded-md border border-white/10 bg-white/[.04] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Live</span></div><p className="mt-0.5 truncate text-xs text-zinc-500">{title} · startup output and game process logs</p></div>
-        <div className="flex items-center gap-2"><button onClick={copy} className="console-action"><Copy size={14}/>Copy</button><button onClick={() => setLines([])} className="console-action"><Trash2 size={14}/>Clear</button></div>
-      </header>
-      <section className="grid shrink-0 grid-cols-3 gap-3 px-4 py-3">
-        <Stat icon={<Activity size={15}/>} label="Session output" value={`${lines.length.toLocaleString()} lines`} />
-        <Stat icon={<AlertTriangle size={15}/>} label="Errors detected" value={String(errors)} warn={errors > 0}/>
-        <Stat icon={<Layers size={15}/>} label="Pending while paused" value={String(pending.current.length)} />
-      </section>
-      <div className="mx-4 mb-3 flex shrink-0 items-center gap-3 rounded-lg border border-white/[.08] bg-[#171819] px-3">
-        <Search size={15} className="shrink-0 text-zinc-500"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search console output" className="h-9 min-w-0 flex-1 bg-transparent text-sm text-zinc-200 outline-none placeholder:text-zinc-600"/>
-      </div>
-      <div className="mx-4 mb-2 flex shrink-0 items-center justify-between">
-        <div className="flex rounded-lg border border-white/[.08] bg-[#171819] p-1">
-          {(['all', 'process', 'launcher'] as Filter[]).map(f => <button key={f} onClick={() => setFilter(f)} className={`rounded-md px-4 py-1.5 text-xs font-semibold capitalize transition-colors ${filter === f ? 'bg-[#373a3e] text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-200'}`}>{f}</button>)}
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#06080c] text-white">
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: `linear-gradient(rgba(5,7,10,.84), rgba(5,7,10,.93)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
+      <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-5">
+        <header className="flex shrink-0 items-center justify-between rounded-2xl border border-white/10 bg-black/45 px-6 py-5 backdrop-blur-md">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-bold tracking-tight">PvpRac Console</h1>
+            <p className="mt-1 truncate text-sm text-white/60">{title}{st ? ` · PID ${st.osPid}` : ''} · {status}</p>
+          </div>
+          <div className="flex shrink-0 gap-3">
+            <button className={btn} onClick={() => { void window.api.game.exportLog(id); flash('Saved to the logs folder') }}><Download size={16} />Export</button>
+            <button className="flex h-11 items-center gap-2 rounded-lg border border-red-400/40 bg-red-600 px-5 text-sm font-bold text-white transition hover:bg-red-500 active:scale-[.98]" onClick={() => void window.api.game.kill(id)}><Square size={14} />Terminate</button>
+          </div>
+        </header>
+
+        <section className="grid shrink-0 grid-cols-4 gap-3 max-[900px]:grid-cols-2">
+          <Stat label="Playtime" value={st ? clock(st.elapsed) : '00:00:00'} />
+          <Stat label="CPU" value={st && !st.ended ? `${st.cpu.toFixed(1)}%` : '-'} />
+          <Stat label="Memory" value={st && !st.ended && st.memMb > 0 ? mem(st.memMb) : '-'} />
+          <Stat label="Launch time" value={st?.startSecs != null ? `${st.startSecs.toFixed(1)} s` : '...'} />
+        </section>
+
+        <div className="flex h-12 shrink-0 items-center gap-3 rounded-xl border border-white/10 bg-black/45 px-4 backdrop-blur-md">
+          <Search size={17} className="shrink-0 text-white/45" />
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search console" className="h-full min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/40" />
         </div>
-        <div className="flex items-center gap-4 text-xs text-zinc-400">
-          <button onClick={() => paused ? addPending() : setPaused(true)} className="hover:text-white">{paused ? 'Resume' : 'Pause'}</button>
-          <label className="flex cursor-pointer items-center gap-2">Auto-scroll<input type="checkbox" checked={follow} onChange={e => setFollow(e.target.checked)} className="accent-emerald-500"/></label>
+
+        <div className="flex shrink-0 items-center justify-between">
+          <div className="flex gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5">
+            {(['all', 'process', 'launcher'] as Filter[]).map(f => <button key={f} onClick={() => setFilter(f)} className={tabCls(filter === f)}>{f === 'all' ? 'All' : f === 'process' ? 'Process' : 'Launcher'}</button>)}
+          </div>
+          <div className="flex items-center gap-5 text-sm text-white/75">
+            {msg && <span className="text-emerald-300">{msg}</span>}
+            <button className={btn} onClick={() => { void navigator.clipboard.writeText(visible.join('\n')); flash('Copied') }}><Copy size={15} />Copy</button>
+            <label className="flex items-center gap-2">Pause <Toggle on={paused} onChange={setPause} label="Pause output" /></label>
+            <label className="flex items-center gap-2">Autoscroll <Toggle on={follow} onChange={setFollow} label="Autoscroll" /></label>
+          </div>
         </div>
-      </div>
-      <div ref={box} className="mx-4 mb-4 min-h-0 flex-1 overflow-y-auto rounded-xl border border-white/[.08] bg-[#151617] p-3 font-mono text-[12px] leading-[1.9] shadow-inner" onWheel={() => setFollow(false)}>
-        {visible.length === 0 ? <div className="px-2 py-3 text-zinc-600">{lines.length ? 'No matching output.' : 'Waiting for launcher output…'}</div> : visible.map((line, i) => <div key={`${i}-${line}`} className="grid grid-cols-[76px_minmax(0,1fr)] gap-2 border-b border-white/[.025] px-1 py-[1px] last:border-0"><span className={`select-none text-[10px] font-bold uppercase tracking-wide ${isLauncher(line) ? 'text-sky-400' : 'text-zinc-600'}`}>{isLauncher(line) ? 'LAUNCHER' : 'PROCESS'}</span><span className={`whitespace-pre-wrap break-words ${tone(line)}`}>{line.replace(/^\[launcher\]\s*/i, '')}</span></div>)}
+
+        <div ref={box} onWheel={() => setFollow(false)} className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-white/10 bg-black/50 p-4 font-sans text-[13px] leading-[1.95] backdrop-blur-md">
+          {visible.length === 0
+            ? <div className="px-2 py-3 text-white/40">{lines.length ? 'No matching output.' : 'Waiting for output…'}</div>
+            : visible.map((line, i) => {
+              const l = isLauncher(line)
+              return (
+                <div key={i} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3">
+                  <span className={`text-[11px] font-extrabold tracking-wider ${l ? 'text-sky-400' : 'text-emerald-400'}`}>{l ? 'LAUNCHER' : 'PROC'}</span>
+                  <span className={`break-words ${tone(line)}`}>{l ? line.replace(/^\[launcher\]\s*/i, '') : line}</span>
+                </div>)
+            })}
+        </div>
       </div>
     </div>
   )
 }
 
-function Stat({ icon, label, value, warn = false }: { icon: React.ReactNode; label: string; value: string; warn?: boolean }) {
-  return <div className="rounded-lg border border-white/[.08] bg-[#151617] px-3 py-2.5"><div className="flex items-center gap-2 text-[11px] text-zinc-500">{icon}{label}</div><div className={`mt-1 text-sm font-semibold tabular-nums ${warn ? 'text-rose-300' : 'text-zinc-200'}`}>{value}</div></div>
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-black/45 px-5 py-4 backdrop-blur-md">
+      <div className="text-xs font-medium text-white/55">{label}</div>
+      <div className="mt-1 font-display text-2xl font-bold tabular-nums">{value}</div>
+    </div>)
 }

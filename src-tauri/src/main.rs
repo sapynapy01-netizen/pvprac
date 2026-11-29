@@ -8,6 +8,7 @@ mod http;
 mod java;
 mod launcher;
 mod meta;
+mod procstats;
 mod profiles;
 mod servers;
 mod store;

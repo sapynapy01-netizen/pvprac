@@ -64,6 +64,8 @@ const api = {
   game: {
     launch: (profileId: string) => call<void>('game:launch', profileId),
     kill: (profileId: string) => call<void>('game:kill', profileId),
+    launchAnother: (profileId: string) => call<void>('game:launchAnother', profileId),
+    exportLog: (profileId: string) => call<void>('gamelog:export', profileId),
     log: (profileId: string) => call<string[]>('gamelog:get', profileId),
     openLog: (profileId: string) => call<void>('gamelog:open', profileId)
   },
@@ -114,6 +116,7 @@ const api = {
   onVersionsUpdated: (cb: (v: { versions: McVersionInfo[]; latestLoader: string | null }) => void) => on('versions:updated', cb),
   onSkinUpdated: (cb: (m: { uuid: string; skin: SkinInfo }) => void) => on('skin:updated', cb),
   onGameState: (cb: (s: LaunchState) => void) => on('game:state', cb),
+  onGameStats: (cb: (m: { profileId: string; osPid: number; elapsed: number; cpu: number; memMb: number; startSecs: number | null; ended: boolean }) => void) => on('game:stats', cb),
   onGameLog: (cb: (m: { id: string; line: string }) => void) => on('game:log', cb),
   onServerLog: (cb: (m: { id: string; line: string }) => void) => on('srv:log', cb),
   onServerStatus: (cb: (m: ServerStatusMsg) => void) => on('srv:status', cb),

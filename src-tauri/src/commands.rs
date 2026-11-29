@@ -38,7 +38,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "accounts:addOffline" => { let acc = auth::create_offline(s(a, 0).trim())?; auth::upsert(acc.clone()); ok(auth::to_public(&acc)) }
         "accounts:loginMicrosoft" => {
             auth::cancel_notify().notify_waiters();
-            let acc = if auth::has_custom_app() { match auth::login_with_browser_pkce(&app).await { Ok(a) => a, Err(e) if e.contains("cancelled") => return Err(e), Err(_) => auth::login_with_device_code(&app).await? } } else { match auth::login_with_browser(&app).await { Ok(a) => a, Err(e) if e.contains("cancelled") => return Err(e), Err(_) => auth::login_with_window(&app).await? } };
+            let acc = if auth::has_custom_app() { match auth::login_with_browser_pkce(&app).await { Ok(a) => a, Err(e) if e.contains("cancelled") => return Err(e), Err(_) => auth::login_with_device_code(&app).await? } } else { auth::login_with_window(&app).await? };
             auth::upsert(acc.clone());
             ok(auth::to_public(&acc))
         }
@@ -110,8 +110,18 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
             let id = s(a, 0);
             let p = prof(&id)?;
             if store::s_bool("showGameLog") && store::s_str("consoleOnLaunch") != "off" { launcher::open_log_window(&app, &id, &p.name); }
-            tauri::async_runtime::spawn(launcher::start_game(app.clone(), id));
+            tauri::async_runtime::spawn(launcher::start_game(app.clone(), id, false));
             Ok(Value::Null)
+        }
+        "game:launchAnother" => { let id = s(a, 0); tauri::async_runtime::spawn(launcher::start_game(app.clone(), id, true)); Ok(Value::Null) }
+        "gamelog:export" => {
+            let id = s(a, 0);
+            let text = meta::redact(&launcher::get_log(&id).join("\n"), None);
+            let dir = store::game_dir().join("logs");
+            let _ = std::fs::create_dir_all(&dir);
+            let file = dir.join(format!("console-{}-{}.log", id, chrono::Local::now().format("%Y%m%d-%H%M%S")));
+            std::fs::write(&file, text).map_err(|e| e.to_string())?;
+            open_path(&app, &dir.to_string_lossy())
         }
         "game:kill" => { launcher::kill_game(&s(a, 0)); Ok(Value::Null) }
         "gamelog:get" => ok(launcher::get_log(&s(a, 0))),

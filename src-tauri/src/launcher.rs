@@ -29,9 +29,13 @@ fn running() -> &'static Mutex<HashSet<String>> { static R: OnceLock<Mutex<HashS
 fn killers() -> &'static Mutex<HashMap<String, Arc<Notify>>> { static R: OnceLock<Mutex<HashMap<String, Arc<Notify>>>> = OnceLock::new(); R.get_or_init(Default::default) }
 fn killed() -> &'static Mutex<HashSet<String>> { static R: OnceLock<Mutex<HashSet<String>>> = OnceLock::new(); R.get_or_init(Default::default) }
 
+/// Every running copy of a profile: the first is keyed by the profile id, extra ones by "<id>#2", "<id>#3"...
+fn alive(id: &str) -> bool { let p = format!("{id}#"); running().lock().unwrap().iter().any(|k| k == id || k.starts_with(&p)) }
+
 pub fn kill_game(id: &str) {
-    killed().lock().unwrap().insert(id.to_string());
-    if let Some(n) = killers().lock().unwrap().get(id) { n.notify_one(); }
+    let prefix = format!("{id}#");
+    let hit: Vec<(String, Arc<Notify>)> = killers().lock().unwrap().iter().filter(|(k, _)| k.as_str() == id || k.starts_with(&prefix)).map(|(k, n)| (k.clone(), n.clone())).collect();
+    for (k, n) in hit { killed().lock().unwrap().insert(k); n.notify_one(); }
 }
 
 fn state_file(inst: &std::path::Path) -> PathBuf { inst.join(".blockforge-state.json") }
@@ -55,7 +59,7 @@ pub fn open_log_window(app: &AppHandle, id: &str, title: &str) {
     if let Some(w) = app.get_webview_window(&label) { let _ = w.show(); let _ = w.set_focus(); return; }
     let q = format!("index.html?log={}&title={}", enc(id), enc(title));
     let _ = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(q.into()))
-        .title(format!("{title} - game log")).inner_size(940.0, 580.0).min_inner_size(560.0, 320.0).build();
+        .title(format!("{title} - PvpRac Console")).inner_size(1100.0, 720.0).min_inner_size(760.0, 480.0).build();
 }
 fn enc(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
 
@@ -83,19 +87,23 @@ fn emit_state(app: &AppHandle, id: &str, stage: &str, label: &str, progress: Opt
 fn span(from: f64, to: f64, ratio: Option<f64>) -> Option<f64> { ratio.map(|r| from + (to - from) * r.clamp(0.0, 1.0)) }
 fn mb(n: u64) -> String { format!("{} MB", (n as f64 / 1_048_576.0).round() as u64) }
 
-pub async fn start_game(app: AppHandle, profile_id: String) {
-    if !running().lock().unwrap().insert(profile_id.clone()) { return; }
-    buffers().lock().unwrap().insert(profile_id.clone(), Vec::new());
-    let app2 = app.clone();
-    let id2 = profile_id.clone();
+pub async fn start_game(app: AppHandle, profile_id: String, another: bool) {
+    let key = {
+        let mut r = running().lock().unwrap();
+        if !r.contains(&profile_id) { r.insert(profile_id.clone()); profile_id.clone() }
+        else if another { let mut n = 2; loop { let k = format!("{profile_id}#{n}"); if r.insert(k.clone()) { break k; } n += 1; } }
+        else { return; }
+    };
+    if key == profile_id { buffers().lock().unwrap().insert(profile_id.clone(), Vec::new()); }
+    let (app2, id2, key2) = (app.clone(), profile_id.clone(), key.clone());
     let fail = move |msg: String| {
-        running().lock().unwrap().remove(&id2);
-        on_game_exit(&app2);
+        running().lock().unwrap().remove(&key2);
+        if !alive(&id2) { on_game_exit(&app2); }
         crate::log(&format!("launch failed: {msg}"));
         push_log(&app2, &id2, &format!("[launcher] launch failed: {msg}"));
-        emit_state(&app2, &id2, "error", "Could not launch", None, None, Some(msg));
+        if !alive(&id2) { emit_state(&app2, &id2, "error", "Could not launch", None, None, Some(msg)); }
     };
-    if let Err(e) = run(&app, &profile_id).await { fail(e); }
+    if let Err(e) = run(&app, &profile_id, &key).await { fail(e); }
 }
 
 /// While the game runs, the launcher drops to low CPU priority so it never competes for frames.
@@ -156,7 +164,9 @@ fn on_game_exit(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); }
 }
 
-async fn run(app: &AppHandle, pid: &str) -> Result<(), String> {
+async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
+    let t0 = std::time::Instant::now();
+    let quiet = key != pid;
     let s = store::settings();
     let root = store::game_dir();
     let step = {
@@ -165,7 +175,7 @@ async fn run(app: &AppHandle, pid: &str) -> Result<(), String> {
         move |stage: &str, label: &str, progress: Option<f64>, detail: Option<String>| {
             let mut l = last.lock().unwrap();
             if *l != label { *l = label.to_string(); push_log(&app, &pid, &format!("[launcher] {label}")); }
-            emit_state(&app, &pid, stage, label, progress, detail, None);
+            if !quiet || stage == "running" { emit_state(&app, &pid, stage, label, progress, detail, None); }
         }
     };
 
@@ -289,10 +299,14 @@ async fn run(app: &AppHandle, pid: &str) -> Result<(), String> {
     // `ready` fires when the client reports its user (the window is opening), or after 25s as a fallback.
     let ready = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let tail = Arc::new(Mutex::new(Vec::<String>::new()));
+    let start_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let mark_ready = {
-        let (app, pid, name, ready, st) = (app.clone(), pid.to_string(), prof.name.clone(), ready.clone(), step.clone());
+        let (app, pid, name, ready, st, start_ms) = (app.clone(), pid.to_string(), prof.name.clone(), ready.clone(), step.clone(), start_ms.clone());
         Arc::new(move || {
             if ready.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
+            let took = t0.elapsed();
+            start_ms.store(took.as_millis() as u64, std::sync::atomic::Ordering::SeqCst);
+            push_log(&app, &pid, &format!("[launcher] Game took {:.3} seconds to start", took.as_secs_f64()));
             set_launcher_priority(true);
             let _ = profiles::update(&pid, &json!({ "lastPlayed": chrono::Utc::now().to_rfc3339() }));
             st("running", "Playing", None, None);
@@ -303,6 +317,23 @@ async fn run(app: &AppHandle, pid: &str) -> Result<(), String> {
             }
         })
     };
+    let stats_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    if let Some(os_pid) = child.id() {
+        let (app, id, stop, sm) = (app.clone(), pid.to_string(), stats_stop.clone(), start_ms.clone());
+        let began = std::time::Instant::now();
+        tokio::spawn(async move {
+            let mut sampler = procstats::Sampler::new(os_pid);
+            loop {
+                tokio::time::sleep(Duration::from_millis(1000)).await;
+                let ended = stop.load(std::sync::atomic::Ordering::SeqCst);
+                let (cpu, mem) = if ended { (0.0, 0) } else { sampler.sample() };
+                let ms = sm.load(std::sync::atomic::Ordering::SeqCst);
+                let _ = app.emit("game:stats", json!({ "profileId": id, "osPid": os_pid, "elapsed": began.elapsed().as_secs(), "cpu": cpu, "memMb": mem,
+                    "startSecs": if ms > 0 { json!(ms as f64 / 1000.0) } else { Value::Null }, "ended": ended }));
+                if ended { break; }
+            }
+        });
+    }
     for reader in [child.stdout.take().map(|r| Box::new(r) as Box<dyn tokio::io::AsyncRead + Send + Unpin>), child.stderr.take().map(|r| Box::new(r) as Box<dyn tokio::io::AsyncRead + Send + Unpin>)].into_iter().flatten() {
         let (app, pid, tail, mr) = (app.clone(), pid.to_string(), tail.clone(), mark_ready.clone());
         tokio::spawn(async move {
@@ -325,14 +356,15 @@ async fn run(app: &AppHandle, pid: &str) -> Result<(), String> {
 
     let started_at = std::time::Instant::now();
     let kill = Arc::new(Notify::new());
-    killers().lock().unwrap().insert(pid.to_string(), kill.clone());
+    killers().lock().unwrap().insert(key.to_string(), kill.clone());
     let status = tokio::select! {
         s = child.wait() => s.ok(),
         _ = kill.notified() => { let _ = child.kill().await; child.wait().await.ok() }
     };
-    killers().lock().unwrap().remove(pid);
-    running().lock().unwrap().remove(pid);
-    on_game_exit(app);
+    stats_stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    killers().lock().unwrap().remove(key);
+    running().lock().unwrap().remove(key);
+    if !alive(pid) { on_game_exit(app); }
     if let Some(h) = s["postExitHook"].as_str().filter(|h| !h.trim().is_empty()) {
         let _ = tokio::time::timeout(Duration::from_secs(30), sh(h, &inst).status()).await;
     }
@@ -340,8 +372,10 @@ async fn run(app: &AppHandle, pid: &str) -> Result<(), String> {
     let code = status.and_then(|s| s.code());
     crate::log(&format!("game exited code={code:?}"));
     push_log(app, pid, &format!("[launcher] game exited (code {})", code.map(|c| c.to_string()).unwrap_or("?".into())));
-    let was_killed = killed().lock().unwrap().remove(pid);
-    if code == Some(0) || was_killed {
+    let was_killed = killed().lock().unwrap().remove(key);
+    if alive(pid) {
+        // another copy of this profile is still running, so the profile stays "running"
+    } else if code == Some(0) || was_killed {
         emit_state(app, pid, "idle", "", None, None, None);
     } else {
         let last: Vec<String> = tail.lock().unwrap().iter().rev().take(3).rev().cloned().collect();

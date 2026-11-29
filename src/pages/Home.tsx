@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, LayoutGrid, Plus, Settings as Cog, User, Server as ServerIcon } from 'lucide-react'
+import { Check, ChevronDown, LayoutGrid, Plus, Square, Settings as Cog, User, Server as ServerIcon } from 'lucide-react'
 import type { HostedServer, LaunchState, Profile, PublicAccount, ServerState, SkinInfo } from '@shared/types'
 import bg from '../assets/bg.webp'
 import { Player } from '../components/Player'
@@ -124,7 +124,7 @@ export function Home(p: {
         {recent.length === 0 && <div className="rounded-xl border border-dashed border-white/20 bg-white/[0.025] p-6 text-center text-sm text-white/50">No versions yet. <button onClick={p.onNew} className="text-white underline underline-offset-4">Create your first one</button></div>}
         <div className="grid grid-cols-1 gap-4">
           {recent.map(pr => (
-            <article key={pr.id} className={`last-played-card min-w-0 overflow-hidden rounded-xl border bg-[#101010]/80 shadow-sm backdrop-blur-md transition-colors ${pr.id === p.selected ? 'border-white/35' : 'border-white/[0.13] hover:border-white/25'}`}>
+            <article key={pr.id} className={`last-played-card min-w-0 overflow-hidden rounded-xl border bg-[#101010]/80 shadow-sm backdrop-blur-md transition-colors ${p.states[pr.id]?.stage === 'running' ? 'border-emerald-400/55' : pr.id === p.selected ? 'border-white/35' : 'border-white/[0.13] hover:border-white/25'}`}>
               <div className="relative min-h-[188px] overflow-hidden">
                 <img src={bg} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
                 <div className="absolute inset-0 bg-black/55" /><div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/25" />
@@ -134,7 +134,9 @@ export function Home(p: {
                     <span className="min-w-0"><span className="block truncate font-display text-2xl font-bold text-white drop-shadow-lg">{pr.name}</span><span className="mt-1 block truncate text-base text-white/70">{profileSubtitle(pr)}</span><span className="mt-1 block text-sm text-white/50">{pr.lastPlayed ? timeAgo(pr.lastPlayed) : 'Not played yet'}</span></span>
                   </button>
                   <div className="flex w-full items-center gap-3 sm:w-[min(440px,42%)]">
-                    {p.states[pr.id]?.stage === 'running' ? <button onClick={() => void window.api.game.kill(pr.id)} className="h-14 flex-1 rounded-lg border border-white/20 bg-white/[0.06] text-base font-semibold text-white/85 hover:bg-white/10">Stop</button> : <PlayButton state={p.states[pr.id]} onClick={() => p.onLaunch(pr.id)} className="h-14 flex-1 text-base" label={`Play ${pr.name}`} idleText="Play now" />}
+                    {p.states[pr.id]?.stage === 'running' ? <>
+                      <button onClick={() => void window.api.game.launchAnother(pr.id)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/[0.07] text-base font-semibold text-white/90 transition hover:bg-white/[0.14]"><Plus size={18} />Launch another instance</button>
+                      <button onClick={() => void window.api.game.kill(pr.id)} className="flex h-14 w-32 shrink-0 items-center justify-center gap-2 rounded-lg border border-red-400/40 bg-red-600 text-base font-bold text-white transition hover:bg-red-500"><Square size={15} />Stop</button></> : <PlayButton state={p.states[pr.id]} onClick={() => p.onLaunch(pr.id)} className="h-14 flex-1 text-base" label={`Play ${pr.name}`} idleText="Play now" />}
                     <button onClick={() => p.onOpenProfile(pr.id)} aria-label={`${pr.name} settings`} title="Version settings" className="grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-white/[0.16] bg-[#161616]/75 text-white/75 transition hover:bg-[#242424] hover:border-white/25"><Cog size={20} /></button>
                   </div>
                 </div>
