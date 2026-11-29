@@ -71,7 +71,7 @@ fn main() {
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(Duration::from_millis(600)).await;
                 log("launcher started");
-                launcher::prewarm().await;
+                launcher::prewarm(h.clone()).await;
                 if meta::read_cached_versions().is_none() { if let Ok(u) = meta::list_versions().await { let _ = h.emit("versions:updated", u); } }   // first run only; later runs refresh when the UI asks
             });
             tauri::async_runtime::spawn(async { tokio::time::sleep(Duration::from_millis(300)).await; let _ = meta::steve().await; });

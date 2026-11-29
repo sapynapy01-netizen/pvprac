@@ -20,6 +20,7 @@ fn defaults() -> Value {
         "performanceFlags": true, "highPerfGpu": true, "autoUpdate": true, "closeOnLaunch": false, "selectedAccount": null, "profile": "",
         "showGameLog": true, "bgMode": "smooth", "timeOfDay": "cycle", "selectedServer": null,
         "openOnStartup": false, "startupMode": "tray", "discordRpc": true, "language": "en", "sendErrorReports": false,
+        "instantLaunch": false,
         "uiScale": 100, "animations": true, "graphicsRenderer": "auto", "backgroundFps": 24,
         "java8": "", "java17": "", "java21": "", "java25": "",
         "javaOverride": { "j8": false, "j17": false, "j21": false, "j25": false },

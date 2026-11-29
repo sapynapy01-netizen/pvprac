@@ -89,6 +89,17 @@ fn span(from: f64, to: f64, ratio: Option<f64>) -> Option<f64> { ratio.map(|r| f
 fn mb(n: u64) -> String { format!("{} MB", (n as f64 / 1_048_576.0).round() as u64) }
 
 pub async fn start_game(app: AppHandle, profile_id: String, another: bool) {
+    if !another {
+        // A hidden prelaunched instance for this exact profile is already sitting there with its window ready to
+        // go - claim it instead of starting a second, real one. Its own task takes it from here (shows the window,
+        // restores priority, starts reporting stats) once it notices the claim.
+        if let Some(entry) = prelaunched().lock().unwrap().remove(&profile_id) {
+            entry.claimed.store(true, std::sync::atomic::Ordering::SeqCst);
+            entry.claim.notify_one();
+            crate::log(&format!("claiming hidden prelaunch for {profile_id}"));
+            return;
+        }
+    }
     let key = {
         let mut r = running().lock().unwrap();
         if !r.contains(&profile_id) { r.insert(profile_id.clone()); profile_id.clone() }
@@ -104,7 +115,7 @@ pub async fn start_game(app: AppHandle, profile_id: String, another: bool) {
         push_log(&app2, &id2, &format!("[launcher] launch failed: {msg}"));
         if !alive(&id2) { emit_state(&app2, &id2, "error", "Could not launch", None, None, Some(msg)); }
     };
-    if let Err(e) = run(&app, &profile_id, &key).await { fail(e); }
+    if let Err(e) = run(&app, &profile_id, &key, None).await { fail(e); }
 }
 
 /// While the game runs, the launcher drops to low CPU priority so it never competes for frames.
@@ -190,16 +201,102 @@ async fn prepare_profile(root: &std::path::Path, prof: &profiles::Profile) -> Re
 /// usually only has to start the JVM. Runs once after startup, and again whenever the selected profile changes
 /// (`profiles:select`) - including right after the launcher is opened automatically when the PC turns on, if the
 /// person has turned that on in Settings ("Open on startup").
-pub async fn prewarm() {
+pub async fn prewarm(app: AppHandle) {
     let s = store::settings();
     let sel = s["profile"].as_str().unwrap_or("");
     let Some(p) = profiles::get(sel).or_else(|| profiles::list().into_iter().next()) else { return };
     let root = store::game_dir();
     match prepare_profile(&root, &p).await {
-        Ok(()) => crate::log(&format!("prewarm: {} is ready to launch instantly", p.name)),
+        Ok(()) => {
+            crate::log(&format!("prewarm: {} is ready to launch instantly", p.name));
+            // Opt-in (Settings -> "Instant launch"): actually starts the game hidden in the background so Play can
+            // reveal an already-running window instead of starting one from scratch. See `prelaunch_profile`.
+            if s["instantLaunch"] == true { tauri::async_runtime::spawn(prelaunch_profile(app, p)); }
+        }
         Err(e) => crate::log(&format!("prewarm failed for {}: {e}", p.name)),
     }
 }
+
+struct PrelaunchEntry { claim: Arc<Notify>, claimed: Arc<std::sync::atomic::AtomicBool> }
+fn prelaunched() -> &'static Mutex<HashMap<String, PrelaunchEntry>> { static R: OnceLock<Mutex<HashMap<String, PrelaunchEntry>>> = OnceLock::new(); R.get_or_init(Default::default) }
+
+/// Starts the real game process for `prof` hidden in the background, at idle process priority and with its window
+/// minimized the instant it appears, so a later Play press can just reveal it instead of starting one from scratch.
+/// This is the only way to get genuinely close to an "instant" launch: `prepare_profile` already removes network/
+/// Java/Fabric/asset work from the critical path, but the JVM booting and Minecraft building its renderer and
+/// resource manager still takes real seconds that no launcher-side trick can skip - the only way around paying
+/// that cost at Play time is to have already paid it before Play is pressed.
+///
+/// Opt-in via the "Instant launch" setting, off by default, because of real trade-offs: a real JVM+Minecraft
+/// process sits in memory (at idle priority, but not zero CPU/RAM) for as long as it's hidden and unclaimed; it
+/// only covers whichever single profile was prelaunched (switching profiles falls back to a normal launch); and
+/// Minecraft has no official "start hidden" flag, so the window can flash briefly before being minimized.
+async fn prelaunch_profile(app: AppHandle, prof: profiles::Profile) {
+    let id = prof.id.clone();
+    if alive(&id) || prelaunched().lock().unwrap().contains_key(&id) { return; }
+    let claim = Arc::new(Notify::new());
+    let claimed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    prelaunched().lock().unwrap().insert(id.clone(), PrelaunchEntry { claim: claim.clone(), claimed: claimed.clone() });
+    crate::log(&format!("hidden prelaunch starting for {}", prof.name));
+    let res = run(&app, &id, &id, Some((claim, claimed.clone()))).await;
+    let was_claimed = claimed.load(std::sync::atomic::Ordering::SeqCst);
+    if !was_claimed {
+        prelaunched().lock().unwrap().remove(&id);
+        match res {
+            Ok(()) => crate::log(&format!("hidden prelaunch for {} ended without ever being played", prof.name)),
+            Err(e) => crate::log(&format!("hidden prelaunch failed for {}: {e}", prof.name)),
+        }
+    } else if let Err(e) = res {
+        // Claimed (the user pressed Play) but it still blew up before ever actually running - this is rare (it means
+        // the failure happened in the few seconds between the claim and the game actually coming up) but the user
+        // is waiting on this, so report it like a normal failed launch instead of only logging it.
+        running().lock().unwrap().remove(&id);
+        crate::log(&format!("launch failed: {e}"));
+        push_log(&app, &id, &format!("[launcher] launch failed: {e}"));
+        emit_state(&app, &id, "error", "Could not launch", None, None, Some(e));
+    }
+}
+
+/// Low-level Windows process priority control for the hidden prelaunched game's own PID (not the launcher's own
+/// process - see `set_launcher_priority` for that). Idle while hidden and unclaimed so it never competes with
+/// whatever the person is actually doing; restored to the normal "playing" priority the moment it's claimed.
+#[cfg(windows)]
+fn set_pid_priority(os_pid: u32, idle: bool) {
+    extern "system" { fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize; fn SetPriorityClass(h: isize, c: u32) -> i32; fn CloseHandle(h: isize) -> i32; }
+    const PROCESS_SET_INFORMATION: u32 = 0x0200;
+    unsafe {
+        let h = OpenProcess(PROCESS_SET_INFORMATION, 0, os_pid);
+        if h != 0 { SetPriorityClass(h, if idle { 0x0040 } else { 0x8000 }); CloseHandle(h); }
+    }
+}
+#[cfg(not(windows))]
+fn set_pid_priority(_os_pid: u32, _idle: bool) {}
+
+/// Minimizes (or restores + brings to front) every visible top-level window owned by a given process id. Used to
+/// keep a hidden prelaunched game's window out of sight until it's claimed by a real Play press.
+#[cfg(windows)]
+fn set_pid_windows(os_pid: u32, minimize: bool) {
+    extern "system" {
+        fn EnumWindows(cb: extern "system" fn(isize, isize) -> i32, lparam: isize) -> i32;
+        fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+        fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
+        fn SetForegroundWindow(hwnd: isize) -> i32;
+    }
+    struct Ctx { target: u32, minimize: bool }
+    extern "system" fn cb(hwnd: isize, lparam: isize) -> i32 {
+        let ctx = unsafe { &*(lparam as *const Ctx) };
+        let mut pid: u32 = 0;
+        unsafe { GetWindowThreadProcessId(hwnd, &mut pid); }
+        if pid == ctx.target {
+            unsafe { if ctx.minimize { ShowWindow(hwnd, 6); } else { ShowWindow(hwnd, 9); SetForegroundWindow(hwnd); } }
+        }
+        1
+    }
+    let ctx = Ctx { target: os_pid, minimize };
+    unsafe { EnumWindows(cb, &ctx as *const Ctx as isize); }
+}
+#[cfg(not(windows))]
+fn set_pid_windows(_os_pid: u32, _minimize: bool) {}
 
 fn on_game_exit(app: &AppHandle) {
     set_launcher_priority(false);
@@ -207,9 +304,14 @@ fn on_game_exit(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); }
 }
 
-async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
+/// `claim_info` is `Some((claim, claimed))` only for a hidden hidden prelaunch (see `prelaunch_profile`): the game
+/// is still started and prepared exactly as normal, but progress stays off the UI and "running"/stats/Discord/etc.
+/// are held back until `claim` is notified, at which point this looks and behaves like a normal launch that just
+/// happened to start unusually fast.
+async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Notify>, Arc<std::sync::atomic::AtomicBool>)>) -> Result<(), String> {
     let t0 = std::time::Instant::now();
-    let quiet = key != pid;
+    let hidden = claim_info.is_some();
+    let quiet = (key != pid) || hidden;
     let s = store::settings();
     let root = store::game_dir();
     let step = {
@@ -290,9 +392,12 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
     let _ = fs::write(state_file(&inst), json!({ "mc": prof.mc_version, "loader": prof.loader, "loaderVersion": prof.loader_version, "assetIndex": plan.asset_index_id }).to_string());
     if needs_install {
         // Sounds/textures: fetched after the files Java actually needs to start, so they never delay the spawn below.
-        let (app_bg, pid_bg, root_bg, plan_bg) = (app.clone(), pid.to_string(), root.clone(), plan.clone());
+        // While hidden and unclaimed, skip the UI event entirely - a progress bar for a launch nobody asked for yet
+        // would be confusing; `claimed_bg` is checked live (not just once) since claiming can happen mid-download.
+        let (app_bg, pid_bg, root_bg, plan_bg, claimed_bg) = (app.clone(), pid.to_string(), root.clone(), plan.clone(), claim_info.as_ref().map(|(_, c)| c.clone()));
         tokio::spawn(async move {
             let res = engine::install_assets(&plan_bg, &root_bg, move |_, p: Progress| {
+                if claimed_bg.as_ref().map(|c| !c.load(std::sync::atomic::Ordering::SeqCst)).unwrap_or(false) { return; }
                 let ratio = if p.total_bytes > 0 { Some(p.done_bytes as f64 / p.total_bytes as f64) } else if p.total_files > 0 { Some(p.done_files as f64 / p.total_files as f64) } else { Some(1.0) };
                 let detail = (p.total_files > 0).then(|| format!("{} of {} files, {} of {}", p.done_files, p.total_files, mb(p.done_bytes), mb(p.total_bytes)));
                 let _ = app_bg.emit("game:state", json!({ "profileId": pid_bg, "stage": "assets", "label": "Loading sounds and textures", "progress": ratio, "detail": detail }));
@@ -359,20 +464,26 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
     }
     game_flags(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("Could not start Java: {e}"))?;
+    let os_pid = child.id();
+    if hidden { if let Some(p) = os_pid { set_pid_priority(p, true); } } // idle priority from the moment it exists, not just once the window shows up
 
     // `ready` fires once the client prints a line that only appears after its window/renderer is up, or after a
     // fallback delay. The fallback is longer on a profile's first launch (see `fresh_files` above), so a slow first
-    // boot isn't shown as "running" well before the window actually exists.
+    // boot isn't shown as "running" well before the window actually exists. For a hidden prelaunch, `ready` just
+    // means "the window exists and can be minimized" - `announced` (below) is the one that actually means "the
+    // UI/Discord/stats/etc. should now treat this as a real, visible, playing instance".
     let ready = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let tail = Arc::new(Mutex::new(Vec::<String>::new()));
     let start_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
-    let mark_ready = {
-        let (app, pid, name, ready, st, start_ms) = (app.clone(), pid.to_string(), prof.name.clone(), ready.clone(), step.clone(), start_ms.clone());
+    let announced = Arc::new(std::sync::atomic::AtomicBool::new(!hidden));
+    let stats_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let announce = {
+        let (app, pid, name, st, start_ms, announced, stats_stop) = (app.clone(), pid.to_string(), prof.name.clone(), step.clone(), start_ms.clone(), announced.clone(), stats_stop.clone());
         Arc::new(move || {
-            if ready.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
-            let took = t0.elapsed();
-            start_ms.store(took.as_millis() as u64, std::sync::atomic::Ordering::SeqCst);
-            push_log(&app, &pid, &format!("[launcher] Game took {:.3} seconds to start", took.as_secs_f64()));
+            if announced.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
+            let took_ms = start_ms.load(std::sync::atomic::Ordering::SeqCst);
+            push_log(&app, &pid, &format!("[launcher] Game took {:.3} seconds to start", took_ms as f64 / 1000.0));
+            if hidden { if let Some(p) = os_pid { set_pid_priority(p, false); set_pid_windows(p, false); } running().lock().unwrap().insert(pid.clone()); }
             set_launcher_priority(true);
             let _ = profiles::update(&pid, &json!({ "lastPlayed": chrono::Utc::now().to_rfc3339() }));
             st("running", "Playing", None, None);
@@ -381,23 +492,46 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
             if let Some(w) = app.get_webview_window("main") {
                 if mode == "close" || store::s_bool("closeOnLaunch") { let _ = w.hide(); } else if mode == "minimize" { let _ = w.minimize(); }
             }
+            if let Some(os_pid) = os_pid {
+                let (app, id, stop) = (app.clone(), pid.clone(), stats_stop.clone());
+                let began = std::time::Instant::now();
+                tokio::spawn(async move {
+                    let mut sampler = procstats::Sampler::new(os_pid);
+                    loop {
+                        tokio::time::sleep(Duration::from_millis(1000)).await;
+                        let ended = stop.load(std::sync::atomic::Ordering::SeqCst);
+                        let (cpu, mem) = if ended { (0.0, 0) } else { sampler.sample() };
+                        let _ = app.emit("game:stats", json!({ "profileId": id, "osPid": os_pid, "elapsed": began.elapsed().as_secs(), "cpu": cpu, "memMb": mem,
+                            "startSecs": json!(took_ms as f64 / 1000.0), "ended": ended }));
+                        if ended { break; }
+                    }
+                });
+            }
         })
     };
-    let stats_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    if let Some(os_pid) = child.id() {
-        let (app, id, stop, sm) = (app.clone(), pid.to_string(), stats_stop.clone(), start_ms.clone());
-        let began = std::time::Instant::now();
-        tokio::spawn(async move {
-            let mut sampler = procstats::Sampler::new(os_pid);
-            loop {
-                tokio::time::sleep(Duration::from_millis(1000)).await;
-                let ended = stop.load(std::sync::atomic::Ordering::SeqCst);
-                let (cpu, mem) = if ended { (0.0, 0) } else { sampler.sample() };
-                let ms = sm.load(std::sync::atomic::Ordering::SeqCst);
-                let _ = app.emit("game:stats", json!({ "profileId": id, "osPid": os_pid, "elapsed": began.elapsed().as_secs(), "cpu": cpu, "memMb": mem,
-                    "startSecs": if ms > 0 { json!(ms as f64 / 1000.0) } else { Value::Null }, "ended": ended }));
-                if ended { break; }
+    let mark_ready = {
+        let (name, ready, start_ms, announce) = (prof.name.clone(), ready.clone(), start_ms.clone(), announce.clone());
+        let claimed_flag = claim_info.as_ref().map(|(_, c)| c.clone());
+        Arc::new(move || {
+            if ready.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
+            start_ms.store(t0.elapsed().as_millis() as u64, std::sync::atomic::Ordering::SeqCst);
+            if hidden {
+                if let Some(p) = os_pid { set_pid_windows(p, true); }
+                crate::log(&format!("{name} is prelaunched and ready, waiting to be played"));
             }
+            if !hidden || claimed_flag.as_ref().map(|c| c.load(std::sync::atomic::Ordering::SeqCst)).unwrap_or(false) { announce(); }
+        })
+    };
+    // Only for a hidden prelaunch: wait for the Play press (`claim`) and reveal the already-running game instead of
+    // starting a new one. If the claim arrives before the game has actually finished starting, give it a little
+    // longer (it's already on its way - no slower than a normal launch at that point) rather than announcing early.
+    if let Some((claim, claimed)) = claim_info.clone() {
+        let (ready, announce) = (ready.clone(), announce.clone());
+        tokio::spawn(async move {
+            claim.notified().await;
+            claimed.store(true, std::sync::atomic::Ordering::SeqCst);
+            for _ in 0..600 { if ready.load(std::sync::atomic::Ordering::SeqCst) { break; } tokio::time::sleep(Duration::from_millis(50)).await; }
+            announce();
         });
     }
     for reader in [child.stdout.take().map(|r| Box::new(r) as Box<dyn tokio::io::AsyncRead + Send + Unpin>), child.stderr.take().map(|r| Box::new(r) as Box<dyn tokio::io::AsyncRead + Send + Unpin>)].into_iter().flatten() {
@@ -433,6 +567,11 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
     stats_stop.store(true, std::sync::atomic::Ordering::SeqCst);
     killers().lock().unwrap().remove(key);
     running().lock().unwrap().remove(key);
+    if !announced.load(std::sync::atomic::Ordering::SeqCst) {
+        // Hidden prelaunch that exited (or crashed) before anyone ever pressed Play: nothing was ever shown as
+        // running, so there's nothing to report, no window to restore, and no playtime to record.
+        return Ok(());
+    }
     if !alive(pid) { on_game_exit(app); }
     if let Some(h) = s["postExitHook"].as_str().filter(|h| !h.trim().is_empty()) {
         let _ = tokio::time::timeout(Duration::from_secs(30), sh(h, &inst).status()).await;

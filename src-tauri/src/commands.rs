@@ -49,7 +49,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "profiles:select" => {
             let p = prof(&s(a, 0))?;
             let r = store::patch_settings(&json!({ "profile": p.id }));
-            tauri::async_runtime::spawn(launcher::prewarm()); // get the newly selected profile ready for an instant Play
+            tauri::async_runtime::spawn(launcher::prewarm(app.clone())); // get the newly selected profile ready for an instant Play
             ok(r)
         }
         "profiles:create" => {
