@@ -103,7 +103,8 @@ export function SettingsModal({ settings, onChange, onClose, onReset }: { settin
                 <Card title="Background FPS" help="Frame rate of the launcher's animated background. Lower uses less CPU and battery." wide>
                   <Select label="Background FPS" value={settings.backgroundFps} onChange={v => onChange({ backgroundFps: v })} options={[[15, '15 FPS'], [24, '24 FPS'], [30, '30 FPS'], [60, '60 FPS']]} /></Card>
                 <Card title="Smooth performance" help="Tuned Java garbage-collection flags for steadier frame times and fewer stutters. Recommended on." wide><Toggle label="Smooth performance" on={settings.performanceFlags} onChange={v => onChange({ performanceFlags: v })} /></Card>
-                <Card title="Use fast graphics card" help="Windows laptops with two GPUs: makes Minecraft use the high-performance one. Recommended on." wide><Toggle label="Use fast graphics card" on={settings.highPerfGpu ?? true} onChange={v => onChange({ highPerfGpu: v })} /></Card></>)}
+                <Card title="Use fast graphics card" help="Windows laptops with two GPUs: makes Minecraft use the high-performance one. Recommended on." wide><Toggle label="Use fast graphics card" on={settings.highPerfGpu ?? true} onChange={v => onChange({ highPerfGpu: v })} /></Card>
+                <Card title="Automatic updates" help="Installs new launcher versions by itself when you open the launcher, then restarts it. Recommended on." wide><Toggle label="Automatic updates" on={settings.autoUpdate ?? true} onChange={v => onChange({ autoUpdate: v })} /></Card></>)}
               {tab === 'java' && (<>
                 <Section>MEMORY</Section>
                 <Card title="Memory Allocation" help="How much RAM the game may use, in MB. 4096 suits most players; too much can cause lag." wide>

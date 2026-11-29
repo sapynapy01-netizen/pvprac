@@ -17,7 +17,7 @@ fn defaults() -> Value {
     json!({
         "accent": "#AEB4BC", "ramMb": 4096, "jvmArgs": "", "width": 854, "height": 480, "fullscreen": false,
         "gameDir": default_root().to_string_lossy(),
-        "performanceFlags": true, "highPerfGpu": true, "closeOnLaunch": false, "selectedAccount": null, "profile": "",
+        "performanceFlags": true, "highPerfGpu": true, "autoUpdate": true, "closeOnLaunch": false, "selectedAccount": null, "profile": "",
         "showGameLog": true, "bgMode": "smooth", "timeOfDay": "cycle", "selectedServer": null,
         "openOnStartup": false, "startupMode": "tray", "discordRpc": true, "language": "en", "sendErrorReports": false,
         "uiScale": 100, "animations": true, "graphicsRenderer": "auto", "backgroundFps": 24,

@@ -22,6 +22,8 @@ export function Home(p: {
   onOpenProfile: (id: string) => void; onNew: () => void; onSelect: (id: string) => void; onAll: () => void; onServers: () => void
 }) {
   const [skins, setSkins] = useState<Record<string, SkinInfo | null>>(() => ({ ...skinCache }))
+  const [steve, setSteve] = useState<SkinInfo | null>(skinCache['__steve'] ?? null)
+  useEffect(() => { if (!steve) void window.api.skin({ type: 'offline', uuid: '', name: 'Steve' }).then(s => { skinCache['__steve'] = s; setSteve(s) }) }, [steve])
   const [open, setOpen] = useState(false)
   const [servers, setServers] = useState<{ servers: HostedServer[]; states: Record<string, ServerState> }>({ servers: [], states: {} })
   const menu = useRef<HTMLDivElement>(null)
@@ -41,7 +43,7 @@ export function Home(p: {
     const acc = p.accounts.find(a => a.uuid === m.uuid)
     if (acc) { skinCache[acc.id] = m.skin; setSkins(s => ({ ...s, [acc.id]: m.skin })) }
   }), [p.accounts])
-  const skin = p.account ? skins[p.account.id] ?? null : null
+  const skin = (p.account ? skins[p.account.id] : null) ?? steve
   const skinReady = true // show the built-in Steve skin immediately while the account skin loads
   useEffect(() => {
     if (!open) return

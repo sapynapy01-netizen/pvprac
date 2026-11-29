@@ -79,7 +79,7 @@ export default function App() {
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'} className="relative flex h-full overflow-hidden bg-pond">
       <TitleBar />
       <BigTip />
-      <UpdateBanner />
+      <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <Rail page={page} language={settings.language ?? 'en'} onPage={setPage} onSettings={() => setSettingsOpen(true)} />
       <Suspense fallback={null}>
       <main className="min-w-0 flex-1">
@@ -107,15 +107,26 @@ function Panel({ children }: { children: React.ReactNode }) {
     </div>)
 }
 
-function UpdateBanner() {
+function UpdateBanner({ auto }: { auto: boolean }) {
   const [u, setU] = useState<{ version?: string; url?: string } | null>(null)
-  useEffect(() => { const t = setTimeout(() => { void window.api.checkUpdate().then(r => r.available && setU(r)).catch(() => {}) }, 4000); return () => clearTimeout(t) }, [])
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const install = async () => { setBusy(true); setErr(''); try { await window.api.installUpdate() } catch (e) { setBusy(false); setErr((e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')) } }
+  useEffect(() => { const t = setTimeout(() => { void window.api.checkUpdate().then(r => r.available && setU(r)).catch(() => {}) }, 2500); return () => clearTimeout(t) }, [])
+  // Auto-install each version only once: if the version numbers inside a release were not raised, this stops an update loop.
+  useEffect(() => {
+    if (!u || !auto || busy || err) return
+    try { if (localStorage.getItem('pvprac-auto-tried') === u.version) return; localStorage.setItem('pvprac-auto-tried', u.version ?? '') } catch { /* ignore */ }
+    void install()
+  }, [u, auto]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!u) return null
   return (
     <div className="absolute left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-emerald-400/30 bg-[#0c1410]/95 px-4 py-2 text-sm shadow-xl">
-      <span className="font-semibold text-emerald-300">Update available</span><span className="text-white/60">v{u.version}</span>
-      <button className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-black hover:bg-emerald-400" onClick={() => u.url && void window.api.openExternal(u.url)}>Download</button>
-      <button aria-label="Dismiss" className="text-white/40 hover:text-white" onClick={() => setU(null)}>×</button>
+      <span className="font-semibold text-emerald-300">{busy ? 'Updating' : 'Update available'}</span><span className="text-white/60">v{u.version}</span>
+      {busy ? <span className="text-white/50">Downloading, the launcher will restart…</span>
+        : <button className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-black hover:bg-emerald-400" onClick={() => void install()}>Update now</button>}
+      {err && <span className="max-w-[260px] truncate text-xs text-red-300" title={err}>{err}</span>}
+      {!busy && <button aria-label="Dismiss" className="text-white/40 hover:text-white" onClick={() => setU(null)}>×</button>}
     </div>
   )
 }

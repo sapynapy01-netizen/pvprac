@@ -7,6 +7,7 @@ export interface Settings {
   fullscreen: boolean
   gameDir: string
   performanceFlags: boolean // tuned JVM flags for smoother frame times
+  autoUpdate: boolean       // install new versions automatically when the launcher starts
   highPerfGpu: boolean      // Windows: ask for the fast GPU on dual-GPU laptops
   closeOnLaunch: boolean
   selectedAccount: string | null

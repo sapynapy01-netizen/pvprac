@@ -122,11 +122,19 @@ async fn prefer_fast_gpu(java: &std::path::Path) {
 #[cfg(not(windows))]
 async fn prefer_fast_gpu(_java: &std::path::Path) {}
 
-/// Sensible first-run video options for a NEW profile only (an existing options.txt is never touched).
+/// First-run video options for a NEW profile. For existing profiles only two keys are added if missing:
+/// the accessibility onboarding screen (it turns on the Windows-style narrator voice on first launch) is switched off.
 fn write_default_options(inst: &std::path::Path) {
     let f = inst.join("options.txt");
-    if f.exists() { return; }
-    let _ = fs::write(f, "renderDistance:10\nsimulationDistance:8\nmaxFps:260\nenableVsync:false\nentityShadows:false\nparticles:1\nbiomeBlendRadius:2\nmipmapLevels:2\nfancyGraphics:false\ngraphicsMode:0\nentityDistanceScaling:0.8\nfullscreen:false\n");
+    if !f.exists() {
+        let _ = fs::write(f, "onboardAccessibility:false\nnarrator:0\nrenderDistance:10\nsimulationDistance:8\nmaxFps:260\nenableVsync:false\nentityShadows:false\nparticles:1\nbiomeBlendRadius:2\nmipmapLevels:2\nfancyGraphics:false\ngraphicsMode:0\nentityDistanceScaling:0.8\nfullscreen:false\n");
+        return;
+    }
+    let Ok(txt) = fs::read_to_string(&f) else { return };
+    let mut add = String::new();
+    if !txt.lines().any(|l| l.starts_with("onboardAccessibility:")) { add.push_str("onboardAccessibility:false\n"); }
+    if !txt.lines().any(|l| l.starts_with("narrator:")) { add.push_str("narrator:0\n"); }
+    if !add.is_empty() { let sep = if txt.ends_with('\n') { "" } else { "\n" }; let _ = fs::write(&f, format!("{txt}{sep}{add}")); }
 }
 
 /// Runs shortly after startup: makes the next Play press faster (Java present, version json + Fabric profile on disk).

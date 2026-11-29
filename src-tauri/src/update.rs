@@ -19,3 +19,22 @@ pub async fn check() -> Value {
     json!({ "available": !tag.is_empty() && newer(tag, cur), "current": cur, "version": tag.trim_start_matches('v'),
             "url": asset.or(r["html_url"].as_str()), "notes": r["body"] })
 }
+
+/// Downloads the newest installer from the release and runs it in "update" mode (progress window, relaunches the launcher), then quits.
+pub async fn install(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(not(windows))]
+    { let _ = app; return Err("Automatic updates are only available on Windows.".into()); }
+    #[cfg(windows)]
+    {
+        let r = crate::http::get_json::<Value>(&format!("https://api.github.com/repos/{REPO}/releases/latest"), 8_000).await?;
+        let url = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"].as_str().map(|n| n.ends_with("-setup.exe")).unwrap_or(false)))
+            .and_then(|x| x["browser_download_url"].as_str()).ok_or("The release has no installer file.")?.to_string();
+        let dest = std::env::temp_dir().join("pvprac-launcher-update.exe");
+        crate::http::download_file(&url, &dest, &crate::http::DlOpts::default()).await?;
+        std::process::Command::new(&dest).args(["/P", "/UPDATE"]).spawn().map_err(|e| e.to_string())?;
+        crate::servers::stop_all().await;
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        app.exit(0);
+        Ok(())
+    }
+}

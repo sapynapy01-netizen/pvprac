@@ -91,6 +91,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
             let dir = profiles::instance_dir(&p.id);
             ok(meta::install_project(&dir, o["ref"].as_str().unwrap_or(""), ty, &p.mc_version, &p.loader, false, 0).await?)
         }
+        "app:installUpdate" => { crate::update::install(app.clone()).await?; Ok(Value::Null) }
         "app:checkUpdate" => Ok(crate::update::check().await),
         "browse:installed" => { let d = inst(&s(a, 0))?; meta::backfill_icons(&d).await; ok(meta::list_installed(&d)) }
         "browse:remove" => { meta::remove_installed(&inst(&s(a, 0))?, &s(a, 1))?; Ok(Value::Null) }

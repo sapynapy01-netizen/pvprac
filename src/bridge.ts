@@ -103,6 +103,7 @@ const api = {
   pickDirectory: () => call<string | null>('dialog:pickDirectory'),
   openPath: (p: string) => call<string>('shell:openPath', p),
   openLogs: () => call<string>('shell:openLogs'),
+  installUpdate: () => call<void>('app:installUpdate'),
   checkUpdate: () => call<{ available: boolean; current: string; version?: string; url?: string; notes?: string }>('app:checkUpdate'),
   openExternal: (url: string) => call<void>('shell:openExternal', url),
   win: {
