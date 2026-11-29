@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{sync::{Mutex, OnceLock}, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
 
 const MS_CLIENT_ID: &str = match option_env!("PVPRAC_MS_CLIENT_ID") { Some(v) => v, None => "" };
@@ -70,6 +71,8 @@ pub fn create_offline(name: &str) -> Result<StoredAccount, String> {
 pub fn has_custom_app() -> bool { !MS_CLIENT_ID.trim().is_empty() && !MS_CLIENT_ID.starts_with("YOUR") }
 
 const LIVE_ID: &str = "00000000402b5328";
+const LIVE_DEVICE_ID: &str = "00000000441cc96b";
+const LIVE_DEVICE: &str = "https://login.live.com/oauth20_connect.srf";
 const LIVE_AUTH: &str = "https://login.live.com/oauth20_authorize.srf";
 const LIVE_TOKEN: &str = "https://login.live.com/oauth20_token.srf";
 const LIVE_REDIRECT: &str = "https://login.live.com/oauth20_desktop.srf";
@@ -154,6 +157,36 @@ pub async fn login_with_window(app: &AppHandle) -> Result<StoredAccount, String>
     build_account(tokens(&v)?, "live").await
 }
 
+/// Sign in through the player's own browser (where their Microsoft account is usually already signed in).
+/// The launcher opens the page with the code filled in, then waits for the approval.
+pub async fn login_with_browser(app: &AppHandle) -> Result<StoredAccount, String> {
+    let dc = post(LIVE_DEVICE, json!({ "client_id": LIVE_DEVICE_ID, "scope": LIVE_SCOPE, "response_type": "device_code" }), true).await.map_err(pe)?;
+    let code = dc["user_code"].as_str().ok_or("Microsoft did not return a sign-in code.")?.to_string();
+    let base = dc["verification_uri"].as_str().unwrap_or("https://login.live.com/oauth20_remoteconnect.srf").to_string();
+    let url = format!("{base}?otc={}", urlenc(&code));
+    let _ = app.emit("auth:deviceCode", json!({ "userCode": code, "verificationUri": base }));
+    let _ = app.opener().open_url(url, None::<&str>);
+    let device = dc["device_code"].as_str().unwrap_or("").to_string();
+    let deadline = std::time::Instant::now() + Duration::from_secs(dc["expires_in"].as_u64().unwrap_or(900));
+    let mut interval = dc["interval"].as_u64().unwrap_or(5).max(3);
+    while std::time::Instant::now() < deadline {
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_secs(interval)) => {}
+            _ = cancel_notify().notified() => return Err("Sign-in cancelled.".into()),
+        }
+        match post(LIVE_TOKEN, json!({ "grant_type": "urn:ietf:params:oauth:grant-type:device_code", "client_id": LIVE_DEVICE_ID, "device_code": device }), true).await {
+            Ok(v) if v["access_token"].is_string() => return build_account(tokens(&v)?, "livedc").await,
+            Ok(_) => continue,
+            Err(e) => match e.code.as_deref() {
+                Some("authorization_pending") => continue,
+                Some("slow_down") => { interval += 5; continue; }
+                _ => return Err(e.msg),
+            },
+        }
+    }
+    Err("The sign-in code expired. Try again.".into())
+}
+
 pub async fn login_with_device_code(app: &AppHandle) -> Result<StoredAccount, String> {
     let dc = post(&format!("{AAD_BASE}/devicecode"), json!({ "client_id": MS_CLIENT_ID, "scope": AAD_SCOPE }), true).await.map_err(pe)?;
     let _ = app.emit("auth:deviceCode", json!({ "userCode": dc["user_code"], "verificationUri": dc["verification_uri"] }));
@@ -183,7 +216,9 @@ pub async fn refresh_account(acc: StoredAccount) -> Result<StoredAccount, String
     if acc.mc_token.is_some() && acc.mc_expires_at.map(|e| e - now > 5 * 60_000).unwrap_or(false) { return Ok(acc); }
     let Some(rt) = acc.refresh_token.clone() else { return Err("Your Microsoft session expired. Open Accounts and sign in again.".into()) };
     let via = acc.via.clone().unwrap_or("aad".into());
-    let r = if via == "live" {
+    let r = if via == "livedc" {
+        post(LIVE_TOKEN, json!({ "client_id": LIVE_DEVICE_ID, "refresh_token": rt, "grant_type": "refresh_token", "scope": LIVE_SCOPE }), true).await
+    } else if via == "live" {
         post(LIVE_TOKEN, json!({ "client_id": LIVE_ID, "refresh_token": rt, "grant_type": "refresh_token", "redirect_uri": LIVE_REDIRECT, "scope": LIVE_SCOPE }), true).await
     } else {
         post(&format!("{AAD_BASE}/token"), json!({ "grant_type": "refresh_token", "client_id": MS_CLIENT_ID, "refresh_token": rt, "scope": AAD_SCOPE }), true).await
@@ -197,7 +232,7 @@ pub async fn refresh_account(acc: StoredAccount) -> Result<StoredAccount, String
 
 async fn build_account(t: MsTokens, via: &str) -> Result<StoredAccount, String> {
     let xbl = post("https://user.auth.xboxlive.com/user/authenticate", json!({
-        "Properties": { "AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": format!("{}{}", if via == "live" { "t=" } else { "d=" }, t.access) },
+        "Properties": { "AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": format!("{}{}", if via == "live" || via == "livedc" { "t=" } else { "d=" }, t.access) },
         "RelyingParty": "http://auth.xboxlive.com", "TokenType": "JWT" }), false).await.map_err(pe)?;
     let xsts = post("https://xsts.auth.xboxlive.com/xsts/authorize", json!({
         "Properties": { "SandboxId": "RETAIL", "UserTokens": [xbl["Token"]] },
@@ -211,6 +246,7 @@ async fn build_account(t: MsTokens, via: &str) -> Result<StoredAccount, String> 
     if !res.status().is_success() { return Err(format!("Could not load the Minecraft profile ({}).", res.status().as_u16())); }
     let p: Value = res.json().await.map_err(|e| e.to_string())?;
     let uuid = p["id"].as_str().unwrap_or("").to_string();
+    if let Some(skin) = crate::meta::skin_from_mc_profile(&p).await { crate::meta::store_skin(&uuid, &skin); }   // skin is ready the moment sign-in finishes
     Ok(StoredAccount {
         id: format!("msa-{uuid}"), kind: "msa".into(), via: Some(via.into()), name: p["name"].as_str().unwrap_or("").into(), uuid,
         refresh_token: Some(t.refresh), mc_token: Some(mc_token),

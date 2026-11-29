@@ -38,7 +38,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "accounts:addOffline" => { let acc = auth::create_offline(s(a, 0).trim())?; auth::upsert(acc.clone()); ok(auth::to_public(&acc)) }
         "accounts:loginMicrosoft" => {
             auth::cancel_notify().notify_waiters();
-            let acc = if auth::has_custom_app() { auth::login_with_device_code(&app).await? } else { auth::login_with_window(&app).await? };
+            let acc = if auth::has_custom_app() { auth::login_with_device_code(&app).await? } else { match auth::login_with_browser(&app).await { Ok(a) => a, Err(e) if e.contains("cancelled") => return Err(e), Err(_) => auth::login_with_window(&app).await? } };
             auth::upsert(acc.clone());
             ok(auth::to_public(&acc))
         }

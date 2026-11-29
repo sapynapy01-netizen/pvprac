@@ -213,7 +213,8 @@ pub fn remove_installed(dir: &Path, id: &str) -> Result<(), String> {
 }
 
 // ====================================================================== skins
-const STEVE_UUID: &str = "8667ba71b85a4004af54457a9734eed7";
+/// MHF_Steve: the account whose skin is the original default Steve.
+const STEVE_UUID: &str = "c06f89064c8a49119c29ea1dbd1aab82";
 const DEFAULT_NAMEMC_SKIN: &str = "https://s.namemc.com/i/skin/texture/928b4b71727925c5.png";
 fn skin_cache() -> &'static Mutex<HashMap<String, Option<Value>>> { static C: OnceLock<Mutex<HashMap<String, Option<Value>>>> = OnceLock::new(); C.get_or_init(Default::default) }
 fn b64() -> base64::engine::GeneralPurpose { base64::engine::general_purpose::STANDARD }
@@ -242,9 +243,13 @@ async fn skin_from_profile(id: &str) -> Option<(Option<Value>, bool)> {
     Some((Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": skin["metadata"]["model"] == "slim" })), true))
 }
 
-async fn official_steve() -> Option<Value> { skin_from_profile(STEVE_UUID).await.and_then(|r| r.0) }
+async fn official_steve() -> Option<Value> {
+    if let Some(s) = skin_from_profile(STEVE_UUID).await.and_then(|r| r.0) { return Some(s); }
+    let bytes = fetch_png(&format!("https://crafatar.com/skins/{STEVE_UUID}"), 8000).await?;
+    Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": false }))
+}
 
-fn steve_file() -> PathBuf { store::user_dir().join("skin-cache").join("steve.json") }
+fn steve_file() -> PathBuf { store::user_dir().join("skin-cache").join("steve-v2.json") }
 
 /// The default Steve skin, cached on disk forever, so it is available instantly after the first run.
 pub async fn steve() -> Option<Value> {
@@ -255,27 +260,75 @@ pub async fn steve() -> Option<Value> {
     Some(d)
 }
 
-/// Returns IMMEDIATELY: a cached skin if we have one, otherwise Steve. Premium skins are fetched in the background
-/// and pushed to the UI with a `skin:updated` event, so adding an account never waits on the network.
-/// Offline accounts always use Steve.
+fn refreshed() -> &'static Mutex<HashSet<String>> { static R: OnceLock<Mutex<HashSet<String>>> = OnceLock::new(); R.get_or_init(Default::default) }
+fn skin_file(key: &str) -> PathBuf { store::user_dir().join("skin-cache").join(format!("{}.json", hex::encode(<sha2::Sha256 as sha2::Digest>::digest(key.as_bytes())))) }
+
+/// The skin from a Minecraft profile (api.minecraftservices.com), the same source the real launcher uses. Not rate limited.
+pub async fn skin_from_mc_profile(p: &Value) -> Option<Value> {
+    let list = p["skins"].as_array()?;
+    let sk = list.iter().find(|s| s["state"] == "ACTIVE").or(list.first())?;
+    let url = sk["url"].as_str()?;
+    if !url.starts_with("http://textures.minecraft.net/") && !url.starts_with("https://textures.minecraft.net/") { return None; }
+    let bytes = fetch_png(url, 8000).await?;
+    Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": sk["variant"] == "SLIM" }))
+}
+
+pub fn store_skin(uuid: &str, skin: &Value) {
+    let key = format!("msa:{uuid}");
+    skin_cache().lock().unwrap().insert(key.clone(), Some(skin.clone()));
+    let f = skin_file(&key);
+    let _ = fs::create_dir_all(f.parent().unwrap());
+    let _ = fs::write(&f, skin.to_string());
+}
+
+/// Fresh skin for a Microsoft account: signed-in profile first, then the public session server, then Crafatar.
+async fn live_skin(uuid: &str) -> Option<Value> {
+    if let Some(acc) = crate::auth::list().into_iter().find(|a| a.uuid == uuid && a.kind == "msa") {
+        if let Ok(acc2) = crate::auth::refresh_account(acc).await {
+            crate::auth::upsert(acc2.clone());
+            if let Some(tok) = acc2.mc_token.as_deref() {
+                if let Ok(res) = client().get("https://api.minecraftservices.com/minecraft/profile").bearer_auth(tok).timeout(Duration::from_secs(10)).send().await {
+                    if let Ok(p) = res.json::<Value>().await { if let Some(s) = skin_from_mc_profile(&p).await { return Some(s); } }
+                }
+            }
+        }
+    }
+    if let Some((Some(s), _)) = skin_from_profile(uuid).await { return Some(s); }
+    let bytes = fetch_png(&format!("https://crafatar.com/skins/{uuid}"), 8000).await?;
+    Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": false }))
+}
+
+/// Returns IMMEDIATELY: the saved skin if we have one, otherwise Steve. Premium skins are refreshed in the background
+/// (once per run, retried if nothing is saved yet) and pushed to the UI with a `skin:updated` event.
+/// Offline (cracked) accounts always use Steve.
 pub async fn fetch_skin(kind: &str, uuid: &str, _name: &str) -> Option<Value> {
     if kind == "offline" { return steve().await; }
     let key = format!("{kind}:{uuid}");
-    if let Some(c) = skin_cache().lock().unwrap().get(&key) { return c.clone(); }
-    let file = store::user_dir().join("skin-cache").join(format!("{}.json", hex::encode(<sha2::Sha256 as sha2::Digest>::digest(key.as_bytes()))));
-    if let Some(d) = store::read_json::<Value>(&file) {
-        if d["dataUrl"].as_str().map(|s| s.starts_with("data:image/png;base64,")).unwrap_or(false) { skin_cache().lock().unwrap().insert(key, Some(d.clone())); return Some(d); }
-    }
-    let (uuid2, key2) = (uuid.to_string(), key.clone());
-    tauri::async_runtime::spawn(async move {
-        if let Some((Some(skin), _)) = skin_from_profile(&uuid2).await {
-            skin_cache().lock().unwrap().insert(key2, Some(skin.clone()));
-            let _ = fs::create_dir_all(file.parent().unwrap());
-            let _ = fs::write(&file, skin.to_string());
-            crate::servers::emit_pub("skin:updated", json!({ "uuid": uuid2, "skin": skin }));
+    let mut cached = skin_cache().lock().unwrap().get(&key).cloned().flatten();
+    if cached.is_none() {
+        if let Some(d) = store::read_json::<Value>(&skin_file(&key)) {
+            if d["dataUrl"].as_str().map(|s| s.starts_with("data:image/png;base64,")).unwrap_or(false) { skin_cache().lock().unwrap().insert(key.clone(), Some(d.clone())); cached = Some(d); }
         }
-    });
-    steve().await
+    }
+    let done = refreshed().lock().unwrap().contains(&key);
+    if !done || cached.is_none() {
+        refreshed().lock().unwrap().insert(key.clone());
+        let (uuid2, old) = (uuid.to_string(), cached.clone());
+        tauri::async_runtime::spawn(async move {
+            for attempt in 0..3u64 {
+                if let Some(skin) = live_skin(&uuid2).await {
+                    if old.as_ref().map(|o| o["dataUrl"] != skin["dataUrl"] || o["slim"] != skin["slim"]).unwrap_or(true) {
+                        store_skin(&uuid2, &skin);
+                        crate::servers::emit_pub("skin:updated", json!({ "uuid": uuid2, "skin": skin }));
+                    }
+                    return;
+                }
+                tokio::time::sleep(Duration::from_secs(3 + attempt * 4)).await;
+            }
+            refreshed().lock().unwrap().remove(&format!("msa:{uuid2}")); // allow another try next time
+        });
+    }
+    match cached { Some(c) => Some(c), None => steve().await }
 }
 fn urlenc(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
 

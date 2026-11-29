@@ -37,7 +37,10 @@ export function Home(p: {
         if (live) setSkins(m => ({ ...m, [a.id]: s }))
       })
     }
-    return () => { live = false }
+    const t = setTimeout(() => {
+      for (const a of p.accounts) if (a.type === 'msa') void window.api.skin({ type: a.type, uuid: a.uuid, name: a.name }).then(s => { if (live && s) { skinCache[a.id] = s; setSkins(m => ({ ...m, [a.id]: s })) } })
+    }, 4000)
+    return () => { live = false; clearTimeout(t) }
   }, [p.accounts])
   useEffect(() => window.api.onSkinUpdated(m => {
     const acc = p.accounts.find(a => a.uuid === m.uuid)
@@ -124,7 +127,7 @@ export function Home(p: {
             <article key={pr.id} className={`last-played-card min-w-0 overflow-hidden rounded-xl border bg-[#101010]/80 shadow-sm backdrop-blur-md transition-colors ${pr.id === p.selected ? 'border-white/35' : 'border-white/[0.13] hover:border-white/25'}`}>
               <div className="relative min-h-[188px] overflow-hidden">
                 <img src={bg} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/28 to-black/18" />
+                <div className="absolute inset-0 bg-black/55" /><div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/25" />
                 <div className="relative flex min-h-[188px] flex-col justify-center gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
                   <button onClick={() => p.onSelect(pr.id)} className="flex min-w-0 items-center gap-4 text-left" aria-label={`Select ${pr.name}`}>
                     <ProfileIcon profile={pr} size={64} />
