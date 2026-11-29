@@ -1,6 +1,11 @@
 name: Build
 on:
-  workflow_dispatch:        # manual test build: Actions tab > Build > Run workflow (no release is published)
+  workflow_dispatch:        # Actions tab > Build > Run workflow. Leave "publish" off for a private test build.
+    inputs:
+      publish:
+        description: 'Publish a public release (tag v<version> from the app version)'
+        type: boolean
+        default: false
   push:
     tags: ['v*']            # a version tag publishes a real release
 permissions:
@@ -17,20 +22,20 @@ jobs:
         with: { workspaces: src-tauri }
       - run: npm install
       - name: Test build (installer as downloadable file)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.publish != true }}
         run: npm run build
       - name: Upload installer
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.publish != true }}
         uses: actions/upload-artifact@v4
         with:
           name: PvpRac-Launcher-installer
           path: src-tauri/target/release/bundle/nsis/*.exe
       - name: Publish release
-        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ startsWith(github.ref, 'refs/tags/') || inputs.publish == true }}
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'PvpRac Launcher ${{ github.ref_name }}'
+          tagName: v__VERSION__
+          releaseName: 'PvpRac Launcher v__VERSION__'
           releaseDraft: false
