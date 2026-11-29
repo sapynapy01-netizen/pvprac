@@ -120,6 +120,14 @@ fn authorize_url() -> String {
     format!("{LIVE_AUTH}?client_id={LIVE_ID}&response_type=code&redirect_uri={}&scope={}&prompt=select_account",
         urlenc(LIVE_REDIRECT), urlenc(LIVE_SCOPE))
 }
+fn pdec(s: &str) -> String {
+    let b = s.as_bytes(); let mut out = Vec::with_capacity(b.len()); let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() + 0 && i + 2 <= b.len() - 1 { if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) { out.push(v); i += 3; continue; } }
+        out.push(if b[i] == b'+' { b' ' } else { b[i] }); i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
 fn urlenc(s: &str) -> String {
     s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
@@ -185,6 +193,46 @@ pub async fn login_with_browser(app: &AppHandle) -> Result<StoredAccount, String
         }
     }
     Err("The sign-in code expired. Try again.".into())
+}
+
+/// Standard browser sign-in (authorization code + PKCE). The browser opens Microsoft's account picker, then redirects back to a
+/// short-lived local page. Needs an Azure app id approved for Minecraft (PVPRAC_MS_CLIENT_ID).
+pub async fn login_with_browser_pkce(app: &AppHandle) -> Result<StoredAccount, String> {
+    use base64::Engine as _;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let rnd = |n: usize| -> Result<String, String> { let mut v = vec![0u8; n]; getrandom::getrandom(&mut v).map_err(|e| e.to_string())?; Ok(b64.encode(v)) };
+    let (verifier, state) = (rnd(48)?, rnd(16)?);
+    let challenge = b64.encode(<sha2::Sha256 as sha2::Digest>::digest(verifier.as_bytes()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.map_err(|e| e.to_string())?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let redirect = format!("http://localhost:{port}/auth/microsoft");
+    let url = format!("{AAD_BASE}/authorize?client_id={}&response_type=code&redirect_uri={}&scope={}&response_mode=query&prompt=select_account&code_challenge={challenge}&code_challenge_method=S256&state={state}",
+        MS_CLIENT_ID, urlenc(&redirect), urlenc(AAD_SCOPE));
+    let _ = app.opener().open_url(url, None::<&str>);
+    let wait = async {
+        loop {
+            let (mut sock, _) = listener.accept().await.map_err(|e| e.to_string())?;
+            let mut buf = vec![0u8; 8192];
+            let n = tokio::time::timeout(Duration::from_secs(5), sock.read(&mut buf)).await.ok().and_then(|r| r.ok()).unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            let target = req.lines().next().and_then(|l| l.split_whitespace().nth(1)).unwrap_or("").to_string();
+            if !target.starts_with("/auth/microsoft") { let _ = sock.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await; continue; }
+            let q = target.split_once('?').map(|x| x.1).unwrap_or("");
+            let get = |k: &str| q.split('&').find_map(|p| p.split_once('=').filter(|(a, _)| *a == k).map(|(_, v)| pdec(v)));
+            let body = "<html><body style='font-family:sans-serif;background:#0a0d12;color:#fff;text-align:center;padding-top:20vh'><h2>You are signed in</h2><p>You can close this tab and go back to PvpRac Launcher.</p></body></html>";
+            let _ = sock.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
+            if get("state").as_deref() != Some(state.as_str()) { return Err("The sign-in response did not match. Try again.".to_string()); }
+            return match get("code") { Some(c) => Ok(c), None => Err(get("error_description").unwrap_or("Sign-in was not completed.".into())) };
+        }
+    };
+    let code = tokio::select! {
+        r = wait => r?,
+        _ = cancel_notify().notified() => return Err("Sign-in cancelled.".into()),
+        _ = tokio::time::sleep(Duration::from_secs(300)) => return Err("Sign-in timed out. Try again.".into()),
+    };
+    let v = post(&format!("{AAD_BASE}/token"), json!({ "client_id": MS_CLIENT_ID, "grant_type": "authorization_code", "code": code, "redirect_uri": redirect, "code_verifier": verifier, "scope": AAD_SCOPE }), true).await.map_err(pe)?;
+    build_account(tokens(&v)?, "aad").await
 }
 
 pub async fn login_with_device_code(app: &AppHandle) -> Result<StoredAccount, String> {

@@ -1,6 +1,6 @@
 [package]
 name = "pvprac-launcher"
-version = "0.4.2"
+version = "0.4.3"
 edition = "2021"
 description = "PvpRac Minecraft launcher"
 
@@ -14,7 +14,8 @@ tauri-plugin-opener = "2"
 tauri-plugin-autostart = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "fs", "io-util", "sync", "time"] }
+getrandom = "0.2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "fs", "io-util", "sync", "time", "net"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip", "http2"] }
 futures-util = "0.3"
 sha1 = "0.10"

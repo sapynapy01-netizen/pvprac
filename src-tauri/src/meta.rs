@@ -253,11 +253,8 @@ fn steve_file() -> PathBuf { store::user_dir().join("skin-cache").join("steve-v2
 
 /// The default Steve skin, cached on disk forever, so it is available instantly after the first run.
 pub async fn steve() -> Option<Value> {
-    if let Some(d) = store::read_json::<Value>(&steve_file()) { return Some(d); }
-    let d = official_steve().await?;
-    let _ = fs::create_dir_all(steve_file().parent().unwrap());
-    let _ = fs::write(steve_file(), d.to_string());
-    Some(d)
+    static STEVE: &[u8] = include_bytes!("../assets/steve.png");
+    Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(STEVE)), "slim": false }))
 }
 
 fn refreshed() -> &'static Mutex<HashSet<String>> { static R: OnceLock<Mutex<HashSet<String>>> = OnceLock::new(); R.get_or_init(Default::default) }

@@ -65,7 +65,7 @@ export function Player({ skin, scale = 7, ready = true }: { skin: SkinInfo | nul
     im.src = skin.dataUrl
     return () => { alive = false }
   }, [skin])
-  const [yaw, setYaw] = useState(-26)
+  const [yaw, setYaw] = useState(-14)
   const drag = useRef<{ x: number; yaw: number } | null>(null)
   const slim = !!skin?.slim
   const aw = slim ? 3 : 4
@@ -88,7 +88,7 @@ export function Player({ skin, scale = 7, ready = true }: { skin: SkinInfo | nul
           {/* right arm (hangs) */}
           <Part tex={tex} s={s} at={[-4 - parts.aw / 2, 8]} size={[parts.aw, 12, 4]} uv={[40, 16]} uv2={[40, 32]} grow2={0.25} pivot="top" />
           {/* left arm (waves) */}
-          <Part tex={tex} s={s} at={[4, 10]} dx={parts.aw / 2} size={[parts.aw, 12, 4]} uv={[32, 48]} uv2={[48, 48]} grow2={0.25} pivot="top" lift={2} cls="p3-wave" />
+          <Part tex={tex} s={s} at={[4 + parts.aw / 2, 10]} size={[parts.aw, 12, 4]} uv={[32, 48]} uv2={[48, 48]} grow2={0.25} pivot="top" lift={2} cls="p3-wave" />
           {/* head */}
           <Part tex={tex} s={s} at={[0, 4.1]} origin={`0px ${4 * s}px`} size={[8, 8, 8]} uv={[0, 0]} uv2={[32, 0]} grow2={0.5} cls="p3-head" />
           </div>

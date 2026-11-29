@@ -58,25 +58,16 @@ export function AccountDialog({ accounts, selected, onClose, onChanged }: {
         </div>
 
         {tab === 'msa' ? (
-          code ? (
+          busy ? (
             <div className="text-center">
-              <p className="text-sm text-mist/70">Open the page below and enter this code.</p>
-              <div className="my-4 font-display text-4xl font-bold tracking-[0.25em] text-accent">{code.userCode}</div>
-              <div className="flex justify-center gap-2">
-                <button className={ghostBtn} onClick={() => window.api.openExternal(code.verificationUri)}>Open {code.verificationUri.replace('https://', '')}</button>
+              <p className="text-sm text-mist/70">Your browser opened Microsoft's sign-in page. Pick your account there and this window will finish by itself.</p>
+              <div className="mt-4 flex justify-center gap-2">
+                {code && <button className={ghostBtn} onClick={() => window.api.openExternal(code.verificationUri + '?otc=' + code.userCode)}>Open the page again</button>}
                 <button className={ghostBtn} onClick={cancel}>Cancel</button>
               </div>
-              <p className="mt-3 text-xs text-mist/45">Waiting for you to finish signing in.</p>
             </div>
           ) : (
-            busy ? (
-              <div className="text-center">
-                <p className="text-sm text-mist/70">Finish signing in inside the Microsoft window that just opened.</p>
-                <button className={ghostBtn + ' mt-4'} onClick={cancel}>Cancel</button>
-              </div>
-            ) : (
-              <button onClick={signIn} className="btn-green w-full">Sign in with Microsoft</button>
-            )
+            <button onClick={signIn} className="btn-green w-full">Sign in with Microsoft</button>
           )
         ) : (
           <div>

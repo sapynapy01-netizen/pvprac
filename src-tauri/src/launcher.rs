@@ -237,7 +237,16 @@ async fn run(app: &AppHandle, pid: &str) -> Result<(), String> {
     }
     extra.extend(engine::split_args(&user_jvm));
     write_default_options(&inst);
-    if s["highPerfGpu"] != false { prefer_fast_gpu(&java_exe).await; }
+    if s["highPerfGpu"] != false {
+        // Windows remembers this per program, so it only needs to be written once, and it never holds up the launch.
+        let mark = inst.parent().and_then(|p| p.parent()).map(|p| p.join(".gpu-pref-done")).unwrap_or_default();
+        let key = java_exe.to_string_lossy().to_string();
+        if fs::read_to_string(&mark).map(|t| t != key).unwrap_or(true) {
+            let _ = fs::write(&mark, &key);
+            let je = java_exe.clone();
+            tokio::spawn(async move { prefer_fast_gpu(&je).await; });
+        }
+    }
     let (token, utype) = if acc.kind == "msa" { (acc.mc_token.clone().unwrap_or_default(), "msa") } else { ("0".to_string(), "legacy") };
     let assets_dir = root.join("assets");
     let lib_dir = root.join("libraries");

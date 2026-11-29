@@ -55,7 +55,13 @@ fn main() {
             });
             let script = format!("window.__PVPRAC_INIT__ = {};", init);
             let cfg = app.config().app.windows.first().cloned().expect("main window config");
-            tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?.initialization_script(&script).build()?;
+            let mut wb = tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?.initialization_script(&script);
+            if let Ok(Some(m)) = app.primary_monitor() {
+                let sc = m.scale_factor().max(0.5);
+                let (mw, mh) = (m.size().width as f64 / sc, m.size().height as f64 / sc);
+                wb = wb.inner_size((1640.0f64).min(mw * 0.92).max(1000.0), (930.0f64).min(mh * 0.9).max(600.0)).center();
+            }
+            wb.build()?;
             if std::env::args().any(|a| a == "--startup") && store::s_str("startupMode") == "tray" {
                 if let Some(w) = app.get_webview_window("main") { let _ = w.minimize(); }
             }
