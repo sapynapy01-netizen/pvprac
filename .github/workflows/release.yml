@@ -1,7 +1,8 @@
-name: Release
+name: Build
 on:
+  workflow_dispatch:        # manual test build: Actions tab > Build > Run workflow (no release is published)
   push:
-    tags: ['v*']
+    tags: ['v*']            # a version tag publishes a real release
 permissions:
   contents: write
 jobs:
@@ -15,7 +16,18 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm install
-      - uses: tauri-apps/tauri-action@v0
+      - name: Test build (installer as downloadable file)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: npm run build
+      - name: Upload installer
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvpRac-Launcher-installer
+          path: src-tauri/target/release/bundle/nsis/*.exe
+      - name: Publish release
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
