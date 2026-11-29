@@ -90,8 +90,10 @@ pub fn merge_profiles(vanilla: &Value, loader: &Value) -> Value {
 }
 
 // ---------- download plan ----------
+#[derive(Clone)]
 pub struct NativeJar { pub path: PathBuf, pub exclude: Vec<String> }
 
+#[derive(Clone)]
 pub struct Plan {
     pub tasks: Vec<Task>,
     pub natives: Vec<NativeJar>,
@@ -154,12 +156,19 @@ pub fn plan_install(m: &Value, root: &Path, vanilla_id: &str, ctx: &RuleCtx) -> 
     Ok(Plan { tasks, natives, classpath, asset_index_id: id, asset_index_task, log_config })
 }
 
-/// Downloads the client jar, libraries and assets. Safe to re-run: finished files are skipped.
-pub async fn install_game(plan: &Plan, root: &Path, on_progress: impl Fn(&'static str, http::Progress) + Send + Sync + Clone + 'static) -> Result<(), String> {
+/// Downloads the client jar, libraries and natives - everything the JVM needs just to start. This is the only part
+/// that has to finish before `java` is spawned; sound/texture assets are handled separately by `install_assets` so
+/// they can load after the game window is already up instead of holding up the "Play" press.
+pub async fn install_critical(plan: &Plan, _root: &Path, on_progress: impl Fn(&'static str, http::Progress) + Send + Sync + Clone + 'static) -> Result<(), String> {
     let mut first = plan.tasks.clone();
     first.push(plan.asset_index_task.clone());
-    let p1 = on_progress.clone();
-    http::download_many(first, move |p| p1("files", p)).await?;
+    http::download_many(first, move |p| on_progress("files", p)).await
+}
+
+/// Downloads the actual sound/texture asset objects listed in the (already-downloaded) asset index. Missing assets
+/// don't stop the JVM from starting - Minecraft just plays/renders without them until they arrive - so this is safe
+/// to run concurrently with, or entirely after, the game process has already been spawned.
+pub async fn install_assets(plan: &Plan, root: &Path, on_progress: impl Fn(&'static str, http::Progress) + Send + Sync + Clone + 'static) -> Result<(), String> {
     let index: Value = serde_json::from_str(&fs::read_to_string(&plan.asset_index_task.dest).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let assets: Vec<Task> = index["objects"].as_object().map(|o| o.values().map(|v| {
         let h = v["hash"].as_str().unwrap_or("");
@@ -168,6 +177,14 @@ pub async fn install_game(plan: &Plan, root: &Path, on_progress: impl Fn(&'stati
     }).collect()).unwrap_or_default();
     crate::log(&format!("assets: {} objects in index {}", assets.len(), plan.asset_index_id));
     http::download_many(assets, move |p| on_progress("assets", p)).await
+}
+
+/// Downloads the client jar, libraries and assets, in that order. Safe to re-run: finished files are skipped.
+/// Used by prewarming, which wants everything fully ready (including assets) ahead of time, not just the critical path.
+pub async fn install_game(plan: &Plan, root: &Path, on_progress: impl Fn(&'static str, http::Progress) + Send + Sync + Clone + 'static) -> Result<(), String> {
+    let p1 = on_progress.clone();
+    install_critical(plan, root, move |phase, p| p1(phase, p)).await?;
+    install_assets(plan, root, on_progress).await
 }
 
 /// Unpacks classifier natives (pre-1.19) into the natives folder once.

@@ -269,11 +269,16 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
     let index_same = state.as_ref().map(|st| st["assetIndex"] == plan.asset_index_id.as_str()).unwrap_or(false);
     let needs_install = !warm || !index_same || http::needs_download(&plan.asset_index_task) || plan.tasks.iter().any(http::needs_download);
     if needs_install {
+        // Only the jar/libraries/natives have to be on disk before Java can start - block on those. Sound and
+        // texture assets are downloaded in the background below, overlapping with the game actually starting up,
+        // instead of holding up the "Play" press. Missing assets don't crash the JVM; Minecraft just loads them
+        // in as they arrive (you may briefly see/hear placeholders on a brand-new install).
         let st = step.clone();
-        engine::install_game(&plan, &root, move |phase, p: Progress| {
+        engine::install_critical(&plan, &root, move |phase, p: Progress| {
             let ratio = if p.total_bytes > 0 { Some(p.done_bytes as f64 / p.total_bytes as f64) } else if p.total_files > 0 { Some(p.done_files as f64 / p.total_files as f64) } else { Some(1.0) };
             let detail = (p.total_files > 0).then(|| format!("{} of {} files, {} of {}", p.done_files, p.total_files, mb(p.done_bytes), mb(p.total_bytes)));
-            if phase == "files" { st("game", "Downloading game files", span(0.35, 0.6, ratio), detail) } else { st("game", "Downloading sounds and textures", span(0.6, 0.97, ratio), detail) }
+            st("game", "Downloading game files", span(0.35, 0.65, ratio), detail);
+            let _ = phase;
         }).await?;
     }
     // A profile's very first launch writes hundreds of fresh jars/natives to disk and has no AppCDS archive yet,
@@ -283,6 +288,18 @@ async fn run(app: &AppHandle, pid: &str, key: &str) -> Result<(), String> {
     fs::create_dir_all(&natives_dir).map_err(|e| e.to_string())?;
     engine::extract_natives(&plan.natives, &natives_dir)?;
     let _ = fs::write(state_file(&inst), json!({ "mc": prof.mc_version, "loader": prof.loader, "loaderVersion": prof.loader_version, "assetIndex": plan.asset_index_id }).to_string());
+    if needs_install {
+        // Sounds/textures: fetched after the files Java actually needs to start, so they never delay the spawn below.
+        let (app_bg, pid_bg, root_bg, plan_bg) = (app.clone(), pid.to_string(), root.clone(), plan.clone());
+        tokio::spawn(async move {
+            let res = engine::install_assets(&plan_bg, &root_bg, move |_, p: Progress| {
+                let ratio = if p.total_bytes > 0 { Some(p.done_bytes as f64 / p.total_bytes as f64) } else if p.total_files > 0 { Some(p.done_files as f64 / p.total_files as f64) } else { Some(1.0) };
+                let detail = (p.total_files > 0).then(|| format!("{} of {} files, {} of {}", p.done_files, p.total_files, mb(p.done_bytes), mb(p.total_bytes)));
+                let _ = app_bg.emit("game:state", json!({ "profileId": pid_bg, "stage": "assets", "label": "Loading sounds and textures", "progress": ratio, "detail": detail }));
+            }).await;
+            if let Err(e) = res { crate::log(&format!("background asset download failed: {e}")); }
+        });
+    }
 
     let user_jvm = prof.jvm_args.clone().filter(|j| !j.trim().is_empty()).unwrap_or_else(|| s["jvmArgs"].as_str().unwrap_or("").to_string());
     let mut extra: Vec<String> = Vec::new();
