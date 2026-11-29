@@ -141,7 +141,7 @@ pub async fn import_code(code: &str) -> Result<Value, String> {
     for m in v["m"].as_array().cloned().unwrap_or_default() {
         let (mid, ty) = (m["id"].as_str().unwrap_or(""), m["type"].as_str().unwrap_or("mod"));
         if mid.is_empty() { continue; }
-        match crate::meta::install_project(&dir, mid, ty, &mc, &loader, false, 0).await { Ok(_) => done += 1, Err(_) => failed.push(mid.to_string()) }
+        match crate::meta::install_project(&dir, mid, ty, &mc, &loader, false, 0, None, true).await { Ok(_) => done += 1, Err(_) => failed.push(mid.to_string()) }
     }
     Ok(json!({ "profile": p, "installed": done, "failed": failed }))
 }
