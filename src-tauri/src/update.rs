@@ -34,18 +34,21 @@ pub async fn install(app: tauri::AppHandle) -> Result<(), String> {
         crate::servers::stop_all().await;
 
         // The running launcher's own .exe is locked while this process is alive, so the silent install (/S, the real
-        // NSIS switch - the old code sent made-up flags the installer ignored, which is why nothing happened) has to run
-        // AFTER we exit, then relaunch us. A tiny detached `cmd` does the waiting; `app.exit(0)` below starts the clock.
+        // NSIS switch) has to run AFTER we exit, then relaunch us. A short, fixed delay is used instead of polling for
+        // our PID to disappear: a `tasklist | find` poll is sensitive to locale and to special characters (spaces,
+        // parentheses) in the temp path, and a previous version of this script broke exactly that way, leaving a
+        // visible cmd window stuck on "no such batch found". `app.exit(0)` below starts the clock; this process also
+        // never runs through `start`, so no extra console window is ever created for it.
         let app_exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let script = format!(
-            "@echo off\r\n:wait\r\ntasklist /fi \"PID eq {pid}\" | find \"{pid}\" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n\"{inst}\" /S\r\nstart \"\" \"{app}\"\r\ndel \"%~f0\"\r\n",
-            pid = std::process::id(), inst = dest.to_string_lossy(), app = app_exe.to_string_lossy());
+            "@echo off\r\ntimeout /t 3 /nobreak >nul\r\n\"{inst}\" /S\r\nstart \"\" \"{app}\"\r\n(goto) 2>nul & del \"%~f0\"\r\n",
+            inst = dest.to_string_lossy(), app = app_exe.to_string_lossy());
         let bat = std::env::temp_dir().join("pvprac-update.bat");
         std::fs::write(&bat, script).map_err(|e| e.to_string())?;
         #[cfg(windows)] use std::os::windows::process::CommandExt as _;
         let mut cmd = std::process::Command::new("cmd");
-        cmd.args(["/c", "start", "/min", "", &bat.to_string_lossy()]);
-        #[cfg(windows)] { cmd.creation_flags(0x0800_0000); } // CREATE_NO_WINDOW
+        cmd.args(["/c", &bat.to_string_lossy()]);
+        #[cfg(windows)] { cmd.creation_flags(0x0800_0000 | 0x0000_0008); } // CREATE_NO_WINDOW | DETACHED_PROCESS
         cmd.spawn().map_err(|e| e.to_string())?;
         app.exit(0);
         Ok(())

@@ -147,16 +147,58 @@ fn write_default_options(inst: &std::path::Path) {
 }
 
 /// Runs shortly after startup: makes the next Play press faster (Java present, version json + Fabric profile on disk).
+/// Does everything a launch needs except actually starting Java: downloads the version, its libraries/assets and
+/// Fabric if used, and extracts natives. A launch that finds all of this already done (see `warm` in `run`) skips
+/// straight to spawning the JVM, which is most of what makes "Play" feel instant.
+async fn prepare_profile(root: &std::path::Path, prof: &profiles::Profile) -> Result<(), String> {
+    if alive(&prof.id) { return Ok(()); } // never compete with a launch already using this profile's files
+    let vanilla = engine::load_vanilla(root, &prof.mc_version).await?;
+    let major = vanilla["javaVersion"]["majorVersion"].as_u64().unwrap_or(8) as u32;
+    let jm = java::java_for(major);
+    let s = store::settings();
+    let custom_key = match jm { 8 => Some(("j8", "java8")), 17 => Some(("j17", "java17")), 21 => Some(("j21", "java21")), 25 => Some(("j25", "java25")), _ => None };
+    if custom_key.map(|(o, _)| s["javaOverride"][o] != true).unwrap_or(true) { java::ensure_java(root, major, |_| {}).await?; }
+
+    let inst = profiles::instance_dir(&prof.id);
+    fs::create_dir_all(&inst).map_err(|e| e.to_string())?;
+    let version_name = if prof.loader == "fabric" {
+        let lv = prof.loader_version.as_deref().ok_or("This profile has no Fabric version. Recreate it from the Profiles page.")?;
+        ensure_fabric(root, &prof.mc_version, lv).await?
+    } else { prof.mc_version.clone() };
+    let mut manifest = vanilla.clone();
+    if prof.loader == "fabric" {
+        let loader: Value = store::read_json(&root.join("versions").join(&version_name).join(format!("{version_name}.json"))).ok_or("The Fabric profile file is unreadable.")?;
+        manifest = engine::merge_profiles(&vanilla, &loader);
+    }
+
+    let plan = engine::plan_install(&manifest, root, &prof.mc_version, &engine::current_ctx())?;
+    let state: Option<Value> = store::read_json(&state_file(&inst));
+    let warm = state.as_ref().map(|st| st["mc"] == prof.mc_version.as_str() && st["loader"] == prof.loader.as_str() && st["loaderVersion"] == json!(prof.loader_version)).unwrap_or(false);
+    let index_same = state.as_ref().map(|st| st["assetIndex"] == plan.asset_index_id.as_str()).unwrap_or(false);
+    if !warm || !index_same || http::needs_download(&plan.asset_index_task) || plan.tasks.iter().any(http::needs_download) {
+        if alive(&prof.id) { return Ok(()); } // a real launch started while we were planning; let it take over
+        engine::install_game(&plan, root, |_, _| {}).await?;
+    }
+    let natives_dir = root.join("versions").join(&version_name).join("natives");
+    fs::create_dir_all(&natives_dir).map_err(|e| e.to_string())?;
+    engine::extract_natives(&plan.natives, &natives_dir)?;
+    let _ = fs::write(state_file(&inst), json!({ "mc": prof.mc_version, "loader": prof.loader, "loaderVersion": prof.loader_version, "assetIndex": plan.asset_index_id }).to_string());
+    Ok(())
+}
+
+/// Gets the selected profile's version, mods and Java fully downloaded and extracted ahead of time, so pressing Play
+/// usually only has to start the JVM. Runs once after startup, and again whenever the selected profile changes
+/// (`profiles:select`) - including right after the launcher is opened automatically when the PC turns on, if the
+/// person has turned that on in Settings ("Open on startup").
 pub async fn prewarm() {
     let s = store::settings();
     let sel = s["profile"].as_str().unwrap_or("");
     let Some(p) = profiles::get(sel).or_else(|| profiles::list().into_iter().next()) else { return };
     let root = store::game_dir();
-    let Ok(man) = engine::load_vanilla(&root, &p.mc_version).await else { return };
-    let major = man["javaVersion"]["majorVersion"].as_u64().unwrap_or(8) as u32;
-    let _ = java::ensure_java(&root, major, |_| {}).await;
-    if p.loader == "fabric" { if let Some(lv) = &p.loader_version { let _ = ensure_fabric(&root, &p.mc_version, lv).await; } }
-    crate::log("prewarm done");
+    match prepare_profile(&root, &p).await {
+        Ok(()) => crate::log(&format!("prewarm: {} is ready to launch instantly", p.name)),
+        Err(e) => crate::log(&format!("prewarm failed for {}: {e}", p.name)),
+    }
 }
 
 fn on_game_exit(app: &AppHandle) {

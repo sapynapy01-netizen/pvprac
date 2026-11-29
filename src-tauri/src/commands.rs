@@ -46,7 +46,12 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
 
         // ---- profiles + versions
         "profiles:list" => ok(profiles::list()),
-        "profiles:select" => { let p = prof(&s(a, 0))?; ok(store::patch_settings(&json!({ "profile": p.id }))) }
+        "profiles:select" => {
+            let p = prof(&s(a, 0))?;
+            let r = store::patch_settings(&json!({ "profile": p.id }));
+            tauri::async_runtime::spawn(launcher::prewarm()); // get the newly selected profile ready for an instant Play
+            ok(r)
+        }
         "profiles:create" => {
             let mut input = v(a, 0);
             if input["loader"] == "fabric" && input["loaderVersion"].as_str().map(|x| x.is_empty()).unwrap_or(true) {
