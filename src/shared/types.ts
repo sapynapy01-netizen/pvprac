@@ -68,6 +68,20 @@ export interface McVersionInfo { id: string; type: 'release' | 'snapshot'; relea
 export type ProjectType = 'mod' | 'modpack' | 'resourcepack' | 'shader'
 export interface BrowseHit { id: string; slug: string; title: string; description: string; icon: string | null; downloads: number; author: string }
 export interface InstalledItem { id: string; title: string; type: ProjectType; file: string; version: string; dep?: boolean; manual?: boolean; enabled?: boolean; icon?: string }
+export interface PlanNote { level: 'info' | 'warn' | 'danger'; text: string }
+export interface PlanDep { id: string; title: string; icon: string | null; status: 'installed' | 'disabled' | 'missing'; optional: boolean; note: string | null }
+export interface ModPlan {
+  project: { id: string; title: string; icon: string | null; slug: string }
+  version: { id: string; number: string; name: string; type: string; date: string; file: string | null; size: number | null }
+  installed: { version: string; versionId?: string } | null
+  direction: 'new' | 'same' | 'upgrade' | 'downgrade' | 'unknown'
+  deps: PlanDep[]; warnings: PlanNote[]; needsReview: boolean
+}
+export interface ModVersion { id: string; number: string; name: string; type: string; date: string; downloads: number }
+export interface CrashFix { id: string; action: string; label: string; detail: string; recommended: boolean; params: Record<string, unknown> }
+export interface CrashDiagnosis { id: string; title: string; severity: 'high' | 'medium' | 'low'; summary: string; evidence: string[]; fixes: CrashFix[]; manual: string[] }
+export interface CrashAnalysis { profileId: string; profileName: string; diagnoses: CrashDiagnosis[]; report: string | null; crashed: boolean }
+export interface SetupStatus { javaMajor: number | null; javaReady: boolean; gameReady: boolean }
 export interface MigrateResult { updated: string[]; failed: { title: string; reason: string }[] }
 export interface WorldEntry { name: string; modified: number }
 

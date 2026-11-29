@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Box, Clock, Compass, Copy, FolderOpen, Globe, Layers, RefreshCw, ScrollText, Search, Settings2, Trash2, Wrench, X } from 'lucide-react'
-import type { InstalledItem, LaunchState, McVersionInfo, MigrateResult, Profile, SystemInfo, WorldEntry } from '@shared/types'
+import type { CrashAnalysis, InstalledItem, LaunchState, McVersionInfo, MigrateResult, Profile, SystemInfo, WorldEntry } from '@shared/types'
 import bgImg from '../assets/bg.webp'
 import { PlayButton } from '../components/PlayButton'
+import { ModInstallDialog } from '../components/ModInstallDialog'
+import { CrashHelper } from '../components/CrashHelper'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { Row, Toggle, ghostBtn, inputCls } from '../components/ui'
 
@@ -37,6 +39,8 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
   const [pick, setPick] = useState('')
   const [snap, setSnap] = useState(false)
   const [result, setResult] = useState<MigrateResult | null>(null)
+  const [verFor, setVerFor] = useState<InstalledItem | null>(null)
+  const [crashView, setCrashView] = useState<CrashAnalysis | null>(null)
 
   const reload = useCallback(async () => { setItems(await window.api.browse.installed(profile.id)) }, [profile.id])
   useEffect(() => { void window.api.system().then(setSys); void reload() }, [reload, state?.stage])
@@ -116,6 +120,8 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
             <button onClick={() => void openVersion()} className="flex h-10 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.07] px-3 text-sm font-bold hover:bg-white/[0.14]"><Wrench size={15} />Change version</button>
             <button onClick={onBrowse} className="btn-green flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-bold"><Compass size={15} />Add content</button>
           </div>
+          {verFor && <ModInstallDialog profile={profile} projectId={verFor.id} title={verFor.title} icon={verFor.icon ?? null} pickVersion onClose={() => setVerFor(null)} onDone={m => { setVerFor(null); setMsg(m); void reload() }} />}
+          {crashView && <CrashHelper analysis={crashView} onClose={() => setCrashView(null)} onPlayAgain={() => onLaunch()} />}
           {msg && <p role="status" className="mb-3 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-white/75">{msg}</p>}
 
           {tab === 'content' && (
@@ -125,23 +131,25 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
                 {FILTERS.map(f => <button key={f.id} onClick={() => setFilter(f.id)} className={`flex-1 ${tabCls(filter === f.id)} justify-center`}>{f.label}</button>)}
               </div>
               <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-[#111]/80">
-                <div className="grid grid-cols-[minmax(0,1fr)_110px_110px_70px_44px] gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-white/55"><span>Name</span><span>Type</span><span>Version</span><span>On</span><span /></div>
+                <div className="grid grid-cols-[minmax(0,1fr)_110px_130px_70px_44px] gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-white/55"><span>Name</span><span>Type</span><span>Version</span><span>On</span><span /></div>
                 {shown.length === 0 && <p className="p-8 text-center text-sm text-white/40">{items.length === 0 ? 'Nothing installed yet. Press Add content to browse Modrinth.' : 'No matches.'}</p>}
                 {shown.map(i => (
-                  <div key={i.id} className={`grid grid-cols-[minmax(0,1fr)_110px_110px_70px_44px] items-center gap-3 border-b border-white/[0.06] px-4 py-2.5 text-sm last:border-0 ${i.enabled === false ? 'opacity-50' : ''}`}>
+                  <div key={i.id} className={`grid grid-cols-[minmax(0,1fr)_110px_130px_70px_44px] items-center gap-3 border-b border-white/[0.06] px-4 py-2.5 text-sm last:border-0 ${i.enabled === false ? 'opacity-50' : ''}`}>
                     <div className="flex min-w-0 items-center gap-3">
                       {i.icon ? <img src={i.icon} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-lg bg-white/5 object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden' }} />
                         : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-sm font-bold text-white/60">{i.title.slice(0, 1).toUpperCase()}</div>}
                       <div className="min-w-0"><div className="truncate font-bold">{i.title}</div><div className="truncate text-xs text-white/40">{i.manual ? 'Added by you' : i.dep ? 'Dependency' : 'Modrinth'}</div></div>
                     </div>
                     <span className="w-fit rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-300">{TYPE_LABEL[i.type] ?? i.type}</span>
-                    <span className="truncate text-xs text-white/55">{i.version || '-'}</span>
+                    {i.type === 'mod' && !i.manual
+                      ? <button onClick={() => setVerFor(i)} title="Upgrade or downgrade this mod" className="truncate text-left text-xs text-white/70 underline-offset-2 hover:text-white hover:underline">{i.version || 'Versions'} ▾</button>
+                      : <span className="truncate text-xs text-white/55">{i.version || '-'}</span>}
                     <Toggle on={i.enabled !== false} label={`Enable ${i.title}`} onChange={v => { void window.api.browse.toggle(profile.id, i.id, v).then(reload).catch(e => setMsg(clean(e))) }} />
                     <button aria-label={`Remove ${i.title}`} onClick={async () => { if (confirmId !== i.id) { setConfirmId(i.id); return } setConfirmId(null); await window.api.browse.remove(profile.id, i.id); await reload() }} onBlur={() => setConfirmId(null)}
                       className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${confirmId === i.id ? 'border-red-400 bg-red-500 text-white' : 'border-white/12 bg-white/[0.06] text-white/60 hover:border-red-400 hover:text-red-300'}`}>{confirmId === i.id ? <X size={16} /> : <Trash2 size={15} />}</button>
                   </div>))}
               </div>
-              <p className="mt-2 text-xs text-white/35">Tip: the red button asks once more before removing. Switch a mod off to keep it without loading it.</p>
+              <p className="mt-2 text-xs text-white/35">Tip: click a mod's version to upgrade or downgrade it. The red button asks once more before removing. Switch a mod off to keep it without loading it.</p>
             </div>)}
 
           {tab === 'worlds' && (
@@ -156,6 +164,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[180px] flex-1"><Search size={15} className="absolute left-3 top-3 text-white/40" /><input className="h-10 w-full rounded-lg border border-white/12 bg-black/30 pl-9 pr-3 text-sm outline-none focus:border-accent" placeholder="Filter log lines" value={logQ} onChange={e => setLogQ(e.target.value)} /></div>
                 <button className={ghostBtn} onClick={() => window.api.logs.get(profile.id).then(setLog)}>Refresh</button>
+                <button className={ghostBtn} onClick={async () => { setMsg('Reading the log…'); try { setCrashView(await window.api.crash.analyze(profile.id, false)); setMsg('') } catch (e) { setMsg(clean(e)) } }}>Crash helper</button>
                 <button className={ghostBtn} onClick={() => void navigator.clipboard.writeText(log)}>Copy</button>
                 <button className="btn-green" onClick={async () => { setMsg('Uploading…'); try { const u = await window.api.logs.upload(profile.id); setShareUrl(u); await navigator.clipboard.writeText(u).catch(() => {}); setMsg('') } catch (e) { setMsg(clean(e)) } }}>Upload and copy link</button>
               </div>

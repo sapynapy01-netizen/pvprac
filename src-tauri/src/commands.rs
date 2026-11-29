@@ -1,5 +1,5 @@
 //! One dispatcher that mirrors the old Electron `ipcMain.handle(...)` channel names, so the UI code did not have to change.
-use crate::{auth, discord, launcher, meta, profiles, servers, store};
+use crate::{auth, crash, discord, java, launcher, meta, modhelper, profiles, servers, store};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt as _;
@@ -88,14 +88,54 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
             let p = prof(o["profileId"].as_str().unwrap_or(""))?;
             ok(meta::search(&o, &p.mc_version, &p.loader).await?)
         }
+        "browse:plan" => {
+            let o = v(a, 0);
+            let p = prof(o["profileId"].as_str().unwrap_or(""))?;
+            if p.loader == "vanilla" { return Err("Mods need Fabric. Create a Fabric profile first.".into()); }
+            ok(modhelper::plan(&profiles::instance_dir(&p.id), &o, &p.mc_version, &p.loader).await?)
+        }
+        "browse:versions" => {
+            let o = v(a, 0);
+            let p = prof(o["profileId"].as_str().unwrap_or(""))?;
+            ok(modhelper::versions(o["ref"].as_str().unwrap_or(""), "mod", &p.mc_version, &p.loader).await?)
+        }
         "browse:install" => {
             let o = v(a, 0);
             let p = prof(o["profileId"].as_str().unwrap_or(""))?;
             let ty = o["type"].as_str().unwrap_or("mod");
             if ty == "mod" && p.loader == "vanilla" { return Err("Mods need Fabric. Create a Fabric profile first.".into()); }
             let dir = profiles::instance_dir(&p.id);
-            ok(meta::install_project(&dir, o["ref"].as_str().unwrap_or(""), ty, &p.mc_version, &p.loader, false, 0).await?)
+            let r = o["ref"].as_str().unwrap_or("");
+            let pick = o["versionId"].as_str();
+            match o["deps"].as_array() {
+                // The player reviewed the required mods and chose which to add: install exactly those.
+                Some(chosen) => {
+                    let mut done = meta::install_project(&dir, r, ty, &p.mc_version, &p.loader, false, 0, pick, false).await?;
+                    let mut failed: Vec<String> = Vec::new();
+                    for d in chosen.iter().filter_map(|x| x.as_str()) {
+                        match meta::install_project(&dir, d, "mod", &p.mc_version, &p.loader, true, 1, None, true).await {
+                            Ok(mut x) => done.append(&mut x),
+                            Err(e) => failed.push(format!("{d}: {e}")),
+                        }
+                    }
+                    for e in o["enable"].as_array().cloned().unwrap_or_default().iter().filter_map(|x| x.as_str()) { let _ = meta::set_enabled(&dir, e, true); }
+                    if !failed.is_empty() { return Err(format!("Installed the mod, but couldn't add: {}", failed.join("; "))); }
+                    ok(done)
+                }
+                None => ok(meta::install_project(&dir, r, ty, &p.mc_version, &p.loader, false, 0, pick, true).await?),
+            }
         }
+        "crash:analyze" => ok(crash::analyze(&s(a, 0), b(a, 1)).await?),
+        "crash:apply" => ok(crash::apply(&s(a, 0), &v(a, 1)).await?),
+        "setup:status" => {
+            let p = prof(&s(a, 0))?;
+            let root = store::game_dir();
+            let major = store::read_json::<Value>(&root.join("versions").join(&p.mc_version).join(format!("{}.json", p.mc_version)))
+                .and_then(|j| j["javaVersion"]["majorVersion"].as_u64()).map(|m| m as u32);
+            let java_ready = major.map(|m| java::installed(&root, m)).unwrap_or(false);
+            ok(json!({ "javaMajor": major, "javaReady": java_ready, "gameReady": launcher::is_prepared(&p) }))
+        }
+        "setup:prepare" => { tauri::async_runtime::spawn(launcher::prewarm(app.clone())); Ok(Value::Null) }
         "app:installUpdate" => { crate::update::install(app.clone()).await?; Ok(Value::Null) }
         "app:checkUpdate" => Ok(crate::update::check().await),
         "browse:installed" => { let d = inst(&s(a, 0))?; meta::backfill_icons(&d).await; ok(meta::list_installed(&d)) }
@@ -213,7 +253,7 @@ fn open_path(app: &AppHandle, p: &str) -> Result<Value, String> {
 }
 
 #[cfg(windows)]
-fn total_mem_mb() -> u64 {
+pub fn total_mem_mb() -> u64 {
     #[repr(C)] struct MemStatus { len: u32, load: u32, total_phys: u64, avail_phys: u64, total_page: u64, avail_page: u64, total_virt: u64, avail_virt: u64, avail_ext: u64 }
     extern "system" { fn GlobalMemoryStatusEx(b: *mut MemStatus) -> i32; }
     let mut m = MemStatus { len: std::mem::size_of::<MemStatus>() as u32, load: 0, total_phys: 0, avail_phys: 0, total_page: 0, avail_page: 0, total_virt: 0, avail_virt: 0, avail_ext: 0 };
@@ -221,10 +261,10 @@ fn total_mem_mb() -> u64 {
     m.total_phys / 1_048_576
 }
 #[cfg(target_os = "linux")]
-fn total_mem_mb() -> u64 {
+pub fn total_mem_mb() -> u64 {
     std::fs::read_to_string("/proc/meminfo").ok().and_then(|t| t.lines().find(|l| l.starts_with("MemTotal:")).and_then(|l| l.split_whitespace().nth(1).and_then(|k| k.parse::<u64>().ok()))).map(|k| k / 1024).unwrap_or(8192)
 }
 #[cfg(target_os = "macos")]
-fn total_mem_mb() -> u64 {
+pub fn total_mem_mb() -> u64 {
     std::process::Command::new("sysctl").args(["-n", "hw.memsize"]).output().ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse::<u64>().ok()).map(|b| b / 1_048_576).unwrap_or(8192)
 }

@@ -39,6 +39,15 @@ pub fn kill_game(id: &str) {
     for (k, n) in hit { killed().lock().unwrap().insert(k); n.notify_one(); }
 }
 
+/// True when this profile's game files, loader and natives were already downloaded by a previous launch or prewarm.
+pub fn is_prepared(prof: &profiles::Profile) -> bool {
+    let root = store::game_dir();
+    let inst = profiles::instance_dir(&prof.id);
+    let Some(st) = store::read_json::<Value>(&state_file(&inst)) else { return false };
+    st["mc"] == prof.mc_version.as_str() && st["loader"] == prof.loader.as_str() && st["loaderVersion"] == json!(prof.loader_version)
+        && root.join("versions").join(&prof.mc_version).join(format!("{}.jar", prof.mc_version)).exists()
+}
+
 fn state_file(inst: &std::path::Path) -> PathBuf { inst.join(".blockforge-state.json") }
 pub fn clear_state(inst: &std::path::Path) { let _ = fs::write(state_file(inst), "{}"); }
 
@@ -589,6 +598,12 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
         let last: Vec<String> = tail.lock().unwrap().iter().rev().take(3).rev().cloned().collect();
         let msg: String = format!("Exit code {}. {}", code.map(|c| c.to_string()).unwrap_or("?".into()), last.join(" | ")).chars().take(400).collect();
         emit_state(app, pid, "error", "The game closed unexpectedly", None, None, Some(msg));
+        // Work out why it crashed and offer fixes (the window shows them; nothing is changed until the player picks one).
+        let (app2, id2) = (app.clone(), pid.to_string());
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(600)).await;   // let the last log lines and the crash report finish writing
+            if let Ok(a) = crate::crash::analyze(&id2, true).await { let _ = app2.emit("game:crash", a); }
+        });
     }
     Ok(())
 }

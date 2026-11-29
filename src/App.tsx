@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import type { LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
+import type { CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
 import bgImg from './assets/bg.webp'
 import { TitleBar } from './components/TitleBar'
 import { Rail } from './components/Rail'
@@ -12,6 +12,7 @@ import { Home } from './pages/Home'
 const Profiles = lazy(() => import('./pages/Profiles').then(m => ({ default: m.Profiles })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const Browse = lazy(() => import('./pages/Browse').then(m => ({ default: m.Browse })))
+const CrashHelper = lazy(() => import('./components/CrashHelper').then(m => ({ default: m.CrashHelper })))
 const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })))
 import { BigTip } from './components/BigTip'
 
@@ -37,6 +38,7 @@ export default function App() {
   const [createDialog, setCreateDialog] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [browseId, setBrowseId] = useState<string | null>(null)
+  const [crash, setCrash] = useState<CrashAnalysis | null>(null)
 
   const refresh = useCallback(async () => {
     const [s, a, p] = await Promise.all([window.api.settings.get(), window.api.accounts.list(), window.api.profiles.list()])
@@ -50,6 +52,7 @@ export default function App() {
       if (st.stage === 'running' || st.stage === 'idle') void refresh()
     })
   }, [refresh])
+  useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
   useEffect(() => { applyAccent('#AEB4BC') }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
   useEffect(() => { document.documentElement.classList.toggle('game-running', gameRunning) }, [gameRunning])
@@ -84,7 +87,7 @@ export default function App() {
       <Suspense fallback={null}>
       <main className="min-w-0 flex-1">
         {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} accounts={accounts} animate={settings.bgMode !== 'off' && settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)} onSelectAccount={id => void selectAccount(id)}
-          onOpenProfile={openProfile} onNew={() => setCreateDialog(true)} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} />}
+          onOpenProfile={openProfile} onSettings={() => setSettingsOpen(true)} onNew={() => setCreateDialog(true)} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} />}
         {page === 'profiles' && <Panel><Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => setCreateDialog(true)} /></Panel>}
         {page === 'profile' && current && <Panel><ProfilePage key={current.id} initialTab={profileTab} profile={current} state={states[current.id]} onBack={() => setPage('profiles')} onLaunch={() => play(current.id)}
           onBrowse={() => { setBrowseId(current.id); setPage('browse') }} onChanged={refresh} /></Panel>}
@@ -93,6 +96,7 @@ export default function App() {
       </main>
       {settingsOpen && <SettingsModal settings={settings} onChange={update} onClose={() => setSettingsOpen(false)} onReset={() => { void window.api.settings.reset().then(setSettings) }} />}
       {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
+      {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
       {createDialog && <CreateProfile onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); openProfile(p.id) }} />}
       </Suspense>
     </div>

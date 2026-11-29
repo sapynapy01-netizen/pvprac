@@ -42,8 +42,8 @@ pub async fn list_versions() -> Result<Value, String> {
 }
 
 // ====================================================================== modrinth
-const API: &str = "https://api.modrinth.com/v2";
-fn folder(t: &str) -> &'static str { match t { "modpack" => "modpacks", "resourcepack" => "resourcepacks", "shader" => "shaderpacks", _ => "mods" } }
+pub(crate) const API: &str = "https://api.modrinth.com/v2";
+pub(crate) fn folder(t: &str) -> &'static str { match t { "modpack" => "modpacks", "resourcepack" => "resourcepacks", "shader" => "shaderpacks", _ => "mods" } }
 const TYPES: [&str; 4] = ["mod", "modpack", "resourcepack", "shader"];
 
 pub async fn search(o: &Value, mc: &str, loader: &str) -> Result<Value, String> {
@@ -64,22 +64,34 @@ pub async fn search(o: &Value, mc: &str, loader: &str) -> Result<Value, String> 
 }
 
 fn manifest_file(dir: &Path) -> PathBuf { dir.join(".blockforge-installed.json") }
-fn read_manifest(dir: &Path) -> serde_json::Map<String, Value> { store::read_json(&manifest_file(dir)).unwrap_or_default() }
+pub(crate) fn read_manifest(dir: &Path) -> serde_json::Map<String, Value> { store::read_json(&manifest_file(dir)).unwrap_or_default() }
 fn write_manifest(dir: &Path, m: &serde_json::Map<String, Value>) { let _ = store::atomic_write(&manifest_file(dir), serde_json::to_string_pretty(m).unwrap_or_default().as_bytes()); }
 
 /// Installs a project (id or slug) plus its required dependencies into the instance folder. Returns everything newly installed.
-pub fn install_project<'a>(dir: &'a Path, r: &'a str, ty: &'a str, mc: &'a str, loader: &'a str, is_dep: bool, depth: u32)
+pub fn install_project<'a>(dir: &'a Path, r: &'a str, ty: &'a str, mc: &'a str, loader: &'a str, is_dep: bool, depth: u32, pick: Option<&'a str>, with_deps: bool)
     -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<Value>, String>> + Send + 'a>> {
     Box::pin(async move {
         let mut vurl = reqwest::Url::parse(&format!("{API}/project/{r}/version")).map_err(|e| e.to_string())?;
         vurl.query_pairs_mut().append_pair("game_versions", &json!([mc]).to_string());
         if ty == "mod" { vurl.query_pairs_mut().append_pair("loaders", &json!([loader]).to_string()); }
         let purl = format!("{API}/project/{r}");
-        let (versions, project) = tokio::join!(
-            http::get_json::<Vec<Value>>(vurl.as_str(), 10_000),
-            http::get_json::<Value>(&purl, 10_000)
-        );
+        let (versions, project) = if let Some(vid) = pick {
+            // A specific version the player chose (upgrade / downgrade): fetch exactly that one.
+            let one = format!("{API}/version/{vid}");
+            let (vv, pj) = tokio::join!(http::get_json::<Value>(&one, 10_000), http::get_json::<Value>(&purl, 10_000));
+            (vv.map(|x| vec![x]), pj)
+        } else {
+            tokio::join!(
+                http::get_json::<Vec<Value>>(vurl.as_str(), 10_000),
+                http::get_json::<Value>(&purl, 10_000)
+            )
+        };
         let versions = versions?;
+        if pick.is_some() {
+            if let (Some(pid), Some(vp)) = (project.as_ref().ok().and_then(|p| p["id"].as_str()), versions.first().and_then(|v| v["project_id"].as_str())) {
+                if pid != vp { return Err("That version belongs to a different project.".into()); }
+            }
+        }
         let icon_url = project.as_ref().ok().and_then(|p| p["icon_url"].as_str().map(String::from));
         let title = project.ok().and_then(|p| p["title"].as_str().map(String::from)).unwrap_or(r.to_string());
         let v = versions.iter().find(|x| x["version_type"] == "release").or(versions.first())
@@ -97,7 +109,10 @@ pub fn install_project<'a>(dir: &'a Path, r: &'a str, ty: &'a str, mc: &'a str, 
             http::download_file(f["url"].as_str().unwrap_or(""), &target, &http::DlOpts {
                 hash: Some(http::Hash { alg: "sha512", hex: f["hashes"]["sha512"].as_str().unwrap_or("").into() }), ..Default::default() }).await?;
             if let Some(h) = &have { if h["file"] != filename { let _ = fs::remove_file(dir.join(folder(h["type"].as_str().unwrap_or("mod"))).join(h["file"].as_str().unwrap_or(""))); } }
-            let mut item = json!({ "id": pid, "title": title, "type": ty, "file": filename, "version": v["version_number"] });
+            let req_deps: Vec<Value> = v["dependencies"].as_array().cloned().unwrap_or_default().iter()
+                .filter(|d| d["dependency_type"] == "required").filter_map(|d| d["project_id"].as_str().map(|x| json!(x))).collect();
+            let mut item = json!({ "id": pid, "title": title, "type": ty, "file": filename, "version": v["version_number"],
+                "versionId": v["id"], "date": v["date_published"], "deps": req_deps });
             if is_dep { item["dep"] = json!(true); }
             if let Some(u) = &icon_url { item["icon"] = json!(u); }
             let mut m = read_manifest(dir);
@@ -107,12 +122,23 @@ pub fn install_project<'a>(dir: &'a Path, r: &'a str, ty: &'a str, mc: &'a str, 
             write_manifest(dir, &m);
             done.push(item);
             crate::log(&format!("installed {title} {} -> {}", v["version_number"], target.display()));
+        } else if let Some(h) = &have {
+            // Installed by an older launcher: remember which version it is and what it needs, for the version picker.
+            if h["versionId"].is_null() {
+                let mut m = read_manifest(dir);
+                if let Some(e) = m.get_mut(&pid) {
+                    e["versionId"] = v["id"].clone(); e["date"] = v["date_published"].clone();
+                    e["deps"] = Value::Array(v["dependencies"].as_array().cloned().unwrap_or_default().iter()
+                        .filter(|d| d["dependency_type"] == "required").filter_map(|d| d["project_id"].as_str().map(|x| json!(x))).collect());
+                }
+                write_manifest(dir, &m);
+            }
         }
-        if ty == "mod" && depth < 3 {
+        if ty == "mod" && with_deps && depth < 3 {
             for d in v["dependencies"].as_array().cloned().unwrap_or_default() {
                 let Some(dp) = d["project_id"].as_str() else { continue };
                 if d["dependency_type"] != "required" || read_manifest(dir).contains_key(dp) { continue; }
-                match install_project(dir, dp, "mod", mc, loader, true, depth + 1).await {
+                match install_project(dir, dp, "mod", mc, loader, true, depth + 1, None, true).await {
                     Ok(mut x) => done.append(&mut x),
                     Err(e) => crate::log(&format!("dependency {dp} failed: {e}")),
                 }
@@ -159,6 +185,38 @@ pub fn list_installed(dir: &Path) -> Vec<Value> {
     items
 }
 
+/// One Fabric mod found inside a jar in the mods folder (read from its fabric.mod.json).
+#[derive(Clone, Debug)]
+pub struct JarMod { pub id: String, pub name: String, pub version: String, pub file: String, pub enabled: bool }
+
+/// Reads fabric.mod.json out of every jar in `mods/` (enabled or switched off). Used to recognise mods by their
+/// real mod id, so a hand-added jar still counts as "already installed" and crash reports can be mapped to files.
+pub fn scan_jars(dir: &Path) -> Vec<JarMod> {
+    use std::io::Read;
+    let mut out = Vec::new();
+    let Ok(rd) = fs::read_dir(dir.join("mods")) else { return out };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        let enabled = !name.ends_with(".disabled");
+        let base = name.strip_suffix(".disabled").unwrap_or(&name).to_string();
+        if !base.to_lowercase().ends_with(".jar") { continue; }
+        let Ok(f) = fs::File::open(e.path()) else { continue };
+        let Ok(mut zip) = zip::ZipArchive::new(f) else { continue };
+        let Ok(mut entry) = zip.by_name("fabric.mod.json") else { continue };
+        let mut text = String::new();
+        if entry.read_to_string(&mut text).is_err() { continue; }
+        let Ok(j) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { continue };
+        let Some(id) = j["id"].as_str() else { continue };
+        let display = j["name"].as_str().unwrap_or(id).to_string();
+        let version = j["version"].as_str().unwrap_or("").to_string();
+        out.push(JarMod { id: id.to_string(), name: display.clone(), version: version.clone(), file: base.clone(), enabled });
+        for extra in j["provides"].as_array().cloned().unwrap_or_default() {
+            if let Some(x) = extra.as_str() { out.push(JarMod { id: x.to_string(), name: display.clone(), version: version.clone(), file: base.clone(), enabled }); }
+        }
+    }
+    out
+}
+
 /// Enable/disable by renaming `x.jar` <-> `x.jar.disabled` (the game ignores the latter).
 pub fn set_enabled(dir: &Path, id: &str, enabled: bool) -> Result<(), String> {
     let path = if let Some(rest) = id.strip_prefix("file:") {
@@ -184,7 +242,7 @@ pub async fn migrate(dir: &Path, mc: &str, loader: &str) -> Value {
     for it in items {
         let (id, ty, title) = (it["id"].as_str().unwrap_or("").to_string(), it["type"].as_str().unwrap_or("mod").to_string(), it["title"].as_str().unwrap_or("").to_string());
         if ty == "mod" && loader == "vanilla" { continue; }
-        match install_project(dir, &id, &ty, mc, loader, it["dep"] == true, 0).await {
+        match install_project(dir, &id, &ty, mc, loader, it["dep"] == true, 0, None, true).await {
             Ok(_) => updated.push(title),
             Err(e) => { let _ = set_enabled(dir, &id, false); failed.push(json!({ "title": title, "reason": e })); }
         }

@@ -24,6 +24,11 @@ fn find_java(dir: &Path) -> Option<PathBuf> {
     None
 }
 
+/// Is the launcher's own Java for this major already downloaded? (No download is started.)
+pub fn installed(root: &Path, major: u32) -> bool {
+    std::env::var("PVPRAC_JAVA").is_ok() || find_java(&root.join("runtime").join(format!("java{}", java_for(major)))).is_some()
+}
+
 /// Mojang asks for Java 8, 16, 17, 21...; Temurin has no 16 build, so 17 stands in (it runs 1.17 fine).
 pub fn java_for(major: u32) -> u32 { if major == 16 { 17 } else if major < 8 { 8 } else { major } }
 

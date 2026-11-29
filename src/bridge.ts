@@ -3,7 +3,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
-  BrowseHit, DeviceCodeInfo, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
+  BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
   BackupEntry, FileEntry, MigrateResult, WorldEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo
 } from '@shared/types'
 
@@ -51,7 +51,9 @@ const api = {
   versions: () => call<{ versions: McVersionInfo[]; latestLoader: string | null }>('versions:list'),
   browse: {
     search: (o: { query: string; type: ProjectType; profileId: string; category?: string; offset?: number }) => call<{ hits: BrowseHit[]; total: number }>('browse:search', o),
-    install: (o: { ref: string; type: ProjectType; profileId: string }) => call<InstalledItem[]>('browse:install', o),
+    install: (o: { ref: string; type: ProjectType; profileId: string; versionId?: string; deps?: string[]; enable?: string[] }) => call<InstalledItem[]>('browse:install', o),
+    plan: (o: { ref: string; profileId: string; versionId?: string }) => call<ModPlan>('browse:plan', o),
+    versions: (o: { ref: string; profileId: string }) => call<ModVersion[]>('browse:versions', o),
     toggle: (id: string, itemId: string, enabled: boolean) => call<void>('browse:toggle', id, itemId, enabled),
     updateAll: (id: string) => call<MigrateResult>('browse:updateAll', id),
     installed: (id: string) => call<InstalledItem[]>('browse:installed', id),
@@ -68,6 +70,14 @@ const api = {
     exportLog: (profileId: string) => call<void>('gamelog:export', profileId),
     log: (profileId: string) => call<string[]>('gamelog:get', profileId),
     openLog: (profileId: string) => call<void>('gamelog:open', profileId)
+  },
+  crash: {
+    analyze: (profileId: string, crashed = false) => call<CrashAnalysis>('crash:analyze', profileId, crashed),
+    apply: (profileId: string, fix: unknown) => call<{ ok: boolean; message: string }>('crash:apply', profileId, fix)
+  },
+  setup: {
+    status: (profileId: string) => call<SetupStatus>('setup:status', profileId),
+    prepare: () => call<void>('setup:prepare')
   },
   skin: (a: { type: 'msa' | 'offline'; uuid: string; name: string }) => call<SkinInfo | null>('skin:get', a),
   servers: {
@@ -117,6 +127,7 @@ const api = {
   onSkinUpdated: (cb: (m: { uuid: string; skin: SkinInfo }) => void) => on('skin:updated', cb),
   onGameState: (cb: (s: LaunchState) => void) => on('game:state', cb),
   onGameStats: (cb: (m: { profileId: string; osPid: number; elapsed: number; cpu: number; memMb: number; startSecs: number | null; ended: boolean }) => void) => on('game:stats', cb),
+  onGameCrash: (cb: (a: CrashAnalysis) => void) => on('game:crash', cb),
   onGameLog: (cb: (m: { id: string; line: string }) => void) => on('game:log', cb),
   onServerLog: (cb: (m: { id: string; line: string }) => void) => on('srv:log', cb),
   onServerStatus: (cb: (m: ServerStatusMsg) => void) => on('srv:status', cb),

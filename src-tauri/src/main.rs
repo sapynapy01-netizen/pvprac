@@ -2,12 +2,14 @@
 
 mod auth;
 mod commands;
+mod crash;
 mod discord;
 mod engine;
 mod http;
 mod java;
 mod launcher;
 mod meta;
+mod modhelper;
 mod procstats;
 mod profiles;
 mod servers;

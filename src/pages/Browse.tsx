@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FolderPlus, Layers, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import type { BrowseHit, InstalledItem, Profile, ProjectType } from '@shared/types'
 import { ProfileIcon } from '../components/ProfileIcon'
+import { ModInstallDialog } from '../components/ModInstallDialog'
 
 const TYPES: { id: ProjectType; label: string; singular: string }[] = [
   { id: 'mod', label: 'Mods', singular: 'mods' },
@@ -39,6 +40,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled }: { profil
   const [note, setNote] = useState('')
   const [listOpen, setListOpen] = useState(false)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [review, setReview] = useState<BrowseHit | null>(null)
   const seq = useRef(0)
   const noMods = type === 'mod' && profile.loader === 'vanilla'
   const activeFilters = FILTERS[type]
@@ -59,6 +61,8 @@ export function Browse({ profiles, profileId, onProfile, onInstalled }: { profil
   useEffect(() => { const t = setTimeout(() => void run(0), query ? 300 : 0); return () => clearTimeout(t) }, [run, query])
 
   const install = async (ref: string, title: string) => {
+    // Mods go through the install helper (required mods, compatibility); other content installs straight away.
+    if (type === 'mod') { const h = hits.find(x => x.id === ref); if (h) { setNote(''); setReview(h); return } }
     setWorking(w => new Set(w).add(ref)); setNote('')
     try {
       const done = await window.api.browse.install({ ref, type, profileId: profile.id })
@@ -131,6 +135,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled }: { profil
               </ul>}
         </div>
       </div>
+      {review && <ModInstallDialog profile={profile} projectId={review.id} title={review.title} icon={review.icon} onClose={() => setReview(null)} onDone={m => { setReview(null); setNote(m); void refreshInstalled() }} />}
       {listOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onClick={() => setListOpen(false)}>
           <div className="flex max-h-[80vh] w-[560px] max-w-full flex-col rounded-2xl border border-white/15 bg-[#111] p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
