@@ -38,7 +38,7 @@ export function Home(p: {
       })
     }
     const t = setTimeout(() => {
-      for (const a of p.accounts) if (a.type === 'msa') void window.api.skin({ type: a.type, uuid: a.uuid, name: a.name }).then(s => { if (live && s) { skinCache[a.id] = s; setSkins(m => ({ ...m, [a.id]: s })) } })
+      for (const a of p.accounts) void window.api.skin({ type: a.type, uuid: a.uuid, name: a.name }).then(s => { if (live && s) { skinCache[a.id] = s; setSkins(m => ({ ...m, [a.id]: s })) } })
     }, 4000)
     return () => { live = false; clearTimeout(t) }
   }, [p.accounts])
@@ -88,12 +88,12 @@ export function Home(p: {
             </button>
           </aside>
 
-          <div className="absolute inset-x-0 top-[7%] flex flex-col items-center">
+          <div className="absolute inset-x-0 top-[5%] flex flex-col items-center">
             <div className="mb-2 rounded-xl border border-white/[0.14] bg-black/65 px-4 py-2 text-center shadow-lg backdrop-blur-sm">
               <div className="font-display text-lg font-bold leading-tight text-white">{p.account?.name ?? 'No account'}</div>
               {!p.account && <button onClick={p.onAddAccount} className="mt-0.5 text-xs text-white/70 hover:text-white hover:underline">Sign in to play</button>}
             </div>
-            <Player skin={skin} scale={5} ready={skinReady} />
+            <Player skin={skin} scale={6} ready={skinReady} />
           </div>
 
           <div ref={menu} className="absolute bottom-4 left-1/2 z-20 w-[min(420px,70%)] -translate-x-1/2">

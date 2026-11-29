@@ -140,7 +140,7 @@ pub async fn login_with_window(app: &AppHandle) -> Result<StoredAccount, String>
     let tx_nav = tx.clone();
     let url: tauri::Url = authorize_url().parse().map_err(|_| "Bad sign-in URL".to_string())?;
     let mut b = WebviewWindowBuilder::new(app, "msa-login", WebviewUrl::External(url))
-        .title("Sign in to Microsoft").inner_size(520.0, 700.0).center()
+        .title("Sign in to Microsoft").inner_size(640.0, 840.0).center()
         .on_navigation(move |u| {
             if u.as_str().starts_with(LIVE_REDIRECT) {
                 let code = u.query_pairs().find(|(k, _)| k == "code").map(|(_, v)| v.to_string());

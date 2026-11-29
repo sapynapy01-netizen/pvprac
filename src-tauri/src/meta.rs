@@ -295,11 +295,43 @@ async fn live_skin(uuid: &str) -> Option<Value> {
     Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": false }))
 }
 
+/// A cracked (offline) account typing a premium player's name shows that player's skin.
+async fn name_skin(name: &str) -> Option<Value> {
+    let p: Value = http::get_json(&format!("https://api.mojang.com/users/profiles/minecraft/{name}"), 6000).await.ok()?;
+    let id = p["id"].as_str()?;
+    skin_from_profile(id).await.and_then(|r| r.0)
+}
+
 /// Returns IMMEDIATELY: the saved skin if we have one, otherwise Steve. Premium skins are refreshed in the background
 /// (once per run, retried if nothing is saved yet) and pushed to the UI with a `skin:updated` event.
 /// Offline (cracked) accounts always use Steve.
 pub async fn fetch_skin(kind: &str, uuid: &str, _name: &str) -> Option<Value> {
-    if kind == "offline" { return steve().await; }
+    if kind == "offline" {
+        let name = _name.trim().to_string();
+        if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') { return steve().await; }
+        let key = format!("name:{}", name.to_lowercase());
+        let mut cached = skin_cache().lock().unwrap().get(&key).cloned().flatten();
+        if cached.is_none() { cached = store::read_json::<Value>(&skin_file(&key)).filter(|d| d["dataUrl"].as_str().map(|s| s.starts_with("data:image/png;base64,")).unwrap_or(false)); }
+        if !refreshed().lock().unwrap().contains(&key) || cached.is_none() {
+            refreshed().lock().unwrap().insert(key.clone());
+            let (n2, k2, old, uuid2) = (name.clone(), key.clone(), cached.clone(), uuid.to_string());
+            tauri::async_runtime::spawn(async move {
+                match name_skin(&n2).await {
+                    Some(skin) => {
+                        if old.as_ref().map(|o| o["dataUrl"] != skin["dataUrl"]).unwrap_or(true) {
+                            skin_cache().lock().unwrap().insert(k2.clone(), Some(skin.clone()));
+                            let f = skin_file(&k2);
+                            let _ = fs::create_dir_all(f.parent().unwrap());
+                            let _ = fs::write(&f, skin.to_string());
+                            crate::servers::emit_pub("skin:updated", json!({ "uuid": uuid2, "skin": skin }));
+                        }
+                    }
+                    None => { refreshed().lock().unwrap().remove(&k2); }   // name is not premium (or offline): keep Steve, try again later
+                }
+            });
+        }
+        return match cached { Some(c) => Some(c), None => steve().await };
+    }
     let key = format!("{kind}:{uuid}");
     let mut cached = skin_cache().lock().unwrap().get(&key).cloned().flatten();
     if cached.is_none() {
