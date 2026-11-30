@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [repair]
+permissions:
+  contents: write
 jobs:
   ui:
     runs-on: ubuntu-latest
@@ -24,3 +26,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: tsc, path: tests/ui/tsc.txt, if-no-files-found: ignore }
+      - name: Publish results to ui-results branch
+        if: always()
+        run: |
+          cp tests/ui/tsc.txt tests/ui/out/ 2>/dev/null || true
+          cd tests/ui/out && git init -q && git checkout -q -b ui-results && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "ui results $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ui-results
