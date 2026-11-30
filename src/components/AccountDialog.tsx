@@ -28,7 +28,6 @@ export function AccountDialog({ accounts, selected, onClose, onChanged }: {
     catch (e) { setError(clean(e)) }
   }
 
-  const clean = (e: unknown) => clean(e)
   return (
     <Modal title="Accounts" onClose={onClose}>
       {accounts.length > 0 && (
