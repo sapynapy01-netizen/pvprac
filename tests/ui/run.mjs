@@ -33,6 +33,7 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
       const h0 = await hy(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 100); await page.mouse.down()
       for (let x = hb.x + hb.width / 2; x <= 1250; x += 20) await page.mouse.move(x, hb.y + 100)
       for (let x = 1250; x >= 100; x -= 20) await page.mouse.move(x, hb.y + 100)
+      await page.mouse.move(100, hb.y + 100)
       const h1 = await hy(); await page.mouse.up(); const exp = (100 - (hb.x + hb.width / 2)) * 0.55
       report.push(`Home single drag outside box, ~${Math.round((1250 - hb.x - hb.width / 2 + 1150) * 0.55 / 360 * 10) / 10} turns: ${Math.abs((h1 - h0) - exp) < 3 ? 'PASS' : 'FAIL'} delta ${(h1 - h0).toFixed(1)} expected ${exp.toFixed(1)}`)
     }
@@ -43,17 +44,18 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
     const travelled = (1250 - cx) + (1250 - 20) + (1250 - 20) + (1250 - 400), expectedDelta = (400 - cx) * 0.55
     check('single drag, ' + Math.round(travelled * 0.55 / 360 * 10) / 10 + ' turns of mouse travel, tracks to the end', Math.abs((y1 - y0) - expectedDelta) < 3, `yaw ${y0.toFixed(1)} -> ${y1.toFixed(1)} expected delta ${expectedDelta.toFixed(1)}`)
     check('angle kept after release', Math.abs((await yawOf()) - y1) < 0.5)
-    // 2. unlimited in one direction: >2 full turns right then >2 full turns left, continuous
-    y0 = await yawOf(); await page.mouse.move(60, cy); await page.mouse.down()
+    // 2. unlimited in one direction: three full sweeps in one drag, starting on the model
+    y0 = await yawOf(); await page.mouse.move(cx, cy); await page.mouse.down()
+    for (let x = cx; x >= 60; x -= 20) await page.mouse.move(x, cy)
     for (let x = 60; x <= 1240; x += 20) await page.mouse.move(x, cy)
     for (let x = 1240; x >= 60; x -= 20) await page.mouse.move(x, cy)
     for (let x = 60; x <= 1240; x += 20) await page.mouse.move(x, cy)
     const y2 = await yawOf(); await page.mouse.up()
-    check('3 sweeps (~' + Math.round(3 * 1180 * 0.55 / 360 * 10) / 10 + ' turns of travel) in one drag', Math.abs((y2 - y0) - 1180 * 0.55) < 3, `delta ${(y2 - y0).toFixed(1)} expected ${(1180 * 0.55).toFixed(1)}`)
+    check('3+ sweeps (~' + Math.round((cx - 60 + 3 * 1180) * 0.55 / 360 * 10) / 10 + ' turns of travel) in one drag', Math.abs((y2 - y0) - (1240 - cx) * 0.55) < 3, `delta ${(y2 - y0).toFixed(1)} expected ${((1240 - cx) * 0.55).toFixed(1)}`)
     // 3. fast movement (big jumps) and slow movement
-    y0 = await yawOf(); await page.mouse.move(100, cy); await page.mouse.down(); await page.mouse.move(700, cy); await page.mouse.move(1200, cy); const yf = await yawOf(); await page.mouse.up()
-    check('fast jumps', Math.abs((yf - y0) - 1100 * 0.55) < 3, `delta ${(yf - y0).toFixed(1)}`)
-    y0 = await yawOf(); await page.mouse.move(600, cy); await page.mouse.down(); for (let i = 0; i < 40; i++) { await page.mouse.move(600 + i * 3, cy); await page.waitForTimeout(16) } const ys = await yawOf(); await page.mouse.up()
+    y0 = await yawOf(); await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 500, cy); await page.mouse.move(cx - 900, cy); const yf = await yawOf(); await page.mouse.up()
+    check('fast jumps', Math.abs((yf - y0) - -900 * 0.55) < 3, `delta ${(yf - y0).toFixed(1)}`)
+    y0 = await yawOf(); await page.mouse.move(cx, cy); await page.mouse.down(); for (let i = 0; i < 40; i++) { await page.mouse.move(cx + i * 3, cy); await page.waitForTimeout(16) } const ys = await yawOf(); await page.mouse.up()
     check('slow movement', Math.abs((ys - y0) - 117 * 0.55) < 3, `delta ${(ys - y0).toFixed(1)}`)
     // 4. repeated drags accumulate (no reset between them)
     y0 = await yawOf(); for (let k = 0; k < 4; k++) { await page.mouse.move(cx - 50, cy); await page.mouse.down(); await page.mouse.move(cx + 50, cy, { steps: 5 }); await page.mouse.up() }
@@ -72,19 +74,19 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
     check('reset camera', Math.abs((await yawOf()) - -22) < 0.6 && Math.abs((await pitchOf()) - -8) < 0.6 && Math.abs(parseFloat(await model.evaluate(e => e.style.getPropertyValue('--zoom'))) - 1) < 0.01)
     // 7. inertia on: a fast flick keeps turning after release, then settles
     await page.getByRole('checkbox', { name: 'Inertia' }).check(); await page.waitForTimeout(100)
-    await page.mouse.move(300, cy); await page.mouse.down(); for (let x = 300; x <= 700; x += 40) { await page.mouse.move(x, cy); await page.waitForTimeout(8) } const yr = await yawOf(); await page.mouse.up()
+    await page.mouse.move(cx, cy); await page.mouse.down(); for (let x = cx; x >= cx - 400; x -= 40) { await page.mouse.move(x, cy); await page.waitForTimeout(8) } const yr = await yawOf(); await page.mouse.up()
     await page.waitForTimeout(250); const yi = await yawOf(); await page.waitForTimeout(1800); const yj = await yawOf(); await page.waitForTimeout(400); const yk = await yawOf()
-    check('inertia continues after release then settles', yi - yr > 3 && Math.abs(yk - yj) < 0.5, `at release ${yr.toFixed(0)}, +250ms ${yi.toFixed(0)}, settled ${yj.toFixed(0)}`)
+    check('inertia continues after release then settles', Math.abs(yi - yr) > 3 && Math.abs(yk - yj) < 0.5, `at release ${yr.toFixed(0)}, +250ms ${yi.toFixed(0)}, settled ${yj.toFixed(0)}`)
     await page.getByRole('checkbox', { name: 'Inertia' }).uncheck()
     // 8. auto-rotate pauses during interaction, runs when idle
     await page.getByRole('checkbox', { name: 'Auto-rotate' }).check(); await page.waitForTimeout(3600); const aa = await yawOf(); await page.waitForTimeout(1000); const ab = await yawOf()
     check('auto-rotate turns when idle', ab - aa > 5, `${aa.toFixed(0)} -> ${ab.toFixed(0)}`)
-    await page.mouse.move(cx, cy); await page.mouse.down(); const hold0 = await yawOf(); await page.waitForTimeout(3000); const hold1 = await yawOf(); await page.mouse.up()
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.waitForTimeout(100); const hold0 = await yawOf(); await page.waitForTimeout(3000); const hold1 = await yawOf(); await page.mouse.up()
     check('auto-rotate paused while holding', Math.abs(hold1 - hold0) < 0.5)
     // 9. reduced motion: drag still works, no inertia, no auto-rotate
     await page.emulateMedia({ reducedMotion: 'reduce' }); await page.getByRole('checkbox', { name: 'Inertia' }).check()
-    y0 = await yawOf(); await page.mouse.move(300, cy); await page.mouse.down(); for (let x = 300; x <= 700; x += 40) { await page.mouse.move(x, cy); await page.waitForTimeout(8) } const rr = await yawOf(); await page.mouse.up(); await page.waitForTimeout(600)
-    check('reduced motion: manual drag works, no fling', Math.abs((rr - y0) - 400 * 0.55) < 3 && Math.abs((await yawOf()) - rr) < 0.5)
+    y0 = await yawOf(); await page.mouse.move(cx, cy); await page.mouse.down(); for (let x = cx; x >= cx - 400; x -= 40) { await page.mouse.move(x, cy); await page.waitForTimeout(8) } const rr = await yawOf(); await page.mouse.up(); await page.waitForTimeout(600)
+    check('reduced motion: manual drag works, no fling', Math.abs((rr - y0) - -400 * 0.55) < 3 && Math.abs((await yawOf()) - rr) < 0.5)
     const ra = await yawOf(); await page.waitForTimeout(3500); check('reduced motion: no auto-rotate', Math.abs((await yawOf()) - ra) < 0.5)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.getByRole('checkbox', { name: 'Auto-rotate' }).uncheck(); await page.getByRole('checkbox', { name: 'Inertia' }).uncheck()
