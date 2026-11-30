@@ -25,6 +25,7 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
       for (const t of pts.slice(1)) { while (Math.abs(t - x) > step) { x += Math.sign(t - x) * step; await page.mouse.move(x, cy); if (pause) await page.waitForTimeout(pause) } await page.mouse.move(t, cy); x = t }
       return x
     }
+    const top = () => page.locator('.pagewrap').evaluate(e => { e.scrollTop = 0 })
     const check = (name, ok, extra = '') => report.push(`${name}: ${ok ? 'PASS' : 'FAIL'} ${extra}`)
     await page.evaluate(() => localStorage.setItem('pvprac-nocturne-v1', JSON.stringify({ inertia: false, autoRotate: false })))
     await page.reload(); await page.waitForTimeout(800)
@@ -73,13 +74,13 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
     await page.getByRole('button', { name: 'Reset camera' }).click(); await page.waitForTimeout(150)
     check('reset camera', Math.abs((await yawOf()) - -22) < 0.6 && Math.abs((await pitchOf()) - -8) < 0.6 && Math.abs(parseFloat(await model.evaluate(e => e.style.getPropertyValue('--zoom'))) - 1) < 0.01)
     // 7. inertia on: a fast flick keeps turning after release, then settles
-    await page.getByRole('checkbox', { name: 'Inertia' }).check(); await page.waitForTimeout(100)
+    await page.getByRole('checkbox', { name: 'Inertia' }).check(); await top(); await page.waitForTimeout(100)
     await page.mouse.move(cx, cy); await page.mouse.down(); for (let x = cx; x >= cx - 400; x -= 40) { await page.mouse.move(x, cy); await page.waitForTimeout(8) } const yr = await yawOf(); await page.mouse.up()
     await page.waitForTimeout(250); const yi = await yawOf(); await page.waitForTimeout(1800); const yj = await yawOf(); await page.waitForTimeout(400); const yk = await yawOf()
     check('inertia continues after release then settles', Math.abs(yi - yr) > 3 && Math.abs(yk - yj) < 0.5, `at release ${yr.toFixed(0)}, +250ms ${yi.toFixed(0)}, settled ${yj.toFixed(0)}`)
     await page.getByRole('checkbox', { name: 'Inertia' }).uncheck()
     // 8. auto-rotate pauses during interaction, runs when idle
-    await page.getByRole('checkbox', { name: 'Auto-rotate' }).check(); await page.waitForTimeout(3600); const aa = await yawOf(); await page.waitForTimeout(1000); const ab = await yawOf()
+    await page.getByRole('checkbox', { name: 'Auto-rotate' }).check(); await top(); await page.waitForTimeout(3600); const aa = await yawOf(); await page.waitForTimeout(1000); const ab = await yawOf()
     check('auto-rotate turns when idle', ab - aa > 5, `${aa.toFixed(0)} -> ${ab.toFixed(0)}`)
     await page.mouse.move(cx, cy); await page.mouse.down(); await page.waitForTimeout(100); const hold0 = await yawOf(); await page.waitForTimeout(3000); const hold1 = await yawOf(); await page.mouse.up()
     check('auto-rotate paused while holding', Math.abs(hold1 - hold0) < 0.5)
@@ -89,7 +90,7 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
     check('reduced motion: manual drag works, no fling', Math.abs((rr - y0) - -400 * 0.55) < 3 && Math.abs((await yawOf()) - rr) < 0.5)
     const ra = await yawOf(); await page.waitForTimeout(3500); check('reduced motion: no auto-rotate', Math.abs((await yawOf()) - ra) < 0.5)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.getByRole('checkbox', { name: 'Auto-rotate' }).uncheck(); await page.getByRole('checkbox', { name: 'Inertia' }).uncheck()
+    await page.getByRole('checkbox', { name: 'Auto-rotate' }).uncheck(); await top(); await page.getByRole('checkbox', { name: 'Inertia' }).uncheck()
     for (const [mode, sel] of [['Wave', '.arm.right'], ['Walk', '.leg'], ['Run', '.leg'], ['Idle', '.arm'], ['Spin', '.pose'], ['Jump', '.pose']]) {
       await page.getByRole('button', { name: mode, exact: true }).click()
       const t = stage.locator('.model ' + sel).first()
