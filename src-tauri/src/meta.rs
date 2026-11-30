@@ -41,6 +41,30 @@ pub async fn list_versions() -> Result<Value, String> {
     }
 }
 
+/// Mojang's launcher patch notes: one entry per release or snapshot with its official art. Used for per-version pictures and the news card.
+pub async fn news() -> Value {
+    let path = store::user_dir().join("news-cache.json");
+    let fresh = std::fs::metadata(&path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).map(|d| d.as_secs() < 6 * 3600).unwrap_or(false);
+    if fresh { if let Some(v) = store::read_json::<Value>(&path) { return v; } }
+    match http::get_json::<Value>("https://launchercontent.mojang.com/v2/javaPatchNotes.json", 12_000).await {
+        Ok(raw) => {
+            let entries: Vec<Value> = raw["entries"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|e| {
+                let version = e["version"].as_str()?.to_string();
+                let url = e["image"]["url"].as_str()?.to_string();
+                let image = if url.starts_with("http") { url } else { format!("https://launchercontent.mojang.com{url}") };
+                Some(json!({ "version": version, "type": e["type"], "title": e["title"], "date": e["date"], "text": e["shortText"], "image": image }))
+            }).collect();
+            let out = json!({ "entries": entries });
+            let _ = store::atomic_write(&path, out.to_string().as_bytes());
+            out
+        }
+        Err(e) => {
+            crate::log(&format!("news fetch failed: {e}"));
+            store::read_json::<Value>(&path).unwrap_or_else(|| json!({ "entries": [] }))
+        }
+    }
+}
+
 // ====================================================================== modrinth
 pub(crate) const API: &str = "https://api.modrinth.com/v2";
 pub(crate) fn folder(t: &str) -> &'static str { match t { "modpack" => "modpacks", "resourcepack" => "resourcepacks", "shader" => "shaderpacks", _ => "mods" } }

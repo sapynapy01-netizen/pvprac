@@ -40,7 +40,7 @@ export function Rail({ page, language = 'en', onPage, onSettings }: { page: Page
     </button>)
   return (
     <nav className="z-20 flex w-[76px] shrink-0 flex-col items-center gap-2.5 border-r-2 border-line bg-night pb-5 pt-9">
-      <img src={logo} alt="PvpRac" draggable={false} className="mb-3 h-11 w-11" style={{ imageRendering: 'pixelated' }} />
+      <button title={words.home} aria-label={words.home} onClick={() => onPage('home')} className="mb-3 grid h-12 w-12 place-items-center rounded-xl transition hover:bg-white/[0.07] active:scale-95"><img src={logo} alt="PvpRac" draggable={false} className="h-11 w-11" style={{ imageRendering: 'pixelated' }} /></button>
       {ITEMS.map(i => btn(i.id, words[i.key], i.icon))}
       <div className="flex-1" />
       <button title={words.settings} aria-label={words.settings} onClick={onSettings} className="grid h-[48px] w-[48px] place-items-center text-mist/55 transition-colors hover:bg-white/[0.07] hover:text-white"><Settings size={23} strokeWidth={2} /></button>

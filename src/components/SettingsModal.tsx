@@ -3,6 +3,7 @@ import { Cog, Gauge, Info, Monitor, Palette, X, MemoryStick, Scale, RotateCcw, S
 import type { Settings as S, SystemInfo } from '@shared/types'
 import logo from '../assets/logo.png'
 import { Toggle, InfoTip } from './ui'
+import { ACCENTS } from '../lib/accent'
 
 type Tab = 'general' | 'appearance' | 'performance' | 'java' | 'window' | 'about' | 'legal' | 'reset'
 const NAV: { group: string; items: { id: Tab; label: string; icon: typeof Cog; desc: string; danger?: boolean }[] }[] = [
@@ -93,6 +94,12 @@ export function SettingsModal({ settings, onChange, onClose, onReset }: { settin
                     <button className="btn-dark h-11 rounded-lg px-4 text-sm" onClick={() => window.api.openPath(settings.gameDir)}>Open</button></div></Card></>)}
               {tab === 'appearance' && (<>
                 <Section>INTERFACE</Section>
+                <Card title="Accent color" help="The color of buttons and highlights across the launcher." wide>
+                  <div className="flex flex-wrap gap-3">{ACCENTS.map(([name, hex]) => {
+                    const on = (settings.accent ?? '').toLowerCase() === hex.toLowerCase() || (!ACCENTS.some(([, h]) => h.toLowerCase() === (settings.accent ?? '').toLowerCase()) && hex === ACCENTS[0][1])
+                    return <button key={hex} onClick={() => onChange({ accent: hex })} aria-label={name} aria-pressed={on} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition ${on ? 'border-white/60 bg-white/10 text-white' : 'border-line text-white/60 hover:border-white/30'}`}>
+                      <span className="h-5 w-5 rounded-md border border-white/30" style={{ background: hex }} />{name}</button>
+                  })}</div></Card>
                 <Card title="UI Scale" help="Make controls smaller to fit more on screen. 100 is the default size for your window." wide>
                   <div className="flex items-center gap-4"><input className={field + ' w-20'} inputMode="numeric" aria-label="UI scale value" value={settings.uiScale} onChange={e => onChange({ uiScale: Math.min(100, Math.max(50, num(e.target.value, 100))) })} />
                     <input type="range" aria-label="UI scale" className="flex-1" min={50} max={100} step={5} value={settings.uiScale} onChange={e => onChange({ uiScale: +e.target.value })} /></div></Card>

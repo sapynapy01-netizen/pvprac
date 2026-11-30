@@ -11,19 +11,11 @@ import { Home } from './pages/Home'
 const Profiles = lazy(() => import('./pages/Profiles').then(m => ({ default: m.Profiles })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const Browse = lazy(() => import('./pages/Browse').then(m => ({ default: m.Browse })))
+const CommandPalette = lazy(() => import('./components/CommandPalette').then(m => ({ default: m.CommandPalette })))
 const CrashHelper = lazy(() => import('./components/CrashHelper').then(m => ({ default: m.CrashHelper })))
 const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })))
 import { BigTip } from './components/BigTip'
-
-/** "#E8C547" -> "232 197 71", plus a text color that stays readable on top of it. */
-function applyAccent(hex: string) {
-  const n = parseInt(hex.replace('#', ''), 16)
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  const root = document.documentElement.style
-  root.setProperty('--accent', `${r} ${g} ${b}`)
-  root.setProperty('--accent-ink', luma > 140 ? '8 14 8' : '255 255 255')
-}
+import { applyAccent } from './lib/accent'
 
 export default function App() {
   const [page, setPage] = useState<Page>('home')
@@ -35,6 +27,8 @@ export default function App() {
   const [states, setStates] = useState<Record<string, LaunchState>>({})
   const [accountDialog, setAccountDialog] = useState(false)
   const [createDialog, setCreateDialog] = useState(false)
+  const [createVersion, setCreateVersion] = useState('')
+  const [palette, setPalette] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [browseId, setBrowseId] = useState<string | null>(null)
   const [crash, setCrash] = useState<CrashAnalysis | null>(null)
@@ -52,7 +46,8 @@ export default function App() {
     })
   }, [refresh])
   useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
-  useEffect(() => { applyAccent('#5FBF3A') }, [])
+  useEffect(() => { applyAccent(settings?.accent ?? '#5FBF3A') }, [settings?.accent])
+  useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(o => !o) } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
   useEffect(() => { document.documentElement.classList.toggle('game-running', gameRunning) }, [gameRunning])
   useEffect(() => {
@@ -86,8 +81,8 @@ export default function App() {
       <Suspense fallback={null}>
       <main className="min-w-0 flex-1">
         {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} accounts={accounts} animate={settings.bgMode !== 'off' && settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)} onSelectAccount={id => void selectAccount(id)}
-          onOpenProfile={openProfile} onSettings={() => setSettingsOpen(true)} onNew={() => setCreateDialog(true)} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} onMods={() => { setBrowseId(selected); setPage('browse') }} />}
-        {page === 'profiles' && <Panel><Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => setCreateDialog(true)} /></Panel>}
+          onOpenProfile={openProfile} onSettings={() => setSettingsOpen(true)} onNew={() => { setCreateVersion(''); setCreateDialog(true) }} onNewWith={v => { setCreateVersion(v); setCreateDialog(true) }} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} onMods={() => { setBrowseId(selected); setPage('browse') }} />}
+        {page === 'profiles' && <Panel><Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => { setCreateVersion(''); setCreateDialog(true) }} /></Panel>}
         {page === 'profile' && current && <Panel><ProfilePage key={current.id} initialTab={profileTab} profile={current} state={states[current.id]} onBack={() => setPage('profiles')} onLaunch={() => play(current.id)}
           onBrowse={() => { setBrowseId(current.id); setPage('browse') }} onChanged={refresh} /></Panel>}
         {page === 'browse' && <Panel><Browse profiles={profiles} profileId={browseId ?? selected} onProfile={setBrowseId} onInstalled={id => openProfile(id, 'content')} /></Panel>}
@@ -95,8 +90,9 @@ export default function App() {
       </main>
       {settingsOpen && <SettingsModal settings={settings} onChange={update} onClose={() => setSettingsOpen(false)} onReset={() => { void window.api.settings.reset().then(setSettings) }} />}
       {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
+      {palette && <CommandPalette profiles={profiles} onClose={() => setPalette(false)} onPage={pg => { setPage(pg); setPalette(false) }} onSettings={() => { setPalette(false); setSettingsOpen(true) }} onNew={() => { setPalette(false); setCreateVersion(''); setCreateDialog(true) }} onPlay={id => { setPalette(false); play(id) }} />}
       {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
-      {createDialog && <CreateProfile onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); openProfile(p.id) }} />}
+      {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); openProfile(p.id) }} />}
       </Suspense>
     </div>
   )

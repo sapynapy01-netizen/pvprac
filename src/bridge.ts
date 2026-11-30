@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
   BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
-  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo
+  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo
 } from '@shared/types'
 
 const INIT = (window as unknown as { __PVPRAC_INIT__?: Record<string, unknown> }).__PVPRAC_INIT__
@@ -51,6 +51,7 @@ const api = {
     openModsFolder: (id: string) => call<string>('profiles:openModsFolder', id)
   },
   versions: () => call<{ versions: McVersionInfo[]; latestLoader: string | null }>('versions:list'),
+  news: () => call<{ entries: NewsEntry[] }>('news:list'),
   browse: {
     search: (o: { query: string; type: ProjectType; profileId: string; category?: string; offset?: number }) => call<{ hits: BrowseHit[]; total: number }>('browse:search', o),
     install: (o: { ref: string; type: ProjectType; profileId: string; versionId?: string; deps?: string[]; enable?: string[] }) => call<InstalledItem[]>('browse:install', o),

@@ -74,6 +74,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "profiles:shareCode" => ok(profiles::export_code(&s(a, 0))?),
         "profiles:importCode" => ok(profiles::import_code(&s(a, 0)).await?),
         "worlds:list" => ok(profiles::worlds(&s(a, 0))),
+        "news:list" => ok(meta::news().await),
         "worlds:all" => ok(profiles::all_worlds()),
         "worlds:copy" => ok(profiles::copy_worlds(&s(a, 0), &v(a, 1))?),
         "browse:toggle" => { meta::set_enabled(&inst(&s(a, 0))?, &s(a, 1), b(a, 2))?; Ok(Value::Null) }

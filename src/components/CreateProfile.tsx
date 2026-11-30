@@ -4,6 +4,7 @@ import type { AnyWorld, McVersionInfo, Profile } from '@shared/types'
 import { bannerFor } from '../lib/banners'
 import { supportedVersion } from '../lib/versions'
 import { Toggle } from './ui'
+import { useNews } from '../lib/news'
 
 const clean = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 const fmtDate = (t: string) => { const d = new Date(t); return isNaN(+d) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) }
@@ -12,14 +13,15 @@ const worldKey = (w: AnyWorld) => `${w.profileId}::${w.name}`
 /** Minecraft colour codes (§6 and friends) in world folder names are just noise in a list. */
 const plain = (s: string) => s.replace(/§./g, '')
 
-export function CreateProfile({ onClose, onCreated }: { onClose: () => void; onCreated: (p: Profile) => void }) {
+export function CreateProfile({ initialVersion = '', onClose, onCreated }: { initialVersion?: string; onClose: () => void; onCreated: (p: Profile) => void }) {
+  const { art } = useNews()
   const [step, setStep] = useState<1 | 2>(1)
   const [versions, setVersions] = useState<McVersionInfo[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [query, setQuery] = useState('')
   const [snapshots, setSnapshots] = useState(false)
   const [listOpen, setListOpen] = useState(false)
-  const [version, setVersion] = useState('')
+  const [version, setVersion] = useState(initialVersion)
   const [loader, setLoader] = useState<'vanilla' | 'fabric'>('vanilla')
   const [name, setName] = useState('')
   const [worlds, setWorlds] = useState<AnyWorld[]>([])
@@ -63,9 +65,9 @@ export function CreateProfile({ onClose, onCreated }: { onClose: () => void; onC
   return (
     <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={step === 1 ? 'Choose a version' : 'Copy worlds'}
-        className="flex max-h-[min(700px,94vh)] w-[min(840px,96vw)] flex-col border-2 border-line bg-[#101310] shadow-[0_30px_100px_rgba(0,0,0,.85)]" onClick={e => e.stopPropagation()}>
+        className="flex max-h-[min(700px,94vh)] w-[min(840px,96vw)] flex-col rounded-2xl border border-line bg-[#101310] shadow-[0_30px_100px_rgba(0,0,0,.85)]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b-2 border-line px-6 py-4">
-          <h2 className="flex items-center gap-3 font-pixel text-2xl font-bold">{step === 1 ? <Layers size={24} className="text-accent" /> : <GlobeIcon />}{step === 1 ? 'Choose a Version' : 'Copy Worlds'}</h2>
+          <h2 className="flex items-center gap-3 font-display text-2xl font-bold">{step === 1 ? <Layers size={24} className="text-accent" /> : <GlobeIcon />}{step === 1 ? 'Choose a Version' : 'Copy Worlds'}</h2>
           <button aria-label="Close" onClick={onClose} className="btn-dark h-10 w-10 !min-h-0 !px-0"><X size={17} /></button>
         </div>
 
@@ -74,13 +76,14 @@ export function CreateProfile({ onClose, onCreated }: { onClose: () => void; onC
             <div className="flex items-center gap-2">{seg('vanilla', 'Vanilla')}{seg('fabric', 'Fabric', !info?.fabric)}
               <span className="ml-2 text-xs text-white/40">{loader === 'fabric' ? 'Lets you install mods.' : 'Plain Minecraft, no mods.'}</span></div>
 
-            <div className="relative h-[200px] shrink-0 overflow-hidden border-2 border-line">
+            <div className="relative h-[200px] shrink-0 overflow-hidden rounded-2xl border border-line">
               <img src={bannerFor(version || '1.21')} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+              {version && art(version) && <img src={art(version)} alt="" draggable={false} className="absolute bottom-4 right-5 h-[120px] w-[120px] rounded-2xl border-2 border-white/30 object-cover shadow-2xl" />}
               <div className="absolute bottom-4 left-5">
-                <div className="font-pixel text-5xl font-bold leading-none text-white drop-shadow-[0_3px_0_rgba(0,0,0,.6)]">{version || '-'}</div>
+                <div className="font-display text-5xl font-bold leading-none text-white drop-shadow-[0_3px_0_rgba(0,0,0,.6)]">{version || '-'}</div>
                 <div className="mt-2 flex items-center gap-2 text-xs font-bold">
-                  {version && version === latest && <span className="bg-accent px-2 py-0.5 text-accent-ink">Latest release</span>}
+                  {version && version === latest && <span className="rounded-md bg-accent px-2 py-0.5 text-accent-ink">Latest release</span>}
                   {info?.type === 'snapshot' && <span className="bg-amber-400 px-2 py-0.5 text-black">Snapshot</span>}
                   {info && <span className="text-white/70">{fmtDate(info.releaseTime)}</span>}
                 </div>
@@ -105,8 +108,7 @@ export function CreateProfile({ onClose, onCreated }: { onClose: () => void; onC
                           : shown.map(v => (
                             <button key={v.id} type="button" role="option" aria-selected={v.id === version} onClick={() => { setVersion(v.id); setListOpen(false); setQuery('') }}
                               className={`flex w-full items-center gap-3 border-2 px-2 py-1.5 text-left text-sm transition ${v.id === version ? 'border-accent/70 bg-accent/10 text-white' : 'border-transparent text-white/70 hover:bg-white/[.05] hover:text-white'}`}>
-                              <img src={bannerFor(v.id)} alt="" className="h-9 w-14 shrink-0 object-cover" />
-                              <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{v.id}</span><span className="block text-[11px] text-white/35">{fmtDate(v.releaseTime)}</span></span>
+                              <span className="min-w-0 flex-1 px-1"><span className="block truncate font-display font-bold">{v.id}</span><span className="block text-[11px] text-white/35">{fmtDate(v.releaseTime)}</span></span>
                               {v.id === latest && <span className="bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent-ink">Latest</span>}
                               {v.type === 'snapshot' && <span className="bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-200">Snapshot</span>}
                               {v.id === version && <Check size={16} className="text-accent" />}

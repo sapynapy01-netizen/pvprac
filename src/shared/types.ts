@@ -115,3 +115,5 @@ export interface ServerMetrics { cpuPercent: number | null; ramBytes: number | n
 export interface FileEntry { name: string; dir: boolean; size: number }
 export interface BackupEntry { name: string; size: number; time: string }
 export interface SkinInfo { dataUrl: string; slim: boolean }
+
+export interface NewsEntry { version: string; type: string; title: string; date: string; text: string; image: string }

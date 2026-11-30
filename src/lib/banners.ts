@@ -5,7 +5,7 @@ const list = Object.keys(files).sort().map(k => files[k])
 
 // minor version -> banner number (1-based). 1.21 gets the Trial Chambers art, 1.20 the raid art, and so on.
 const BY_MINOR: Record<number, number> = { 8: 6, 9: 3, 10: 2, 11: 9, 12: 4, 13: 5, 14: 1, 15: 7, 16: 12, 17: 10, 18: 15, 19: 14, 20: 11, 21: 13 }
-const SPARE = [8, 16, 2, 3, 6, 15]
+const SPARE = [17, 18, 19, 20, 8, 16]
 
 function hash(id: string) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h }
 
