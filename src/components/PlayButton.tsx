@@ -9,7 +9,7 @@ export function PlayButton({ state, onClick, className = 'h-14 w-48 text-lg', la
   const text = state?.stage === 'running' ? 'Playing' : busy ? (pct === null ? 'Starting' : `${pct}%`) : idleText
   return (
     <button onClick={onClick} disabled={busy} data-tip={busy ? undefined : `${label}|Launch this version`} aria-label={`${label} ${busy ? '(busy)' : ''}`.trim()}
-      className={`btn-green relative shrink-0 font-pixel disabled:cursor-default ${className}`}>
+      className={`btn-green relative shrink-0 disabled:cursor-default ${className}`}>
       {busy && state!.stage !== 'running' && (
         <span className="pointer-events-none absolute inset-x-2 bottom-1.5 h-1.5 overflow-hidden bg-black/45">
           <span className="absolute inset-y-0 left-0 bg-white/85 transition-[width] duration-200" style={{ width: `${pct ?? 100}%` }}>

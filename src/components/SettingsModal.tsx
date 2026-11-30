@@ -1,9 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Cog, Gauge, Info, Monitor, Palette, X, MemoryStick, Scale, RotateCcw, ShieldCheck } from 'lucide-react'
 import type { Settings as S, SystemInfo } from '@shared/types'
-import logo from '../assets/logo.png'
 import { Toggle, InfoTip } from './ui'
-import { ACCENTS } from '../lib/accent'
 
 type Tab = 'general' | 'appearance' | 'performance' | 'java' | 'window' | 'about' | 'legal' | 'reset'
 const NAV: { group: string; items: { id: Tab; label: string; icon: typeof Cog; desc: string; danger?: boolean }[] }[] = [
@@ -20,7 +18,7 @@ const NAV: { group: string; items: { id: Tab; label: string; icon: typeof Cog; d
   { group: 'ADVANCED', items: [{ id: 'reset', label: 'Reset Settings', icon: RotateCcw, desc: 'Restore launcher preferences to their defaults.' }] }
 ]
 
-const field = 'h-9 w-full rounded-lg border border-line bg-[#0e110c] px-3 text-sm text-mist outline-none focus:border-accent disabled:opacity-40'
+const field = 'h-9 w-full rounded-lg border border-line bg-[#101013] px-3 text-sm text-mist outline-none focus:border-accent disabled:opacity-40'
 function Card({ title, help, children, wide }: { title: string; help?: string; children?: ReactNode; wide?: boolean }) {
   return (
     <div className={`settings-card rounded-xl p-4 ${wide ? 'col-span-2' : ''}`}>
@@ -34,14 +32,14 @@ function Select<T extends string | number>({ value, options, onChange, label }: 
     {options.map(([v, l]) => <option key={String(v)} value={String(v)}>{l}</option>)}</select>
 }
 
-export function SettingsModal({ settings, onChange, onClose, onReset }: { settings: S; onChange: (p: Partial<S>) => void; onClose: () => void; onReset: () => void }) {
+export function SettingsModal({ settings, onChange, onClose, onReset, inline = false }: { settings: S; onChange: (p: Partial<S>) => void; onClose: () => void; onReset: () => void; inline?: boolean }) {
   const [tab, setTab] = useState<Tab>('general')
   const [sys, setSys] = useState<SystemInfo | null>(null)
   const [q, setQ] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [license, setLicense] = useState(false)
   useEffect(() => { void window.api.system().then(setSys) }, [])
-  useEffect(() => { const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [onClose])
+  useEffect(() => { if (inline) return; const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [onClose, inline])
   if (!sys) return null
   const all = NAV.flatMap(g => g.items)
   const cur = all.find(i => i.id === tab)!
@@ -54,14 +52,14 @@ export function SettingsModal({ settings, onChange, onClose, onReset }: { settin
   const hit = (t: Tab) => !q || (all.find(i => i.id === t)!.label + ' ' + all.find(i => i.id === t)!.desc).toLowerCase().includes(q.toLowerCase())
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-label="Settings" className="relative flex h-[min(790px,94vh)] w-[min(1160px,97vw)] flex-col border-2 border-line bg-[#101310] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center gap-3 border-b-2 border-line bg-white/[0.025] px-6 py-4">
-          <img src={logo} alt="" className="h-9 w-9" style={{ imageRendering: 'pixelated' }} /><h2 className="font-display text-[26px] font-bold tracking-tight">{ur ? 'PvpRac ترتیبات' : 'PvpRac Settings'}</h2>
-          <div className="flex-1" /><button aria-label="Close settings" onClick={onClose} className="btn-dark grid h-11 w-11 place-items-center rounded-lg"><X size={18} /></button>
+    <div className={inline ? 'page' : 'fixed inset-0 z-40 grid place-items-center bg-black/70 backdrop-blur-sm'} onClick={inline ? undefined : onClose}>
+      <div role={inline ? undefined : 'dialog'} aria-label="Settings" className={inline ? 'panel relative flex h-[calc(100vh-110px)] min-h-[520px] flex-col !p-0' : 'relative flex h-[min(790px,94vh)] w-[min(1160px,97vw)] flex-col rounded-[10px] border border-line bg-[#17171b] shadow-2xl'} onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3 border-b border-line px-6 py-4">
+          <h2 className="text-[22px] font-bold tracking-tight">{ur ? 'PvpRac ترتیبات' : 'PvpRac Settings'}</h2>
+          <div className="flex-1" />{!inline && <button aria-label="Close settings" onClick={onClose} className="nb">✕</button>}
         </div>
         <div className="flex min-h-0 flex-1">
-          <nav className="flex w-60 shrink-0 flex-col overflow-y-auto border-r-2 border-line bg-[#0e110c] p-4">
+          <nav className="flex w-60 shrink-0 flex-col overflow-y-auto border-r-2 border-line bg-[#101013] p-4">
             <input className={field + ' mb-3'} placeholder={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} aria-label={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} value={q} onChange={e => setQ(e.target.value)} />
             {NAV.map(g => (
               <div key={g.group} className="mb-3"><div className="mb-1.5 px-2 text-[11px] font-bold tracking-widest text-mist/40">{g.group}</div>
@@ -94,12 +92,6 @@ export function SettingsModal({ settings, onChange, onClose, onReset }: { settin
                     <button className="btn-dark h-11 rounded-lg px-4 text-sm" onClick={() => window.api.openPath(settings.gameDir)}>Open</button></div></Card></>)}
               {tab === 'appearance' && (<>
                 <Section>INTERFACE</Section>
-                <Card title="Accent color" help="The color of buttons and highlights across the launcher." wide>
-                  <div className="flex flex-wrap gap-3">{ACCENTS.map(([name, hex]) => {
-                    const on = (settings.accent ?? '').toLowerCase() === hex.toLowerCase() || (!ACCENTS.some(([, h]) => h.toLowerCase() === (settings.accent ?? '').toLowerCase()) && hex === ACCENTS[0][1])
-                    return <button key={hex} onClick={() => onChange({ accent: hex })} aria-label={name} aria-pressed={on} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition ${on ? 'border-white/60 bg-white/10 text-white' : 'border-line text-white/60 hover:border-white/30'}`}>
-                      <span className="h-5 w-5 rounded-md border border-white/30" style={{ background: hex }} />{name}</button>
-                  })}</div></Card>
                 <Card title="UI Scale" help="Make controls smaller to fit more on screen. 100 is the default size for your window." wide>
                   <div className="flex items-center gap-4"><input className={field + ' w-20'} inputMode="numeric" aria-label="UI scale value" value={settings.uiScale} onChange={e => onChange({ uiScale: Math.min(100, Math.max(50, num(e.target.value, 100))) })} />
                     <input type="range" aria-label="UI scale" className="flex-1" min={50} max={100} step={5} value={settings.uiScale} onChange={e => onChange({ uiScale: +e.target.value })} /></div></Card>

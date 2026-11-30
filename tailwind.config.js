@@ -3,19 +3,18 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      borderWidth: { 2: '1px' },
       colors: {
         accent: 'rgb(var(--accent) / <alpha-value>)',
         'accent-ink': 'rgb(var(--accent-ink) / <alpha-value>)',
-        pond: '#0d0f0c',
-        night: '#151813',     // raised surfaces
-        reed: '#262b22',
-        line: '#2d3328',
-        mist: '#E8E8E8'
+        pond: '#0c0c0e',
+        night: '#131316',     // raised surfaces
+        reed: '#1a1a1e',
+        line: '#27272b',
+        mist: '#f4f3f5'
       },
       fontFamily: {
-        display: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
-        sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif']
+        display: ['"Segoe UI"', 'Arial', 'sans-serif'],
+        sans: ['"Segoe UI"', 'Arial', 'sans-serif']
       }
     }
   },

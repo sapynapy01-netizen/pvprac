@@ -84,10 +84,10 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
       <div className="grid grid-cols-[290px_minmax(0,1fr)] gap-5 max-[900px]:grid-cols-1">
         {/* ---------- left: profile card ---------- */}
         <aside className="space-y-3">
-          <div className="overflow-hidden rounded-2xl border-2 border-line bg-[#151813] shadow-xl">
+          <div className="overflow-hidden rounded-2xl border-2 border-line bg-[#131316] shadow-xl">
             <div className="relative flex h-36 items-center justify-center overflow-hidden">
               <img src={bannerFor(profile.mcVersion)} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#151813] via-black/20 to-black/10" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#131316] via-black/20 to-black/10" />
               <div className="relative"><ProfileIcon profile={profile} size={72} /></div>
             </div>
             <div className="space-y-3 p-4">
@@ -102,7 +102,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
                 onClick={async () => { try { await window.api.profiles.duplicate(profile.id); await onChanged(); setMsg('Profile duplicated.') } catch (e) { setMsg(clean(e)) } }}><Copy size={15} />Duplicate profile</button>
             </div>
           </div>
-          <div className="space-y-3 rounded-2xl border-2 border-line bg-[#151813] p-4 text-sm">
+          <div className="space-y-3 rounded-2xl border-2 border-line bg-[#131316] p-4 text-sm">
             <Stat icon={<Layers size={16} />} k="Content" v={`${items.length} installed`} />
             <Stat icon={<Clock size={16} />} k="Playtime" v={fmtTime(profile.playSeconds)} />
             <Stat icon={<Clock size={16} />} k="Last played" v={ago(profile.lastPlayed)} />
@@ -112,7 +112,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
         {/* ---------- right: tabs ---------- */}
         <section className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <div className="flex gap-1 rounded-xl border-2 border-line bg-[#151813] p-1">
+            <div className="flex gap-1 rounded-xl border-2 border-line bg-[#131316] p-1">
               <button className={tabCls(tab === 'content')} onClick={() => setTab('content')}><Box size={15} />Content</button>
               <button className={tabCls(tab === 'worlds')} onClick={() => setTab('worlds')}><Globe size={15} />Worlds</button>
               <button className={tabCls(tab === 'logs')} onClick={() => setTab('logs')}><ScrollText size={15} />Logs</button>
@@ -129,11 +129,11 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
 
           {tab === 'content' && (
             <div>
-              <div className="relative"><Search size={16} className="absolute left-3.5 top-3 text-white/40" /><input className="h-11 w-full rounded-xl border border-white/12 bg-[#151813] pl-10 pr-3 text-sm outline-none placeholder:text-white/35 focus:border-accent" placeholder="Search installed content" value={q} onChange={e => setQ(e.target.value)} /></div>
-              <div className="mt-3 flex gap-1 rounded-xl border-2 border-line bg-[#151813] p-1">
+              <div className="relative"><Search size={16} className="absolute left-3.5 top-3 text-white/40" /><input className="h-11 w-full rounded-xl border border-white/12 bg-[#131316] pl-10 pr-3 text-sm outline-none placeholder:text-white/35 focus:border-accent" placeholder="Search installed content" value={q} onChange={e => setQ(e.target.value)} /></div>
+              <div className="mt-3 flex gap-1 rounded-xl border-2 border-line bg-[#131316] p-1">
                 {FILTERS.map(f => <button key={f.id} onClick={() => setFilter(f.id)} className={`flex-1 ${tabCls(filter === f.id)} justify-center`}>{f.label}</button>)}
               </div>
-              <div className="mt-3 overflow-hidden rounded-xl border-2 border-line bg-[#151813]">
+              <div className="mt-3 overflow-hidden rounded-xl border-2 border-line bg-[#131316]">
                 <div className="grid grid-cols-[minmax(0,1fr)_110px_130px_70px_44px] gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-white/55"><span>Name</span><span>Type</span><span>Version</span><span>On</span><span /></div>
                 {shown.length === 0 && <p className="p-8 text-center text-sm text-white/40">{items.length === 0 ? 'Nothing installed yet. Press Add content to browse Modrinth.' : 'No matches.'}</p>}
                 {shown.map(i => (
@@ -156,14 +156,14 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
             </div>)}
 
           {tab === 'worlds' && (
-            <div className="rounded-xl border-2 border-line bg-[#151813] p-4">
+            <div className="rounded-xl border-2 border-line bg-[#131316] p-4">
               <div className="mb-3 flex items-center"><h3 className="flex-1 font-display text-lg font-bold">Worlds</h3>{worlds && <button className={ghostBtn + ' flex items-center gap-2'} onClick={() => window.api.openPath(worlds.path)}><FolderOpen size={15} />Open saves folder</button>}</div>
               {worlds && worlds.worlds.length === 0 && <p className="py-8 text-center text-sm text-white/40">No worlds yet. Worlds you create in this profile appear here.</p>}
               <ul className="space-y-2">{worlds?.worlds.map(w => <li key={w.name} className="flex items-center gap-3 rounded-lg border-2 border-line bg-white/[0.04] px-3 py-2.5 text-sm"><Globe size={16} className="text-white/45" /><span className="flex-1 truncate font-semibold">{w.name}</span><span className="text-xs text-white/40">{new Date(w.modified).toLocaleDateString()}</span></li>)}</ul>
             </div>)}
 
           {tab === 'logs' && (
-            <div className="rounded-xl border-2 border-line bg-[#151813] p-4">
+            <div className="rounded-xl border-2 border-line bg-[#131316] p-4">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[180px] flex-1"><Search size={15} className="absolute left-3 top-3 text-white/40" /><input className="h-10 w-full rounded-lg border border-white/12 bg-black/30 pl-9 pr-3 text-sm outline-none focus:border-accent" placeholder="Filter log lines" value={logQ} onChange={e => setLogQ(e.target.value)} /></div>
                 <button className={ghostBtn} onClick={() => window.api.logs.get(profile.id).then(setLog)}>Refresh</button>
@@ -176,7 +176,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
             </div>)}
 
           {tab === 'settings' && (
-            <div className="rounded-xl border-2 border-line bg-[#151813] p-5">
+            <div className="rounded-xl border-2 border-line bg-[#131316] p-5">
               <Row title="Minecraft version" help={`Currently ${profile.mcVersion}. Changing it moves all your mods to the new version.`}>
                 <button className={ghostBtn} onClick={() => void openVersion()}>Change version</button>
               </Row>

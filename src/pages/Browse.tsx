@@ -26,10 +26,10 @@ const FILTERS: Record<ProjectType, { heading: string; values: string[] }[]> = {
 const fmt = (n: number) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n)
 const clean = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 
-export function Browse({ profiles, profileId, onProfile, onInstalled }: { profiles: Profile[]; profileId: string; onProfile: (id: string) => void; onInstalled: (id: string) => void }) {
+export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' }: { profiles: Profile[]; profileId: string; onProfile: (id: string) => void; onInstalled: (id: string) => void; seed?: string }) {
   const profile = profiles.find(p => p.id === profileId) ?? profiles[0]
   const [type, setType] = useState<ProjectType>('mod')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(seed)
   const [category, setCategory] = useState('')
   const [hits, setHits] = useState<BrowseHit[]>([])
   const [total, setTotal] = useState(0)

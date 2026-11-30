@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { SkinInfo } from '@shared/types'
 
 /** Convert any skin (64x32 legacy or 64x64) to a 64x64 data URL with the modern layout. */
-function normalise(img: CanvasImageSource & { height?: number }): string {
+export function normaliseSkin(img: CanvasImageSource & { height?: number }): string {
   const c = document.createElement('canvas'); c.width = c.height = 64
   const g = c.getContext('2d')!; g.imageSmoothingEnabled = false
   const h = (img as HTMLImageElement).height ?? 64
@@ -61,7 +61,7 @@ export function Player({ skin, scale = 7, ready = true }: { skin: SkinInfo | nul
     if (!skin) { setTex(''); return }
     let alive = true
     const im = new Image()
-    im.onload = () => { if (alive) setTex(normalise(im)) }
+    im.onload = () => { if (alive) setTex(normaliseSkin(im)) }
     im.src = skin.dataUrl
     return () => { alive = false }
   }, [skin])

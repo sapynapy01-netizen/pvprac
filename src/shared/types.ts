@@ -62,6 +62,7 @@ export interface Profile {
   lastPlayed?: string
   playSeconds?: number
   quickServer?: string
+  pinned?: boolean
 }
 
 export interface McVersionInfo { id: string; type: 'release' | 'snapshot'; releaseTime: string; fabric: boolean }

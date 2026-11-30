@@ -2,10 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --accent: 95 191 58; --accent-hi: 128 220 84; --accent-lo: 52 130 30; --accent-ink: 11 26 6; }
+:root { --accent: 228 59 81; --accent-hi: 240 90 110; --accent-lo: 160 28 50; --accent-ink: 255 255 255; }
 
 html, body, #root { height: 100%; }
-body { @apply bg-pond font-sans text-mist antialiased select-none overflow-hidden; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+body { @apply antialiased; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 input, textarea { @apply select-text; }
 button { @apply outline-none; }
 :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
@@ -31,7 +31,7 @@ input[type='range']::-webkit-slider-thumb { @apply h-4 w-4 appearance-none round
 
 
 
-.glass { background: #151813; border: 2px solid #2d3328; }
+.glass { background: #131316; border: 2px solid #27272b; }
 .last-played-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
 .last-played-card:hover { transform: translateY(-2px); box-shadow: 0 18px 50px rgb(0 0 0 / .55); }
 ::selection { background: rgb(255 255 255 / .22); }
@@ -40,37 +40,6 @@ input[type='range']::-webkit-slider-thumb { @apply h-4 w-4 appearance-none round
 .hero-drift::after { content: ''; }
 @media (prefers-reduced-motion: reduce) { .hero-drift { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-drift { animation: none; } }
-
-/* ---------- Buttons: soft gradient, rounded, with a faint pixel-mosaic texture (like the blocks in Minecraft art) ---------- */
-.btn-green, .btn-gray, .btn-dark, .btn-gold {
-  position: relative; box-sizing: border-box; min-height: 44px; padding: 0 20px; cursor: pointer; color: #fff;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; letter-spacing: .01em;
-  border-radius: 10px; border: 1px solid rgb(255 255 255 / .14); text-shadow: 0 1px 2px rgb(0 0 0 / .5);
-  background-repeat: repeat, no-repeat; background-size: 240px 120px, 100% 100%;
-  transition: filter .14s ease, transform .12s ease, box-shadow .14s ease;
-}
-.btn-green { background-image: url('./assets/tex.png'), linear-gradient(180deg, rgb(var(--accent-hi)) 0%, rgb(var(--accent)) 52%, rgb(var(--accent-lo)) 100%);
-  border-color: rgb(var(--accent-hi) / .6); box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), inset 0 -2px 0 rgb(0 0 0 / .2), 0 5px 14px rgb(var(--accent-lo) / .38); }
-.btn-gray { background-image: url('./assets/tex.png'), linear-gradient(180deg, #3b4035 0%, #2c3028 100%);
-  border-color: rgb(255 255 255 / .13); box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), inset 0 -2px 0 rgb(0 0 0 / .22), 0 4px 10px rgb(0 0 0 / .3); }
-.btn-dark { background-image: url('./assets/tex.png'), linear-gradient(180deg, #23271f 0%, #1a1d17 100%); font-weight: 700; color: #e8eae3; text-shadow: none;
-  border-color: rgb(255 255 255 / .09); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 2px 6px rgb(0 0 0 / .25); }
-.btn-gold { background-image: url('./assets/tex.png'), linear-gradient(180deg, #f0c24a 0%, #d9a21b 55%, #b07d0c 100%); color: #2a1d00; text-shadow: none;
-  border-color: rgb(255 226 140 / .6); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -2px 0 rgb(0 0 0 / .18), 0 5px 14px rgb(176 125 12 / .35); }
-.btn-green:hover:not(:disabled), .btn-gray:hover:not(:disabled), .btn-dark:hover:not(:disabled), .btn-gold:hover:not(:disabled) { filter: brightness(1.12) saturate(1.05); transform: translateY(-1px); }
-.btn-green:active:not(:disabled), .btn-gray:active:not(:disabled), .btn-dark:active:not(:disabled), .btn-gold:active:not(:disabled) { transform: translateY(1px); filter: brightness(.93); }
-.btn-green:disabled, .btn-gray:disabled, .btn-dark:disabled, .btn-gold:disabled { opacity: .6; cursor: default; }
-.btn-green:focus-visible, .btn-gray:focus-visible, .btn-dark:focus-visible, .btn-gold:focus-visible { outline: 2px solid rgb(255 255 255 / .75); outline-offset: 2px; }
-
-/* Panels */
-.px-card { background: #141712; border: 1px solid #2a2f26; border-radius: 14px; box-shadow: 0 8px 26px rgb(0 0 0 / .3); }
-.px-card-hover { transition: border-color .15s, transform .15s, box-shadow .15s; }
-.px-card-hover:hover { border-color: rgb(var(--accent) / .65); transform: translateY(-2px); box-shadow: 0 14px 34px rgb(0 0 0 / .42); }
-.font-pixel { font-family: 'Pixelify Sans', 'Chakra Petch', system-ui, sans-serif; letter-spacing: .01em; }
-.side-on { color: rgb(var(--accent-ink)); border-radius: 12px; background-image: url('./assets/tex.png'), linear-gradient(180deg, rgb(var(--accent-hi)), rgb(var(--accent)) 55%, rgb(var(--accent-lo)));
-  background-size: 240px 120px, 100% 100%; box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 6px 18px rgb(var(--accent-lo) / .45); }
-.bn-fade { background: linear-gradient(90deg, rgb(13 15 12 / .94) 0%, rgb(13 15 12 / .7) 45%, rgb(13 15 12 / .2) 100%); }
-@layer base { .border-2 { border-radius: 10px; } }
 
 /* info tooltip */
 .tip { position: relative; z-index: 90; display: inline-flex; vertical-align: middle; }
@@ -113,14 +82,11 @@ input[type='range']::-webkit-slider-thumb { @apply h-4 w-4 appearance-none round
 .console-action:active { background: #191b1e; }
 
 /* Settings surfaces: clearer hierarchy and tooltip-safe stacking. */
-.settings-card { position: relative; border: 2px solid #2a3025; background: #151813; box-shadow: 0 8px 24px rgb(0 0 0 / .16); transition: border-color .16s, background .16s, transform .16s; }
-.settings-card:hover { z-index: 20; border-color: rgb(255 255 255 / .17); background: #1a1e16; }
+.settings-card { position: relative; border: 2px solid #27272b; background: #131316; box-shadow: 0 8px 24px rgb(0 0 0 / .16); transition: border-color .16s, background .16s, transform .16s; }
+.settings-card:hover { z-index: 20; border-color: rgb(255 255 255 / .17); background: #1a1a1e; }
 .settings-nav-item { min-height: 44px; }
 
 .tip-portal { z-index: 99999; opacity: 1; visibility: visible; max-width: 260px; padding: 9px 11px; box-shadow: 0 10px 28px rgb(0 0 0 / .6); }
 
 /* page backdrop: deepslate with a soft green glow in the corner */
 .app-bg { background: radial-gradient(900px 500px at 85% -10%, rgb(var(--accent) / .08), transparent 60%), radial-gradient(700px 500px at -5% 105%, rgb(217 162 27 / .05), transparent 60%), #0d0f0c; }
-.tab-px { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border: 1px solid #2f342a; border-radius: 10px; background: #181b15; font-weight: 700; font-size: 14px; color: rgb(255 255 255 / .6); transition: color .12s, border-color .12s, background .12s; }
-.tab-px:hover { color: #fff; border-color: #4a5340; }
-.tab-px[data-on='true'] { color: rgb(var(--accent-ink)); border-color: rgb(var(--accent-hi) / .6); background-image: url('./assets/tex.png'), linear-gradient(180deg, rgb(var(--accent-hi)), rgb(var(--accent-lo))); background-size: 240px 120px, 100% 100%; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35); }

@@ -1,21 +1,28 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
-import { TitleBar } from './components/TitleBar'
+import { TopBar } from './components/TopBar'
 import { Rail } from './components/Rail'
 import type { Page } from './components/TitleBar'
+import { isBusy } from './components/PlayButton'
+import { Btn, Modal } from './components/N'
+import { Home } from './pages/Home'
+import { useNews } from './lib/news'
+import { toast, useToast } from './lib/toast'
+import { BigTip } from './components/BigTip'
 const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
 const AccountDialog = lazy(() => import('./components/AccountDialog').then(m => ({ default: m.AccountDialog })))
 const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => ({ default: m.CreateProfile })))
-import { isBusy } from './components/PlayButton'
-import { Home } from './pages/Home'
 const Profiles = lazy(() => import('./pages/Profiles').then(m => ({ default: m.Profiles })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const Browse = lazy(() => import('./pages/Browse').then(m => ({ default: m.Browse })))
-const CommandPalette = lazy(() => import('./components/CommandPalette').then(m => ({ default: m.CommandPalette })))
 const CrashHelper = lazy(() => import('./components/CrashHelper').then(m => ({ default: m.CrashHelper })))
 const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })))
-import { BigTip } from './components/BigTip'
-import { applyAccent } from './lib/accent'
+const Wardrobe = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Wardrobe })))
+const Practice = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Practice })))
+const Quests = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Quests })))
+const InGame = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.InGame })))
+const ClientMods = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.ClientMods })))
+const HudEditor = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.HudEditor })))
 
 export default function App() {
   const [page, setPage] = useState<Page>('home')
@@ -28,10 +35,11 @@ export default function App() {
   const [accountDialog, setAccountDialog] = useState(false)
   const [createDialog, setCreateDialog] = useState(false)
   const [createVersion, setCreateVersion] = useState('')
-  const [palette, setPalette] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [bell, setBell] = useState(false)
   const [browseId, setBrowseId] = useState<string | null>(null)
+  const [browseSeed, setBrowseSeed] = useState('')
   const [crash, setCrash] = useState<CrashAnalysis | null>(null)
+  const message = useToast()
 
   const refresh = useCallback(async () => {
     const [s, a, p] = await Promise.all([window.api.settings.get(), window.api.accounts.list(), window.api.profiles.list()])
@@ -46,8 +54,7 @@ export default function App() {
     })
   }, [refresh])
   useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
-  useEffect(() => { applyAccent(settings?.accent ?? '#5FBF3A') }, [settings?.accent])
-  useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(o => !o) } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
+  useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('global-search')?.focus() } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
   useEffect(() => { document.documentElement.classList.toggle('game-running', gameRunning) }, [gameRunning])
   useEffect(() => {
@@ -63,46 +70,78 @@ export default function App() {
   const update = (patch: Partial<S>) => { setSettings({ ...settings, ...patch }); void window.api.settings.set(patch) }
 
   const play = (id: string) => {
-    if (!account) { setAccountDialog(true); return }
+    if (!account) { setAccountDialog(true); toast('Sign in to play'); return }
     if (isBusy(states[id])) return
     setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
     void window.api.game.launch(id)
   }
-  const openProfile = (id: string, tab: 'content' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
+  const openProfile = (id: string, tab: 'content' | 'worlds' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
   const current = profiles.find(p => p.id === openId) ?? profiles[0] ?? null
-  const selectAccount = async (id: string) => { await window.api.accounts.select(id); await refresh() }
+  const newVersion = (v = '') => { setCreateVersion(v); setCreateDialog(true) }
+  const go = (p: Page) => setPage(p)
+  const bigPage = page === 'profile' || page === 'browse' || page === 'servers'
+  const wrap = (el: React.ReactNode) => <div className="pagefull"><div className="h-full p-4"><div className="h-full overflow-hidden rounded-[10px] border border-line bg-night">{el}</div></div></div>
 
   return (
-    <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'} className="app-bg relative flex h-full overflow-hidden bg-pond">
-      <TitleBar />
+    <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
+      <TopBar page={page} profiles={profiles} accountName={account?.name ?? ''} onAccount={() => setAccountDialog(true)} onBell={() => setBell(true)} onPage={go}
+        onOpenProfile={id => openProfile(id)} onSearchMods={q => { setBrowseSeed(q); setBrowseId(selected); setPage('browse') }} />
       <BigTip />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
-      <Rail page={page} language={settings.language ?? 'en'} onPage={setPage} onSettings={() => setSettingsOpen(true)} />
+      <div className="app">
+        <Rail page={page} onPage={go} />
+        <Suspense fallback={null}>
+          {!bigPage && (
+            <main className="pagewrap">
+              {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
+                onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
+                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
+              {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
+              {page === 'wardrobe' && <Wardrobe account={account} onPage={go} />}
+              {page === 'practice' && <Practice />}
+              {page === 'quests' && <Quests />}
+              {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}
+              {page === 'gamemods' && <ClientMods onPage={go} />}
+              {page === 'hud' && <HudEditor onPage={go} />}
+              {page === 'settings' && <SettingsModal inline settings={settings} onChange={update} onClose={() => go('home')} onReset={() => { void window.api.settings.reset().then(setSettings) }} />}
+            </main>)}
+          {page === 'profile' && current && wrap(<ProfilePage key={current.id} initialTab={profileTab} profile={current} state={states[current.id]} onBack={() => go('profiles')} onLaunch={() => play(current.id)}
+            onBrowse={() => { setBrowseSeed(''); setBrowseId(current.id); go('browse') }} onChanged={refresh} />)}
+          {page === 'browse' && wrap(<Browse profiles={profiles} profileId={browseId ?? selected} seed={browseSeed} onProfile={setBrowseId} onInstalled={id => openProfile(id, 'content')} />)}
+          {page === 'servers' && <div className="pagefull"><Servers /></div>}
+        </Suspense>
+      </div>
       <Suspense fallback={null}>
-      <main className="min-w-0 flex-1">
-        {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} accounts={accounts} animate={settings.bgMode !== 'off' && settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)} onSelectAccount={id => void selectAccount(id)}
-          onOpenProfile={openProfile} onSettings={() => setSettingsOpen(true)} onNew={() => { setCreateVersion(''); setCreateDialog(true) }} onNewWith={v => { setCreateVersion(v); setCreateDialog(true) }} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} onMods={() => { setBrowseId(selected); setPage('browse') }} />}
-        {page === 'profiles' && <Panel><Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => { setCreateVersion(''); setCreateDialog(true) }} /></Panel>}
-        {page === 'profile' && current && <Panel><ProfilePage key={current.id} initialTab={profileTab} profile={current} state={states[current.id]} onBack={() => setPage('profiles')} onLaunch={() => play(current.id)}
-          onBrowse={() => { setBrowseId(current.id); setPage('browse') }} onChanged={refresh} /></Panel>}
-        {page === 'browse' && <Panel><Browse profiles={profiles} profileId={browseId ?? selected} onProfile={setBrowseId} onInstalled={id => openProfile(id, 'content')} /></Panel>}
-        {page === 'servers' && <Servers />}
-      </main>
-      {settingsOpen && <SettingsModal settings={settings} onChange={update} onClose={() => setSettingsOpen(false)} onReset={() => { void window.api.settings.reset().then(setSettings) }} />}
-      {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
-      {palette && <CommandPalette profiles={profiles} onClose={() => setPalette(false)} onPage={pg => { setPage(pg); setPalette(false) }} onSettings={() => { setPalette(false); setSettingsOpen(true) }} onNew={() => { setPalette(false); setCreateVersion(''); setCreateDialog(true) }} onPlay={id => { setPalette(false); play(id) }} />}
-      {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
-      {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); openProfile(p.id) }} />}
+        {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
+        {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
+        {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}
       </Suspense>
+      {bell && <Notifications onClose={() => setBell(false)} onCreate={v => { setBell(false); newVersion(v) }} />}
+      <div id="toasts">{message && <div className="toast" role="status">{message}</div>}</div>
     </div>
   )
 }
 
-function Panel({ children }: { children: React.ReactNode }) {
+/** Mojang's latest releases and snapshots, with a shortcut to create a version from a release. */
+function Notifications({ onClose, onCreate }: { onClose: () => void; onCreate: (v: string) => void }) {
+  const { news } = useNews()
+  const items = news.filter(n => n.type === 'release').slice(0, 2).concat(news.filter(n => n.type !== 'release').slice(0, 3))
   return (
-    <div className="relative h-full p-4 pt-10">
-      <div className="h-full overflow-hidden border-2 border-line bg-night/90 shadow-2xl">{children}</div>
-    </div>)
+    <Modal title="Notifications" onClose={onClose} footer={<Btn onClick={onClose}>Close</Btn>}>
+      {items.length === 0 && <div className="panel"><h3>Nothing new</h3><small>Latest Minecraft updates show up here when you are online.</small></div>}
+      <div className="nstack">
+        {items.map(n => (
+          <div key={n.version} className="panel nflex" style={{ alignItems: 'flex-start' }}>
+            <img src={n.image} alt="" style={{ width: 56, height: 56, borderRadius: 6, objectFit: 'cover', flex: 'none' }} />
+            <div className="spacer" style={{ minWidth: 0 }}>
+              <h3>{n.title.replace(/^Minecraft:? (Java Edition )?/, '')}</h3>
+              <small>{n.text.replace(/\s*\[\.\.\.\]\s*$/, '')}</small>
+              {n.type === 'release' && <div style={{ marginTop: 6 }}><Btn className="sm" onClick={() => onCreate(n.version)}>Create this version</Btn></div>}
+            </div>
+          </div>))}
+      </div>
+    </Modal>
+  )
 }
 
 function UpdateBanner({ auto }: { auto: boolean }) {
@@ -119,12 +158,11 @@ function UpdateBanner({ auto }: { auto: boolean }) {
   }, [u, auto]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!u) return null
   return (
-    <div className="absolute left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-3 border-2 border-accent/60 bg-[#0c1109]/95 px-4 py-2 text-sm shadow-xl">
-      <span className="font-semibold text-accent">{busy ? 'Updating' : 'Update available'}</span><span className="text-white/60">v{u.version}</span>
-      {busy ? <span className="text-white/50">Downloading, the launcher will restart…</span>
-        : <button className="btn-green !min-h-0 h-7 px-3 text-xs" onClick={() => void install()}>Update now</button>}
-      {err && <span className="max-w-[260px] truncate text-xs text-red-300" title={err}>{err}</span>}
-      {!busy && <button aria-label="Dismiss" className="text-white/40 hover:text-white" onClick={() => setU(null)}>×</button>}
+    <div className="toast" style={{ bottom: 'auto', top: 60, right: 22, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <b>{busy ? 'Updating' : 'Update available'}</b><span className="muted">v{u.version}</span>
+      {busy ? <span className="muted">Downloading, the launcher will restart…</span> : <Btn v="primary" className="sm" onClick={() => void install()}>Update now</Btn>}
+      {err && <span style={{ color: '#ff8fa0', maxWidth: 240 }} title={err}>{err.slice(0, 60)}</span>}
+      {!busy && <Btn v="ghost" className="sm" aria-label="Dismiss" onClick={() => setU(null)}>×</Btn>}
     </div>
   )
 }

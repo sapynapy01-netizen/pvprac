@@ -20,6 +20,7 @@ pub struct Profile {
     #[serde(skip_serializing_if = "Option::is_none")] pub last_played: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub play_seconds: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")] pub quick_server: Option<String>,   // auto-join this server on launch (1.20+)
+    #[serde(default)] pub pinned: bool,
 }
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -51,7 +52,7 @@ pub fn create(input: &Value) -> Result<Profile, String> {
     while l.iter().any(|p| p.id == id) { n += 1; id = format!("{slug}-{n}"); }
     let p = Profile {
         id, name, mc_version: mc, loader_version: if loader == "fabric" { input["loaderVersion"].as_str().map(String::from) } else { None }, loader,
-        ram_mb: None, jvm_args: None, last_played: None, play_seconds: None, quick_server: None,
+        ram_mb: None, jvm_args: None, last_played: None, play_seconds: None, quick_server: None, pinned: false,
         color: input["color"].as_str().map(String::from).unwrap_or_else(|| COLORS[l.len() % COLORS.len()].to_string()),
     };
     let mut all = l; all.push(p.clone()); write(&all);
