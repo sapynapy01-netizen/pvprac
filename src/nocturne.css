@@ -3,3 +3,7 @@
 .pagewrap{height:calc(100vh - 49px);overflow:auto;padding:25px 36px 20px;scrollbar-color:#363039 transparent}.pagewrap>.page{max-width:1250px;margin:0 auto;animation:enter .25s ease both}.pagefull{height:calc(100vh - 49px);overflow:auto;scrollbar-color:#363039 transparent}
 .list .thumbimg{width:66px;height:42px;object-fit:cover;border-radius:5px;flex:none}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
+body{background:linear-gradient(#050507d9,#050507e6),url('./assets/bg.webp') center/cover fixed no-repeat,#0a0a0c}
+.top,.rail{background:#08080bd9;backdrop-filter:blur(10px)}
+.panel,.list,.profile{background:#0d0d11d9;backdrop-filter:blur(6px)}
+.pagefull>div>div{background:#0d0d11d9!important}
