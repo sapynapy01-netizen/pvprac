@@ -65,6 +65,8 @@ export function Wardrobe({ account, onPage }: { account: PublicAccount | null; o
           <NModel skinUrl={skinUrl} animation={n.animation} cape={n.cape} slim={n.slim === 'auto' ? !!accountSkin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} resetToken={reset} />
           <div className="nflex nwrap">{ANIMS.map(a => <Btn key={a} v={n.animation === a ? 'on' : ''} onClick={() => setN({ animation: a })}>{a[0].toUpperCase() + a.slice(1)}</Btn>)}</div>
           <Field title="Arm model" desc="Automatic uses your account's skin model"><select value={n.slim} onChange={e => setN({ slim: e.target.value as 'auto' | 'classic' | 'slim' })}><option value="auto">Automatic</option><option value="classic">Classic</option><option value="slim">Slim</option></select></Field>
+          <Field title="Inertia" desc="Keep spinning briefly after you let go"><input type="checkbox" aria-label="Inertia" checked={n.inertia} onChange={e => setN({ inertia: e.target.checked })} /></Field>
+          <Field title="Auto-rotate" desc="Slowly turn when idle; pauses while you drag"><input type="checkbox" aria-label="Auto-rotate" checked={n.autoRotate} onChange={e => setN({ autoRotate: e.target.checked })} /></Field>
           <Btn onClick={() => { setYaw(-22); setReset(r => r + 1) }}>Reset camera</Btn>
           <Btn v="primary" onClick={() => onPage('home')}>Return home</Btn>
         </div>
