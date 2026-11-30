@@ -13,7 +13,7 @@ const clean = (e: unknown) => (e as Error).message.replace(/^Error invoking remo
 export type ProfileTab = 'content' | 'worlds' | 'logs' | 'settings'
 const TYPE_LABEL: Record<string, string> = { mod: 'Mod', modpack: 'Modpack', resourcepack: 'Resource pack', shader: 'Shader' }
 const FILTERS = [{ id: 'all', label: 'All' }, { id: 'mod', label: 'Mods' }, { id: 'resourcepack', label: 'Resource packs' }, { id: 'shader', label: 'Shaders' }]
-const tabCls = (on: boolean) => `flex items-center gap-2 border px-4 py-1.5 text-sm font-semibold transition ${on ? 'border-accent bg-accent text-accent-ink' : 'border-transparent text-white/55 hover:text-white'}`
+const tabCls = (on: boolean) => `tab nflex ${on ? 'on' : ''}`
 const fmtTime = (s = 0) => s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
 const ago = (iso?: string) => { if (!iso) return 'Never'; const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago` }
 
@@ -75,13 +75,20 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
 
   return (
     <div className="h-full overflow-y-auto px-7 pb-8 pt-10">
-      <div className="mb-4 flex items-center gap-4">
-        <button onClick={onBack} className="btn-gray h-10 !min-h-0 px-4 text-sm"><ArrowLeft size={16} />Back</button>
-        <input aria-label="Profile name" className="min-w-0 flex-1 bg-transparent font-display text-2xl font-semibold outline-none focus:border-b focus:border-accent" value={name} maxLength={32}
-          onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== profile.name && void save({ name: name.trim() })} />
+      <div className="head spread" style={{ alignItems: 'flex-start' }}>
+        <div className="min-w-0 flex-1">
+          <input aria-label="Profile name" className="h1input" value={name} maxLength={32}
+            onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== profile.name && void save({ name: name.trim() })} />
+          <p className="muted">{profile.loader === 'fabric' ? 'Fabric' : 'Vanilla'} · Minecraft {profile.mcVersion}</p>
+        </div>
+        <div className="nflex">
+          <button onClick={onBack} className="nb">← Versions</button>
+          <button onClick={() => void openVersion()} className="nb">Change version</button>
+          <button onClick={onBrowse} className="nb primary">Add content</button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-[290px_minmax(0,1fr)] gap-5 max-[900px]:grid-cols-1">
+      <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-4 max-[900px]:grid-cols-1">
         {/* ---------- left: profile card ---------- */}
         <aside className="space-y-3">
           <div className="overflow-hidden rounded-lg border border-line bg-[#131316] shadow-xl">
@@ -95,11 +102,12 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
                 <span className="border border-accent/50 bg-accent/15 px-2 py-0.5 font-semibold text-accent">{profile.loader === 'fabric' ? 'Fabric' : 'Vanilla'}</span>
                 <span className="text-white/55">{profileSubtitle(profile)}{profile.loaderVersion ? `, loader ${profile.loaderVersion}` : ''}</span>
               </div>
-              <PlayButton state={state} onClick={onLaunch} label={`Play ${profile.name}`} className="h-10 w-full text-lg" />
+              <PlayButton state={state} onClick={onLaunch} label={`Play ${profile.name}`} className="h-9 w-full" />
               {state?.error && <p role="alert" className="text-xs text-red-400">{state.error}</p>}
-              <button className="btn-dark h-10 !min-h-0 w-full text-sm" onClick={() => window.api.profiles.openFolder(profile.id)}><FolderOpen size={15} />Open folder</button>
-              <button className="btn-dark h-10 !min-h-0 w-full text-sm"
+              <button className="nb nflex w-full justify-center" onClick={() => window.api.profiles.openFolder(profile.id)}><FolderOpen size={15} />Open folder</button>
+              <button className="nb nflex w-full justify-center"
                 onClick={async () => { try { await window.api.profiles.duplicate(profile.id); await onChanged(); setMsg('Profile duplicated.') } catch (e) { setMsg(clean(e)) } }}><Copy size={15} />Duplicate profile</button>
+              <button className="nb nflex w-full justify-center" onClick={() => setTab('settings')}><Trash2 size={15} />Delete profile</button>
             </div>
           </div>
           <div className="space-y-3 rounded-lg border border-line bg-[#131316] p-4 text-sm">
@@ -119,9 +127,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
               <button className={tabCls(tab === 'settings')} onClick={() => setTab('settings')}><Settings2 size={15} />Settings</button>
             </div>
             <div className="flex-1" />
-            <button disabled={!!busy} onClick={() => void updateAll()} className="btn-dark h-10 !min-h-0 px-3 text-sm"><RefreshCw size={15} className={busy === 'update' ? 'animate-spin' : ''} />Update all</button>
-            <button onClick={() => void openVersion()} className="btn-dark h-10 !min-h-0 px-3 text-sm"><Wrench size={15} />Change version</button>
-            <button onClick={onBrowse} className="btn-green h-10 !min-h-0 px-3 text-sm"><Compass size={15} />Add content</button>
+            <button disabled={!!busy} onClick={() => void updateAll()} className="nb nflex"><RefreshCw size={15} className={busy === 'update' ? 'animate-spin' : ''} />Update all</button>
           </div>
           {verFor && <ModInstallDialog profile={profile} projectId={verFor.id} title={verFor.title} icon={verFor.icon ?? null} pickVersion onClose={() => setVerFor(null)} onDone={m => { setVerFor(null); setMsg(m); void reload() }} />}
           {crashView && <CrashHelper analysis={crashView} onClose={() => setCrashView(null)} onPlayAgain={() => onLaunch()} />}

@@ -25,7 +25,7 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
       await page.getByRole('button', { name: mode, exact: true }).click()
       const t = stage.locator('.model ' + sel).first()
       const read = () => t.evaluate(e => { const c = getComputedStyle(e); return c.transform + '|' + c.translate })
-      await page.waitForTimeout(150); const a = await read(); await page.waitForTimeout(260); const c = await read()
+      await page.waitForTimeout(400); const a = await read(); await page.waitForTimeout(260); const c = await read()
       report.push(`pose ${mode}: ${a !== c ? 'PASS' : 'FAIL'}`)
       await page.screenshot({ path: `${out}/pose-${mode}.png`, clip: { x: r.x, y: r.y, width: r.width, height: r.height } })
     }
@@ -37,7 +37,7 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     // dialogs
     await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(300)
-    for (const [label, n] of [['New version', 'dlg-create'], ['No account', 'dlg-account'], ['Notifications', 'dlg-notif']]) {
+    for (const [label, n] of [['New version', 'dlg-create'], ['Steve_Test', 'dlg-account'], ['Notifications', 'dlg-notif']]) {
       const el = page.getByRole('button', { name: label }).first()
       if (await el.count()) { await el.click(); await shot(n); await page.keyboard.press('Escape'); const close = page.getByRole('button', { name: /close|cancel/i }).first(); if (await close.count()) await close.click().catch(() => {}) }
     }

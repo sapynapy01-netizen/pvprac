@@ -31,7 +31,7 @@ input[type='range']::-webkit-slider-thumb { @apply h-4 w-4 appearance-none round
 
 
 
-.glass { background: #131316; border: 2px solid #27272b; }
+.glass { background: #0d0d11b8; border: 1px solid #27272b; backdrop-filter: blur(6px); }
 .last-played-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
 .last-played-card:hover { transform: translateY(-2px); box-shadow: 0 18px 50px rgb(0 0 0 / .55); }
 ::selection { background: rgb(255 255 255 / .22); }
@@ -82,7 +82,7 @@ input[type='range']::-webkit-slider-thumb { @apply h-4 w-4 appearance-none round
 .console-action:active { background: #191b1e; }
 
 /* Settings surfaces: clearer hierarchy and tooltip-safe stacking. */
-.settings-card { position: relative; border: 2px solid #27272b; background: #131316; box-shadow: 0 8px 24px rgb(0 0 0 / .16); transition: border-color .16s, background .16s, transform .16s; }
+.settings-card { position: relative; border: 1px solid #27272b; background: #0d0d11a8; box-shadow: 0 8px 24px rgb(0 0 0 / .16); transition: border-color .16s, background .16s, transform .16s; }
 .settings-card:hover { z-index: 20; border-color: rgb(255 255 255 / .17); background: #1a1a1e; }
 .settings-nav-item { min-height: 44px; }
 

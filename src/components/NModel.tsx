@@ -24,6 +24,14 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
   const [tex, setTex] = useState<string>(skinDefault)
   const [pitch, setPitch] = useState(-8)
   const [zoom, setZoom] = useState(1)
+  // Pose blending: ease back to the rest pose, then start the next animation, so switching never snaps.
+  const [shown, setShown] = useState(animation)
+  useEffect(() => {
+    if (animation === shown) return
+    setShown('rest')
+    const t = setTimeout(() => setShown(animation), 240)
+    return () => clearTimeout(t)
+  }, [animation]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!skinUrl) { setTex(skinDefault); return }
     let alive = true
@@ -60,7 +68,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
       onPointerUp={() => { start.current = null }} onPointerCancel={() => { start.current = null }} onLostPointerCapture={() => { start.current = null }}
       onWheel={e => setZoom(z => Math.max(0.6, Math.min(1.8, z - e.deltaY * 0.001)))}
       onDoubleClick={() => { onYaw(-22); setPitch(-8); setZoom(1) }}>
-      <div className={`model ${animation}`} style={{ ['--yaw' as string]: `${yaw}deg`, ['--pitch' as string]: `${pitch}deg`, ['--zoom' as string]: zoom }}>
+      <div className={`model ${shown}`} style={{ ['--yaw' as string]: `${yaw}deg`, ['--pitch' as string]: `${pitch}deg`, ['--zoom' as string]: zoom }}>
         <div className="pose">
           {cape && <div className="cape" />}
           {parts(tex)}

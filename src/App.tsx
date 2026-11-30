@@ -5,6 +5,7 @@ import { Rail } from './components/Rail'
 import type { Page } from './components/TitleBar'
 import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
+import { Logo } from './components/Icon'
 import { Home } from './pages/Home'
 import { useNews } from './lib/news'
 import { useNocturne } from './lib/prefs'
@@ -41,6 +42,7 @@ export default function App() {
   const [browseSeed, setBrowseSeed] = useState('')
   const [crash, setCrash] = useState<CrashAnalysis | null>(null)
   const message = useToast()
+  const [hidden, setHidden] = useState('')
   const [nz] = useNocturne()
   useEffect(() => { document.documentElement.style.setProperty('--tint', String(nz.tint / 100)) }, [nz.tint])
 
@@ -76,6 +78,7 @@ export default function App() {
     if (!account) { setAccountDialog(true); toast('Sign in to play'); return }
     if (isBusy(states[id])) return
     setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
+    setHidden('')
     void window.api.game.launch(id)
   }
   const openProfile = (id: string, tab: 'content' | 'worlds' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
@@ -121,6 +124,17 @@ export default function App() {
         {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}
       </Suspense>
       {bell && <Notifications onClose={() => setBell(false)} onCreate={v => { setBell(false); newVersion(v) }} />}
+      {(() => {
+        const st = Object.values(states).find(x => ['account', 'java', 'mods', 'game', 'starting'].includes(x.stage))
+        if (!st || hidden === st.profileId) return null
+        const name = profiles.find(p => p.id === st.profileId)?.name ?? ''
+        return (
+          <div className="launchfx" role="status" aria-live="polite">
+            <div className="box"><Logo /><h2>Launching {name}</h2><p className="muted">{st.label}{st.detail ? ` · ${st.detail}` : ''}</p>
+              <div className="progress">{st.progress == null ? <i className="indeterminate" style={{ width: '40%' }} /> : <i style={{ width: `${Math.round(st.progress * 100)}%` }} />}</div>
+              <div><Btn className="sm" onClick={() => setHidden(st.profileId)}>Hide</Btn></div></div>
+          </div>)
+      })()}
       <div id="toasts">{message && <div className="toast" role="status">{message}</div>}</div>
     </div>
   )

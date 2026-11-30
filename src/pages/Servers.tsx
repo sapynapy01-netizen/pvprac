@@ -223,7 +223,7 @@ export function Servers() {
   const b = 'flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium disabled:opacity-35'
 
   return (
-    <div className="flex h-full gap-4 p-5 pt-10">
+    <div className="flex h-full gap-4 p-4">
       <aside className="glass flex w-60 shrink-0 flex-col rounded-lg p-3">
         <button onClick={() => setCreating(true)} className="btn-green mb-3 flex items-center justify-center gap-2"><Plus size={16} />New server</button>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
@@ -242,7 +242,7 @@ export function Servers() {
       <section className="glass flex min-w-0 flex-1 flex-col rounded-lg p-5">
         {!cur ? <div className="grid flex-1 place-items-center text-mist/50">Pick or create a server</div> : (<>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-0"><h1 className="truncate font-display text-2xl font-semibold">{cur.name}</h1>
+            <div className="min-w-0"><h1 className="truncate text-[22px] font-semibold">{cur.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mist/55"><span>{cur.kind} {cur.mcVersion}</span><button title="Copy localhost address" onClick={() => { void navigator.clipboard.writeText(`localhost:${cur.port}`); setCopiedAddress('localhost'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-accent/60 hover:text-white">localhost:{cur.port}<Copy size={11}/>{copiedAddress === 'localhost' ? 'Copied' : ''}</button>{lan && <button title="Copy LAN address" onClick={() => { void navigator.clipboard.writeText(`${lan}:${cur.port}`); setCopiedAddress('lan'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-accent/60 hover:text-white">LAN {lan}:{cur.port}<Copy size={11}/>{copiedAddress === 'lan' ? 'Copied' : ''}</button>}</p></div>
             <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${STATE_STYLE[state]}`}>{state}</span>
             <div className="ml-auto flex gap-2">

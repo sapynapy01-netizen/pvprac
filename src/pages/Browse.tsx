@@ -87,25 +87,27 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
   }
 
   return (
-    <div className="flex h-full flex-col p-7">
-      <div className="flex items-center gap-4">
-        <div><h1 className="font-display text-4xl font-semibold">{type === 'shader' ? 'Shader Packs' : TYPES.find(t => t.id === type)!.label}</h1><p className="mt-1 text-xs text-mist/45">Discover content for your Minecraft profile</p></div>
-        <div className="flex-1" />
-        <button onClick={() => onInstalled(profile.id)} className="btn-dark flex h-9 shrink-0 items-center gap-2 rounded-lg border border-accent/40 px-4 text-sm font-semibold text-white hover:border-accent"><Layers size={17} />Mods Installed{installed.length > 0 && <span className="rounded-md bg-white/15 px-1.5 text-xs">{installed.length}</span>}</button>
-        {type === 'mod' && <button onClick={() => void openMods()} className="btn-dark flex h-9 shrink-0 items-center gap-2 rounded-lg border border-accent/40 px-4 text-sm font-semibold text-white hover:border-accent"><FolderPlus size={17} />Add Your Own Mods</button>}
-        <div className="relative w-80"><Search size={16} className="absolute left-3.5 top-3.5 text-mist/45" /><input className="btn-dark h-9 w-full rounded-lg pl-10 pr-3 text-sm placeholder:text-mist/40 focus:border-accent" placeholder={`Search ${TYPES.find(t => t.id === type)!.singular}`} value={query} onChange={e => setQuery(e.target.value)} /></div>
+    <div className="flex h-full flex-col px-5 pb-4 pt-5">
+      <div className="head spread" style={{ alignItems: 'flex-start' }}>
+        <div><h1>Mods &amp; Packs</h1><p className="muted">Discover content for your Minecraft installation.</p></div>
+        <div className="nflex">
+          <button onClick={() => onInstalled(profile.id)} className="nb nflex"><Layers size={17} />Mods Installed{installed.length > 0 && <span className="rounded-md bg-white/15 px-1.5 text-xs">{installed.length}</span>}</button>
+          {type === 'mod' && <button onClick={() => void openMods()} className="nb nflex"><FolderPlus size={17} />Add Your Own Mods</button>}
+        </div>
       </div>
-
-      <div className="mt-5 grid grid-cols-4 gap-2 rounded-lg border border-line bg-night p-1.5">
-        {TYPES.map(t => <button key={t.id} onClick={() => { setType(t.id); setCategory(''); setNote('') }} className={`h-10 rounded-lg text-sm font-semibold transition-colors ${type === t.id ? 'border border-accent/80 bg-accent/20 text-white shadow-inner' : 'border border-transparent text-mist/70 hover:bg-white/[0.04] hover:text-white'}`}>{t.label}</button>)}
+      <div className="toolbar">
+        <div className="tabs">
+          {TYPES.map(t => <button key={t.id} onClick={() => { setType(t.id); setCategory(''); setNote('') }} className={`tab ${type === t.id ? 'on' : ''}`}>{t.label}</button>)}
+        </div>
+        <div className="relative w-64"><Search size={16} className="absolute left-3 top-[9px] text-mist/45" /><input className="w-full !pl-9" placeholder={`Search ${TYPES.find(t => t.id === type)!.singular}`} value={query} onChange={e => setQuery(e.target.value)} /></div>
       </div>
       {note && <p role="status" className="mt-3 rounded-lg border border-line bg-white/[0.04] px-3 py-2 text-sm text-mist/75">{note}</p>}
 
-      <div className="mt-5 flex min-h-0 flex-1 gap-5">
-        <aside className="w-64 shrink-0 overflow-y-auto rounded-lg border border-line bg-night p-4">
-          <div className="flex items-center gap-2"><SlidersHorizontal size={17} className="text-accent" /><h2 className="font-display text-xl font-semibold">Filters</h2></div>
+      <div className="flex min-h-0 flex-1 gap-4">
+        <aside className="panel w-56 shrink-0 overflow-y-auto !p-3">
+          <div className="flex items-center gap-2"><SlidersHorizontal size={17} className="text-accent" /><h3>Filters</h3></div>
           <div className="mt-4 text-xs font-semibold uppercase tracking-wider text-mist/45">Install into</div>
-          <span className="btn-dark mt-2 flex items-center gap-2 rounded-lg py-1 pl-2"><ProfileIcon profile={profile} size={22} />
+          <span className="nb mt-2 !flex !justify-start !p-1 !pl-2"><ProfileIcon profile={profile} size={22} />
             <select aria-label="Target profile" className="w-full bg-transparent py-1.5 pr-2 text-sm text-mist outline-none" value={profile.id} onChange={e => onProfile(e.target.value)}>
               {profiles.map(p => <option key={p.id} value={p.id} className="bg-night">{p.name}</option>)}
             </select></span>
@@ -119,18 +121,18 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
         </aside>
 
         <div className="min-w-0 flex-1 overflow-y-auto pr-1">
-          <div className="mb-4 flex items-center gap-3"><span className="btn-dark rounded-lg px-3 py-2 text-sm">Relevance</span><span className="btn-dark rounded-lg px-3 py-2 text-sm">20 per page</span><span className="text-xs text-mist/45">{total.toLocaleString()} results</span><div className="flex-1"/><span className="text-xs text-mist/45">{hits.length ? `Showing ${hits.length} of ${total.toLocaleString()}` : ''}</span></div>
+          <div className="mb-4 flex items-center gap-3"><span className="tag">Relevance</span><span className="text-xs text-mist/45">{total.toLocaleString()} results</span><div className="flex-1"/><span className="text-xs text-mist/45">{hits.length ? `Showing ${hits.length} of ${total.toLocaleString()}` : ''}</span></div>
           {noMods ? <p className="py-10 text-center text-mist/50">Mods need Fabric. Create a Fabric version, or browse modpacks, resource packs, and shaders.</p>
             : error ? <p role="alert" className="py-6 text-red-400">{error} <button className="underline" onClick={() => void run(0)}>Try again</button></p>
-            : <ul className="space-y-3">
+            : <ul className="list">
                 {hits.map(h => (
-                  <li key={h.id} className="flex items-center gap-5 rounded-lg border border-line bg-night p-4 transition-colors hover:border-white/20">
-                    {h.icon ? <img src={h.icon} alt="" className="h-16 w-16 shrink-0 rounded-lg bg-pond object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-pond" />}
-                    <div className="min-w-0 flex-1"><div className="truncate font-display text-2xl font-semibold leading-tight">{h.title} <span className="font-sans text-xs font-normal text-mist/45">by {h.author}</span></div><p className="mt-1 line-clamp-2 text-sm text-mist/65">{h.description}</p></div>
-                    <div className="flex shrink-0 flex-col items-end gap-2"><button disabled={working.has(h.id) || isInstalled(h)} onClick={() => void install(h.id, h.title)} aria-label={`${type === 'modpack' ? 'Download' : 'Install'} ${h.title}`} className="btn-green flex h-[46px] w-36 items-center justify-center gap-2 rounded-lg text-sm"><Download size={16} />{isInstalled(h) ? 'Downloaded' : working.has(h.id) ? 'Working…' : type === 'modpack' ? 'Download' : 'Install'}</button><span className="flex items-center gap-1 text-xs text-mist/50"><Download size={12}/>{fmt(h.downloads)}</span></div>
+                  <li key={h.id} className="listrow !gap-3">
+                    {h.icon ? <img src={h.icon} alt="" className="modicon !h-10 !w-10 object-cover" /> : <div className="modicon !h-10 !w-10" />}
+                    <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-semibold leading-tight">{h.title} <span className="font-sans text-xs font-normal text-mist/45">by {h.author}</span></div><p className="line-clamp-1 text-xs text-mist/65">{h.description}</p></div>
+                    <div className="flex shrink-0 flex-col items-end gap-2"><button disabled={working.has(h.id) || isInstalled(h)} onClick={() => void install(h.id, h.title)} aria-label={`${type === 'modpack' ? 'Download' : 'Install'} ${h.title}`} className="btn-green h-8 w-28 !px-3 text-sm"><Download size={16} />{isInstalled(h) ? 'Downloaded' : working.has(h.id) ? 'Working…' : type === 'modpack' ? 'Download' : 'Install'}</button><span className="flex items-center gap-1 text-xs text-mist/50"><Download size={12}/>{fmt(h.downloads)}</span></div>
                   </li>))}
                 {!loading && hits.length === 0 && <li className="py-10 text-center text-mist/50">Nothing found for Minecraft {profile.mcVersion}.</li>}
-                {hits.length > 0 && hits.length < total && <li className="py-3 text-center"><button className="btn-dark h-10 rounded-lg px-6 text-sm" onClick={() => void run(hits.length)}>Show more</button></li>}
+                {hits.length > 0 && hits.length < total && <li className="py-3 text-center"><button className="nb" onClick={() => void run(hits.length)}>Show more</button></li>}
                 {loading && <li className="py-4 text-center text-sm text-mist/45">Loading…</li>}
               </ul>}
         </div>

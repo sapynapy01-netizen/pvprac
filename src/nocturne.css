@@ -9,3 +9,17 @@ body{background:linear-gradient(rgb(5 5 7/var(--tint,.55)),rgb(5 5 7/var(--tint,
 .pagefull>div>div{background:#0d0d11b8!important}
 
 .stage,.stage *{-webkit-app-region:no-drag}.model{will-change:transform}
+
+.btn-green,.btn-dark,.btn-gray,.btn-gold,.nb{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:0;line-height:1.2}
+.h1input{display:block;width:100%;background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:0;font-size:26px;font-weight:650;letter-spacing:-.8px}.h1input:focus{border-bottom-color:var(--red);outline:0}
+.tab.nflex{gap:6px}.tab:hover{color:#fff;background:#1d1d22;transform:none}
+.version-card-banner img{filter:none}
+
+.part{transition:transform .24s ease-out}.model .pose{transition:transform .24s ease-out,translate .24s ease-out}
+.launchfx{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#4a111c99,#050507ee 70%);backdrop-filter:blur(6px);animation:enter .3s ease both}
+.launchfx .box{width:min(380px,90vw);text-align:center;display:grid;gap:12px}
+.launchfx .logo{width:64px;height:68px;margin:0 auto;filter:drop-shadow(0 0 18px #e43b51aa);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);filter:drop-shadow(0 0 28px #e43b51)}}
+.launchfx.out{animation:fadeout .25s ease both}@keyframes fadeout{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.launchfx .logo{animation:none}}
+html.no-anim .launchfx .logo{animation:none}
