@@ -176,35 +176,46 @@ fn write_default_options(inst: &std::path::Path) {
 /// Does everything a launch needs except actually starting Java: downloads the version, its libraries/assets and
 /// Fabric if used, and extracts natives. A launch that finds all of this already done (see `warm` in `run`) skips
 /// straight to spawning the JVM, which is most of what makes "Play" feel instant.
-/// Fabric 1.21.1 profiles get Fabric API and the PvPractice mod, whose own Performance module replaces the usual
-/// FPS mods (so Sodium and friends are deliberately not installed). The marker records the mod build that was
-/// installed: a newer pinned build replaces the old jar, and a mod the player deletes is not re-added for the same build.
-const PVPRAC_SHA256: &str = "c995c5d8c5c2b49e2ce8529b9b25f846f81818549447e4ade3ba39eacee5a712";
-const PVPRAC_URL: &str = "https://raw.githubusercontent.com/sapynapy01-netizen/pvprac/main/mods/PvPractice-1.1.0.jar";
+/// The PvPrac client: built into the launcher, not into any profile. The jar is compiled into the launcher program itself,
+/// written to the launcher's own folder, and handed to Fabric for every launch (`-Dfabric.addMods`), so it never sits in a
+/// profile's mods folder, never shows up in its mod list and cannot be removed by accident. Only versions listed here have a client.
+static CLIENT_1_21_1: &[u8] = include_bytes!("../../client/PvPractice-1.21.1.jar");
+fn builtin_client(mc: &str) -> Option<(&'static str, &'static [u8])> {
+    match mc { "1.21.1" => Some(("PvPractice-1.21.1.jar", CLIENT_1_21_1)), _ => None }
+}
+
+/// Path of the built-in client for this profile, or None when it does not apply (other versions / loaders, switched off,
+/// or the player already has their own PvPractice jar in the profile, e.g. a development build).
+fn builtin_client_path(inst: &std::path::Path, prof: &profiles::Profile, s: &Value) -> Option<String> {
+    if prof.loader != "fabric" || s["fpsMods"] == false { return None; }
+    let (name, bytes) = builtin_client(&prof.mc_version)?;
+    // 0.4.14 - 0.4.17 copied the client into the profile's mods folder: take that copy out so the game never loads two.
+    let _ = fs::remove_file(inst.join("mods").join("PvPractice-1.1.0.jar"));
+    let _ = fs::remove_file(inst.join(".pvprac-defaults"));
+    if crate::meta::scan_jars(inst).iter().any(|j| j.id == "pvprac") { return None; }
+    let dir = store::user_dir().join("client");
+    let file = dir.join(name);
+    let same = fs::metadata(&file).map(|m| m.len() == bytes.len() as u64).unwrap_or(false);
+    if !same {
+        fs::create_dir_all(&dir).ok()?;
+        let tmp = dir.join(format!("{name}.tmp"));
+        fs::write(&tmp, bytes).ok()?;
+        fs::rename(&tmp, &file).ok()?;
+    }
+    Some(file.to_string_lossy().to_string())
+}
+
+/// Fabric API goes into Fabric 1.21.1 profiles once (a mod the player deletes later is not re-added).
 async fn ensure_fps_mods(inst: &std::path::Path, prof: &profiles::Profile, s: &Value) {
-    const MARK: &str = ".pvprac-defaults";
-    if prof.loader != "fabric" || prof.mc_version != "1.21.1" || s["fpsMods"] != true { return; }
-    // 0.4.13 briefly added Sodium and other FPS mods; take back exactly the ones the launcher installed.
+    const MARK: &str = ".pvprac-api-v1";
+    if prof.loader != "fabric" || builtin_client(&prof.mc_version).is_none() || s["fpsMods"] == false || inst.join(MARK).exists() { return; }
     let old = inst.join(".pvprac-fps-v1");
     if old.exists() {
         for id in ["AANobbMI", "gvQqBUqZ", "uXXizFIs", "5ZwdcRRC", "NNAgCjsB", "nmDcB62a"] { let _ = crate::meta::remove_installed(inst, id); }
         let _ = fs::remove_file(&old);
     }
-    let mark = fs::read_to_string(inst.join(MARK)).unwrap_or_default();
-    if mark.trim() == PVPRAC_SHA256 { return; }
-    let work = async {
-        let mut ok = crate::meta::install_project(inst, "P7dR8mSH", "mod", &prof.mc_version, "fabric", false, 0, None, true).await.is_ok(); // Fabric API
-        let have = crate::meta::scan_jars(inst).into_iter().find(|j| j.id == "pvprac");
-        let target = inst.join("mods").join("PvPractice-1.1.0.jar");
-        if have.as_ref().map(|j| j.file != "PvPractice-1.1.0.jar").unwrap_or(false) && mark.trim().is_empty() {
-            // the player already has their own copy of the mod; leave it alone
-        } else {
-            if let Some(j) = have { if j.file != "PvPractice-1.1.0.jar" { let _ = fs::remove_file(inst.join("mods").join(&j.file)); } }
-            ok &= http::download_file(PVPRAC_URL, &target, &http::DlOpts { hash: Some(http::Hash { alg: "sha256", hex: PVPRAC_SHA256.into() }), ..Default::default() }).await.is_ok();
-        }
-        ok
-    };
-    if let Ok(true) = tokio::time::timeout(std::time::Duration::from_secs(120), work).await { let _ = fs::write(inst.join(MARK), PVPRAC_SHA256); }
+    let work = crate::meta::install_project(inst, "P7dR8mSH", "mod", &prof.mc_version, "fabric", false, 0, None, true);   // Fabric API
+    if let Ok(Ok(_)) = tokio::time::timeout(std::time::Duration::from_secs(90), work).await { let _ = fs::write(inst.join(MARK), b"1"); }
 }
 
 async fn prepare_profile(root: &std::path::Path, prof: &profiles::Profile) -> Result<(), String> {
@@ -494,6 +505,7 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
         extra.push(format!("-XX:SharedArchiveFile={}", inst.join(".pvprac.jsa").to_string_lossy()));
     }
     extra.extend(engine::split_args(&user_jvm));
+    if let Some(c) = builtin_client_path(&inst, &prof, &s) { extra.push(format!("-Dfabric.addMods={c}")); }
     write_default_options(&inst);
     if s["highPerfGpu"] != false {
         // Windows remembers this per program, so it only needs to be written once, and it never holds up the launch.
