@@ -45,7 +45,7 @@ input[type='range']::-webkit-slider-thumb { @apply h-4 w-4 appearance-none round
 .tip { position: relative; z-index: 90; display: inline-flex; vertical-align: middle; }
 .tip-box { pointer-events: none; position: absolute; left: 50%; top: calc(100% + 8px); z-index: 9999; width: max-content; max-width: 240px; transform: translateX(-50%); padding: 0 6px; border: 1px solid rgb(255 255 255 / .14); border-radius: 7px; background: rgb(35 37 40 / .98); color: #fff; text-shadow: 0 1px 0 rgb(0 0 0 / .6); font-size: 13px; font-weight: 600; line-height: 1.4; text-align: left; opacity: 0; visibility: hidden; transition: opacity .12s; }
 .tip:hover .tip-box, .tip:focus-within .tip-box { opacity: 1; visibility: visible; }
-.no-anim *, .no-anim *::before, .no-anim *::after { animation: none !important; transition: none !important; }
+.no-anim :not(.stage):not(.stage *), .no-anim *::before { animation: none !important; transition: none !important; }
 
 /* 3D player */
 .p3-scene { perspective: 1500px; }

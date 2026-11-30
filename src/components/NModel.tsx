@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import skinDefault from '../assets/nocturne/skin.png'
 import { normaliseSkin } from './Player'
 
@@ -29,12 +29,14 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, className = 
     im.src = skinUrl
     return () => { alive = false }
   }, [skinUrl])
-  let start: { x: number; yaw: number } | null = null
+  // A ref, not a local variable: every yaw change re-renders, and a local would be reset to null mid-drag.
+  const start = useRef<{ x: number; yaw: number } | null>(null)
+  const live = useRef(yaw); live.current = yaw
   return (
     <div className={`stage ${className}`} aria-label="Drag to rotate player preview"
-      onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); start = { x: e.clientX, yaw } }}
-      onPointerMove={e => { if (start) onYaw(start.yaw + (e.clientX - start.x) * 1.2) }}
-      onPointerUp={() => { start = null }} onPointerCancel={() => { start = null }}>
+      onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); start.current = { x: e.clientX, yaw: live.current } }}
+      onPointerMove={e => { const d = start.current; if (d) onYaw(d.yaw + (e.clientX - d.x) * 1.2) }}
+      onPointerUp={() => { start.current = null }} onPointerCancel={() => { start.current = null }} onLostPointerCapture={() => { start.current = null }}>
       <div className={`model ${animation}`} style={{ ['--yaw' as string]: `${yaw}deg` }}>
         {cape && <div className="cape" />}
         {cube(tex, 40, 40, 40, [0, 0, 8, 8, 8], 24, 0, 'head')}
