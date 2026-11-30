@@ -176,19 +176,35 @@ fn write_default_options(inst: &std::path::Path) {
 /// Does everything a launch needs except actually starting Java: downloads the version, its libraries/assets and
 /// Fabric if used, and extracts natives. A launch that finds all of this already done (see `warm` in `run`) skips
 /// straight to spawning the JVM, which is most of what makes "Play" feel instant.
-/// One-time: put Fabric API and the FPS mods into Fabric 1.21.1 profiles. A marker file means a mod the player
-/// deletes later is never re-added. Failures (offline, no build) never block launching; we just try again next time.
+/// Fabric 1.21.1 profiles get Fabric API and the PvPractice mod, whose own Performance module replaces the usual
+/// FPS mods (so Sodium and friends are deliberately not installed). The marker records the mod build that was
+/// installed: a newer pinned build replaces the old jar, and a mod the player deletes is not re-added for the same build.
+const PVPRAC_SHA256: &str = "c995c5d8c5c2b49e2ce8529b9b25f846f81818549447e4ade3ba39eacee5a712";
+const PVPRAC_URL: &str = "https://raw.githubusercontent.com/sapynapy01-netizen/pvprac/main/mods/PvPractice-1.1.0.jar";
 async fn ensure_fps_mods(inst: &std::path::Path, prof: &profiles::Profile, s: &Value) {
-    const MARK: &str = ".pvprac-fps-v1";
-    if prof.loader != "fabric" || prof.mc_version != "1.21.1" || s["fpsMods"] != true || inst.join(MARK).exists() { return; }
-    // Modrinth ids: Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, ModernFix
-    let ids = ["P7dR8mSH", "AANobbMI", "gvQqBUqZ", "uXXizFIs", "5ZwdcRRC", "NNAgCjsB", "nmDcB62a"];
+    const MARK: &str = ".pvprac-defaults";
+    if prof.loader != "fabric" || prof.mc_version != "1.21.1" || s["fpsMods"] != true { return; }
+    // 0.4.13 briefly added Sodium and other FPS mods; take back exactly the ones the launcher installed.
+    let old = inst.join(".pvprac-fps-v1");
+    if old.exists() {
+        for id in ["AANobbMI", "gvQqBUqZ", "uXXizFIs", "5ZwdcRRC", "NNAgCjsB", "nmDcB62a"] { let _ = crate::meta::remove_installed(inst, id); }
+        let _ = fs::remove_file(&old);
+    }
+    let mark = fs::read_to_string(inst.join(MARK)).unwrap_or_default();
+    if mark.trim() == PVPRAC_SHA256 { return; }
     let work = async {
-        let mut ok = true;
-        for id in ids { if crate::meta::install_project(inst, id, "mod", &prof.mc_version, "fabric", false, 0, None, true).await.is_err() { ok = false; } }
+        let mut ok = crate::meta::install_project(inst, "P7dR8mSH", "mod", &prof.mc_version, "fabric", false, 0, None, true).await.is_ok(); // Fabric API
+        let have = crate::meta::scan_jars(inst).into_iter().find(|j| j.id == "pvprac");
+        let target = inst.join("mods").join("PvPractice-1.1.0.jar");
+        if have.as_ref().map(|j| j.file != "PvPractice-1.1.0.jar").unwrap_or(false) && mark.trim().is_empty() {
+            // the player already has their own copy of the mod; leave it alone
+        } else {
+            if let Some(j) = have { if j.file != "PvPractice-1.1.0.jar" { let _ = fs::remove_file(inst.join("mods").join(&j.file)); } }
+            ok &= http::download_file(PVPRAC_URL, &target, &http::DlOpts { hash: Some(http::Hash { alg: "sha256", hex: PVPRAC_SHA256.into() }), ..Default::default() }).await.is_ok();
+        }
         ok
     };
-    if let Ok(true) = tokio::time::timeout(std::time::Duration::from_secs(90), work).await { let _ = fs::write(inst.join(MARK), b"1"); }
+    if let Ok(true) = tokio::time::timeout(std::time::Duration::from_secs(120), work).await { let _ = fs::write(inst.join(MARK), PVPRAC_SHA256); }
 }
 
 async fn prepare_profile(root: &std::path::Path, prof: &profiles::Profile) -> Result<(), String> {
