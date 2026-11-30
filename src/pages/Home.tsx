@@ -6,7 +6,6 @@ import { Player } from '../components/Player'
 import { Face } from '../components/Face'
 import { PlayButton } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
-import { SetupChecklist } from '../components/SetupChecklist'
 
 const skinCache: Record<string, SkinInfo | null> = {}
 
@@ -125,7 +124,6 @@ export function Home(p: {
           </div>
         </section>
 
-        <SetupChecklist profile={sel} account={p.account} state={sel ? p.states[sel.id] : undefined} onSignIn={p.onAddAccount} onSettings={p.onSettings} onOpenProfile={p.onOpenProfile} />
         <div className="flex items-center justify-between px-1 pt-1">
           <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white/70">Last played</h2>
           <button onClick={p.onAll} className="text-xs font-semibold text-white/45 transition hover:text-white">View all</button>
