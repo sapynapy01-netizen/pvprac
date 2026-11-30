@@ -20,6 +20,7 @@ export interface Settings {
   openOnStartup: boolean
   startupMode: 'tray' | 'window'
   instantLaunch: boolean
+  fpsMods: boolean
   discordRpc: boolean
   language: 'en' | 'ur' | 'es' | 'fr' | 'de' | 'pt-BR' | 'ru' | 'zh-CN' | 'ja' | 'ko' | 'ar' | 'hi' | 'tr' | 'id' | 'it' | 'nl' | 'pl' | 'bn' | 'fa' | 'vi'
   sendErrorReports: boolean

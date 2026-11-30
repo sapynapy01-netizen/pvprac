@@ -176,6 +176,21 @@ fn write_default_options(inst: &std::path::Path) {
 /// Does everything a launch needs except actually starting Java: downloads the version, its libraries/assets and
 /// Fabric if used, and extracts natives. A launch that finds all of this already done (see `warm` in `run`) skips
 /// straight to spawning the JVM, which is most of what makes "Play" feel instant.
+/// One-time: put Fabric API and the FPS mods into Fabric 1.21.1 profiles. A marker file means a mod the player
+/// deletes later is never re-added. Failures (offline, no build) never block launching; we just try again next time.
+async fn ensure_fps_mods(inst: &std::path::Path, prof: &profiles::Profile, s: &Value) {
+    const MARK: &str = ".pvprac-fps-v1";
+    if prof.loader != "fabric" || prof.mc_version != "1.21.1" || s["fpsMods"] != true || inst.join(MARK).exists() { return; }
+    // Modrinth ids: Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, ModernFix
+    let ids = ["P7dR8mSH", "AANobbMI", "gvQqBUqZ", "uXXizFIs", "5ZwdcRRC", "NNAgCjsB", "nmDcB62a"];
+    let work = async {
+        let mut ok = true;
+        for id in ids { if crate::meta::install_project(inst, id, "mod", &prof.mc_version, "fabric", false, 0, None, true).await.is_err() { ok = false; } }
+        ok
+    };
+    if let Ok(true) = tokio::time::timeout(std::time::Duration::from_secs(90), work).await { let _ = fs::write(inst.join(MARK), b"1"); }
+}
+
 async fn prepare_profile(root: &std::path::Path, prof: &profiles::Profile) -> Result<(), String> {
     if alive(&prof.id) { return Ok(()); } // never compete with a launch already using this profile's files
     let vanilla = engine::load_vanilla(root, &prof.mc_version).await?;
@@ -187,6 +202,7 @@ async fn prepare_profile(root: &std::path::Path, prof: &profiles::Profile) -> Re
 
     let inst = profiles::instance_dir(&prof.id);
     fs::create_dir_all(&inst).map_err(|e| e.to_string())?;
+    ensure_fps_mods(&inst, prof, &s).await;
     let version_name = if prof.loader == "fabric" {
         let lv = prof.loader_version.as_deref().ok_or("This profile has no Fabric version. Recreate it from the Profiles page.")?;
         ensure_fabric(root, &prof.mc_version, lv).await?
