@@ -707,7 +707,8 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
         // The game was closed: load the next one in the background so the next Play is instant again.
         if store::s_bool("instantLaunch") {
             let a = app.clone();
-            tauri::async_runtime::spawn(async move { tokio::time::sleep(Duration::from_secs(4)).await; prewarm(a).await; });
+            // (an event, handled in main.rs, rather than calling prewarm from here: prewarm starts a launch, so a direct call would be a cycle)
+            tauri::async_runtime::spawn(async move { tokio::time::sleep(Duration::from_secs(4)).await; let _ = a.emit("launcher:reprewarm", ()); });
         }
     } else {
         let last: Vec<String> = tail.lock().unwrap().iter().rev().take(3).rev().cloned().collect();

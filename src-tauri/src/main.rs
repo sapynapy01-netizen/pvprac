@@ -17,7 +17,7 @@ mod store;
 mod update;
 
 use std::{io::Write, sync::OnceLock, time::Duration};
-use tauri::{Emitter, Manager, WindowEvent};
+use tauri::{Emitter, Listener, Manager, WindowEvent};
 
 /// Appends to <gameDir>/logs/launcher.log. Never panics and never blocks startup (the file is only opened on the first line).
 pub fn log(msg: &str) {
@@ -76,6 +76,8 @@ fn main() {
                 launcher::prewarm(h.clone()).await;
                 if meta::read_cached_versions().is_none() { if let Ok(u) = meta::list_versions().await { let _ = h.emit("versions:updated", u); } }   // first run only; later runs refresh when the UI asks
             });
+            let h2 = app.handle().clone();
+            app.listen("launcher:reprewarm", move |_| { let h3 = h2.clone(); tauri::async_runtime::spawn(async move { launcher::prewarm(h3).await; }); });   // the game was closed: load the next one
             tauri::async_runtime::spawn(async { tokio::time::sleep(Duration::from_millis(300)).await; let _ = meta::steve().await; });
             if store::s_bool("discordRpc") { discord::configure(true); }
             Ok(())
