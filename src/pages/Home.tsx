@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { HostedServer, LaunchState, Profile, PublicAccount, ServerState, SkinInfo } from '@shared/types'
-import { bannerFor } from '../lib/banners'
+import { bannerArt } from '../lib/banners'
 import { Btn, PageHead, Tag } from '../components/N'
 import { Icon } from '../components/Icon'
 import { NModel } from '../components/NModel'
@@ -81,7 +81,7 @@ export function Home(p: {
               <p>Make your next Minecraft session your own.</p>
               <div className="nflex" style={{ marginTop: 16 }}><Btn onClick={p.onWardrobe}>Customize <Icon name="arrow" /></Btn></div>
             </div>
-            <NModel className="" skinUrl={skin?.dataUrl} animation="idle" cape={n.cape} yaw={yaw} onYaw={setYaw} />
+            <NModel className="" skinUrl={skin?.dataUrl} animation="idle" cape={n.cape} slim={n.slim} yaw={yaw} onYaw={setYaw} />
             <div className="hero-bottom">
               <div className="nflex">
                 <Btn v="ghost" aria-label="Previous scene" onClick={() => go(n.scene - 1)}>‹</Btn>
@@ -114,7 +114,7 @@ export function Home(p: {
               const running = st?.stage === 'running'
               return (
                 <div key={pr.id} className="listrow">
-                  <img className="thumbimg" src={bannerFor(pr.mcVersion)} alt="" draggable={false} />
+                  <img className="thumbimg" src={bannerArt(pr.mcVersion).src} style={bannerArt(pr.mcVersion).style} alt="" draggable={false} />
                   <div className="spacer">
                     <h3>{pr.name} {pr.pinned ? '★' : ''}</h3>
                     <small>{profileSubtitle(pr)} · {pr.lastPlayed ? timeAgo(pr.lastPlayed) : 'Not played yet'}</small>
@@ -148,11 +148,6 @@ export function Home(p: {
             <div className="nflex tiny"><Icon name="mods" /> Mods and packs</div>
             <p className="muted">Find mods, resource packs and shaders for any version.</p>
             <Btn onClick={p.onMods}>Browse mods <Icon name="arrow" /></Btn>
-          </div>
-          <div className="panel">
-            <div className="tiny">Client experience · concept</div>
-            <p className="muted">Preview the custom in-game interface.</p>
-            <Btn onClick={p.onIngame}>Open game UI <Icon name="arrow" /></Btn>
           </div>
         </aside>
       </div>

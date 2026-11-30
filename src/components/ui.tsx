@@ -40,5 +40,5 @@ export function Row({ title, help, children }: { title: string; help?: string; c
   )
 }
 
-export const inputCls = 'border-2 border-line bg-black/30 px-3 py-2 text-sm text-mist placeholder:text-mist/30 focus:border-accent focus:outline-none'
-export const ghostBtn = 'border-2 border-line bg-black/20 px-3 py-2 text-sm font-semibold text-mist/90 transition-colors hover:border-accent/60 hover:text-mist'
+export const inputCls = 'border border-line bg-black/30 px-3 py-2 text-sm text-mist placeholder:text-mist/30 focus:border-accent focus:outline-none'
+export const ghostBtn = 'border border-line bg-black/20 px-3 py-2 text-sm font-semibold text-mist/90 transition-colors hover:border-accent/60 hover:text-mist'

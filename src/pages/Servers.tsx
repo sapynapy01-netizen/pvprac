@@ -29,11 +29,11 @@ function Create({ onClose, onCreated }: { onClose: () => void; onCreated: (s: Ho
   const go = async () => { setBusy(true); try { onCreated(await window.api.servers.create({ name, kind, mcVersion: version, ramMb: ram })) } catch (e) { setError(clean(e)); setBusy(false) } }
   return (
     <div className="fixed inset-0 z-40 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-label="New server" className="glass w-[520px] rounded-xl p-6" onClick={e => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-bold">Create a server</h2><button aria-label="Close" onClick={onClose} className="text-mist/60 hover:text-mist"><X size={18} /></button></div>
+      <div role="dialog" aria-label="New server" className="glass w-[520px] rounded-lg p-6" onClick={e => e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Create a server</h2><button aria-label="Close" onClick={onClose} className="text-mist/60 hover:text-mist"><X size={18} /></button></div>
         <input className={inputCls + ' mb-4 w-full'} maxLength={32} value={name} onChange={e => setName(e.target.value)} placeholder="Server name" />
         <div className="mb-4 grid grid-cols-3 gap-2">
-          {KINDS.map(k => <button key={k.id} onClick={() => setKind(k.id)} className={`rounded-xl border p-3 text-left transition-colors ${kind === k.id ? 'border-accent bg-accent/10' : 'border-reed hover:border-accent/50'}`}><div className="font-medium">{k.label}</div><div className="mt-1 text-xs text-mist/55">{k.help}</div></button>)}
+          {KINDS.map(k => <button key={k.id} onClick={() => setKind(k.id)} className={`rounded-lg border p-3 text-left transition-colors ${kind === k.id ? 'border-accent bg-accent/10' : 'border-reed hover:border-accent/50'}`}><div className="font-medium">{k.label}</div><div className="mt-1 text-xs text-mist/55">{k.help}</div></button>)}
         </div>
         <label className="mb-1 block text-sm text-mist/65">Minecraft version</label>
         <select className={inputCls + ' mb-4 w-full'} value={version} onChange={e => setVersion(e.target.value)} disabled={!versions}>
@@ -64,7 +64,7 @@ function Console({ s, state }: { s: HostedServer; state: ServerState }) {
   const send = () => { const value = cmd.trim(); if (!value) return; hist.current.unshift(value); hi.current = -1; if (value.toLowerCase() === 'mspt' && s.kind !== 'paper') setLines(l => [...l, '[PvpRac] The mspt command is available on Paper servers only.']); else void window.api.servers.command(s.id, value); setCmd('') }
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div ref={box} onScroll={e => { const t = e.currentTarget; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 40 }} className="min-h-0 flex-1 select-text overflow-y-auto rounded-xl border border-reed bg-black/40 p-3 font-mono text-[12px] leading-relaxed">
+      <div ref={box} onScroll={e => { const t = e.currentTarget; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 40 }} className="min-h-0 flex-1 select-text overflow-y-auto rounded-lg border border-reed bg-black/40 p-3 font-mono text-[12px] leading-relaxed">
         {lines.length === 0 && <div className="text-mist/40">Start the server to see its output here.</div>}
         {lines.map((l, i) => <div key={i} className={`whitespace-pre-wrap break-all ${logCls(l)}`}>{l}</div>)}
       </div>
@@ -113,7 +113,7 @@ function Files({ s, state }: { s: HostedServer; state: ServerState }) {
       {addon && <div className="flex gap-2"><input className={inputCls + ' flex-1'} placeholder={`Paste a direct https link to a ${addon === 'plugins' ? 'plugin' : 'mod'} .jar to download it into this folder`} value={url} onChange={e => setUrl(e.target.value)} />
         <button className={ghostBtn + ' flex items-center gap-1.5'} disabled={!url} onClick={async () => { try { setMsg(`Downloaded ${await window.api.servers.downloadJar(s.id, path || addon, url)}.`); setUrl(''); load() } catch (e) { setMsg(clean(e)) } }}><Download size={14} />Download</button></div>}
       {msg && <p role="status" className="text-sm text-mist/65">{msg}</p>}
-      <ul className="min-h-0 flex-1 divide-y divide-reed/60 overflow-y-auto rounded-xl border border-reed">
+      <ul className="min-h-0 flex-1 divide-y divide-reed/60 overflow-y-auto rounded-lg border border-reed">
         {list.length === 0 && <li className="p-4 text-sm text-mist/40">Empty. The server creates its files the first time it starts.</li>}
         {list.map(f => (
           <li key={f.name} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-white/5">
@@ -139,7 +139,7 @@ function Backups({ s, state }: { s: HostedServer; state: ServerState }) {
       <div className="flex items-center justify-between"><p className="text-sm text-mist/60">Backups hold your worlds, plugins and settings. Restoring needs the server stopped.</p>
         <button disabled={busy} className="btn-green flex items-center gap-2" onClick={() => run(() => window.api.servers.backup(s.id), 'Backup created.')}><Archive size={15} />{busy ? 'Working…' : 'Back up now'}</button></div>
       {msg && <p role="status" className="text-sm text-mist/70">{msg}</p>}
-      <ul className="min-h-0 flex-1 divide-y divide-reed/60 overflow-y-auto rounded-xl border border-reed">
+      <ul className="min-h-0 flex-1 divide-y divide-reed/60 overflow-y-auto rounded-lg border border-reed">
         {list.length === 0 && <li className="p-4 text-sm text-mist/40">No backups yet.</li>}
         {list.map(b => (
           <li key={b.name} className="flex items-center gap-3 px-3 py-2.5 text-sm">
@@ -191,9 +191,9 @@ function ServerSettings({ s, state, onChanged, onRemoved }: { s: HostedServer; s
 
 function MetricCard({ icon: Icon, label, value, detail, percent }: { icon: typeof Cpu; label: string; value: string; detail: string; percent?: number | null }) {
   const pct = typeof percent === 'number' ? Math.max(0, Math.min(100, percent)) : null
-  return <div className="min-w-0 rounded-xl border border-reed bg-black/25 px-3 py-3">
+  return <div className="min-w-0 rounded-lg border border-reed bg-black/25 px-3 py-3">
     <div className="flex items-center gap-2 text-xs text-mist/50"><Icon size={14} className="text-accent" />{label}</div>
-    <div className="mt-1 truncate font-display text-lg font-bold tabular-nums">{value}</div>
+    <div className="mt-1 truncate font-display text-lg font-semibold tabular-nums">{value}</div>
     <div className="mt-0.5 truncate text-[11px] text-mist/45">{detail}</div>
     {pct !== null && <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} /></div>}
   </div>
@@ -224,12 +224,12 @@ export function Servers() {
 
   return (
     <div className="flex h-full gap-4 p-5 pt-10">
-      <aside className="glass flex w-60 shrink-0 flex-col rounded-xl p-3">
+      <aside className="glass flex w-60 shrink-0 flex-col rounded-lg p-3">
         <button onClick={() => setCreating(true)} className="btn-green mb-3 flex items-center justify-center gap-2"><Plus size={16} />New server</button>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {servers.length === 0 && <p className="px-2 py-4 text-sm text-mist/45">No servers yet. Create one in two clicks.</p>}
           {servers.map(s => (
-            <div key={s.id} className={`group flex items-center gap-1 rounded-xl ${s.id === sel ? 'bg-white/10' : 'hover:bg-white/5'}`}>
+            <div key={s.id} className={`group flex items-center gap-1 rounded-lg ${s.id === sel ? 'bg-white/10' : 'hover:bg-white/5'}`}>
               <button onClick={() => setSel(s.id)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${(states[s.id] ?? 'stopped') === 'running' ? 'bg-accent' : (states[s.id] ?? 'stopped') === 'stopped' ? 'bg-mist/30' : 'bg-amber-400'}`} />
                 <span className="min-w-0"><span className="block truncate text-sm font-medium">{s.name}</span><span className="block text-xs text-mist/50">{s.kind} {s.mcVersion}</span></span>
@@ -239,10 +239,10 @@ export function Servers() {
         </div>
       </aside>
 
-      <section className="glass flex min-w-0 flex-1 flex-col rounded-xl p-5">
+      <section className="glass flex min-w-0 flex-1 flex-col rounded-lg p-5">
         {!cur ? <div className="grid flex-1 place-items-center text-mist/50">Pick or create a server</div> : (<>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-0"><h1 className="truncate font-display text-2xl font-bold">{cur.name}</h1>
+            <div className="min-w-0"><h1 className="truncate font-display text-2xl font-semibold">{cur.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mist/55"><span>{cur.kind} {cur.mcVersion}</span><button title="Copy localhost address" onClick={() => { void navigator.clipboard.writeText(`localhost:${cur.port}`); setCopiedAddress('localhost'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-accent/60 hover:text-white">localhost:{cur.port}<Copy size={11}/>{copiedAddress === 'localhost' ? 'Copied' : ''}</button>{lan && <button title="Copy LAN address" onClick={() => { void navigator.clipboard.writeText(`${lan}:${cur.port}`); setCopiedAddress('lan'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-accent/60 hover:text-white">LAN {lan}:{cur.port}<Copy size={11}/>{copiedAddress === 'lan' ? 'Copied' : ''}</button>}</p></div>
             <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${STATE_STYLE[state]}`}>{state}</span>
             <div className="ml-auto flex gap-2">

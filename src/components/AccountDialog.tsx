@@ -33,7 +33,7 @@ export function AccountDialog({ accounts, selected, onClose, onChanged }: {
     <div className="fixed inset-0 z-40 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-label="Accounts" className="w-[460px] rounded-lg border border-reed bg-pond p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold">Accounts</h2>
+          <h2 className="font-display text-xl font-semibold">Accounts</h2>
           <button aria-label="Close" onClick={onClose} className="text-mist/60 hover:text-mist"><X size={18} /></button>
         </div>
 
@@ -61,7 +61,7 @@ export function AccountDialog({ accounts, selected, onClose, onChanged }: {
           code ? (
             <div className="text-center">
               <p className="text-sm text-mist/70">Open the page below and enter this code.</p>
-              <div className="my-4 font-display text-4xl font-bold tracking-[0.25em] text-accent">{code.userCode}</div>
+              <div className="my-4 font-display text-4xl font-semibold tracking-[0.25em] text-accent">{code.userCode}</div>
               <div className="flex justify-center gap-2">
                 <button className={ghostBtn} onClick={() => window.api.openExternal(code.verificationUri)}>Open {code.verificationUri.replace('https://', '')}</button>
                 <button className={ghostBtn} onClick={cancel}>Cancel</button>

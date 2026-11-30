@@ -7,6 +7,7 @@ import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
 import { Home } from './pages/Home'
 import { useNews } from './lib/news'
+import { useNocturne } from './lib/prefs'
 import { toast, useToast } from './lib/toast'
 import { BigTip } from './components/BigTip'
 const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
@@ -40,6 +41,8 @@ export default function App() {
   const [browseSeed, setBrowseSeed] = useState('')
   const [crash, setCrash] = useState<CrashAnalysis | null>(null)
   const message = useToast()
+  const [nz] = useNocturne()
+  useEffect(() => { document.documentElement.style.setProperty('--tint', String(nz.tint / 100)) }, [nz.tint])
 
   const refresh = useCallback(async () => {
     const [s, a, p] = await Promise.all([window.api.settings.get(), window.api.accounts.list(), window.api.profiles.list()])
@@ -78,7 +81,8 @@ export default function App() {
   const openProfile = (id: string, tab: 'content' | 'worlds' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
   const current = profiles.find(p => p.id === openId) ?? profiles[0] ?? null
   const newVersion = (v = '') => { setCreateVersion(v); setCreateDialog(true) }
-  const go = (p: Page) => setPage(p)
+  // Practice, Quests, in-game preview, client mods and the HUD editor wait for the real client; they are kept in the code but not reachable.
+  const go = (p: Page) => setPage(['practice', 'quests', 'ingame', 'gamemods', 'hud'].includes(p) ? 'home' : p)
   const bigPage = page === 'profile' || page === 'browse' || page === 'servers'
   const wrap = (el: React.ReactNode) => <div className="pagefull"><div className="h-full p-4"><div className="h-full overflow-hidden rounded-[10px] border border-line bg-night">{el}</div></div></div>
 

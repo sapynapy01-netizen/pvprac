@@ -27,10 +27,16 @@ pub async fn install(app: tauri::AppHandle) -> Result<(), String> {
     #[cfg(windows)]
     {
         let r = crate::http::get_json::<Value>(&format!("https://api.github.com/repos/{REPO}/releases/latest"), 8_000).await?;
-        let url = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"].as_str().map(|n| n.ends_with("-setup.exe")).unwrap_or(false)))
-            .and_then(|x| x["browser_download_url"].as_str()).ok_or("The release has no installer file.")?.to_string();
+        let asset = r["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"].as_str().map(|n| n.ends_with("-setup.exe") && n.contains("x64")).unwrap_or(false)))
+            .ok_or("The release has no 64-bit Windows installer.")?;
+        let url = asset["browser_download_url"].as_str().ok_or("The installer has no download link.")?.to_string();
+        // Integrity: GitHub publishes a SHA-256 for every uploaded asset. Refuse to run an installer we cannot verify.
+        let digest = asset["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).filter(|d| d.len() == 64 && d.chars().all(|c| c.is_ascii_hexdigit()))
+            .ok_or("GitHub did not provide a checksum for this installer, so it was not installed. Download it manually from the release page.")?.to_string();
         let dest = std::env::temp_dir().join("pvprac-launcher-update.exe");
-        crate::http::download_file(&url, &dest, &crate::http::DlOpts::default()).await?;
+        let _ = std::fs::remove_file(&dest);
+        let opts = crate::http::DlOpts { hash: Some(crate::http::Hash { alg: "sha256", hex: digest }), ..Default::default() };
+        crate::http::download_file(&url, &dest, &opts).await.map_err(|e| if e.contains("Checksum") { "The downloaded installer did not match its published checksum and was discarded.".to_string() } else { format!("Update download failed: {e}") })?;
         crate::servers::stop_all().await;
 
         // The running launcher's own .exe is locked while this process is alive, so the silent install (/S, the real

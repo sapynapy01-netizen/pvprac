@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { LaunchState, Profile } from '@shared/types'
-import { bannerFor } from '../lib/banners'
+import { bannerArt } from '../lib/banners'
 import { Btn, PageHead, Tabs } from '../components/N'
 import { Icon } from '../components/Icon'
 import { PlayButton } from '../components/PlayButton'
@@ -30,7 +30,7 @@ export function Profiles({ profiles, states, onLaunch, onOpen, onNew, onChanged 
           return (
             <div key={p.id} className="profile" style={running ? { borderColor: '#e43b51' } : undefined}>
               <div className="cover" onClick={() => onOpen(p.id)} style={{ cursor: 'pointer' }}>
-                <img src={bannerFor(p.mcVersion)} alt="" draggable={false} />
+                <img src={bannerArt(p.mcVersion).src} style={bannerArt(p.mcVersion).style} alt="" draggable={false} />
                 <span className="tag">{p.mcVersion}</span>
               </div>
               <div className="inner">

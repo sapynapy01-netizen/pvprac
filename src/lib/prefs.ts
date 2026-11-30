@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react'
 // Settings for the in-game preview pages (client modules, scene, cosmetics). Kept on this PC.
 export interface Nocturne {
   scene: number; animation: 'idle' | 'walk' | 'run' | 'wave' | 'spin' | 'jump'; cape: boolean; skin: string
-  modules: Record<string, boolean>; hud: Record<string, [number, number]>; points: number; claimed: boolean; auto: boolean
+  modules: Record<string, boolean>; hud: Record<string, [number, number]>; points: number; claimed: boolean; auto: boolean; tint: number; slim: boolean
 }
 const KEY = 'pvprac-nocturne-v1'
 const defaults: Nocturne = {
-  scene: 0, animation: 'idle', cape: false, skin: '', auto: true, points: 0, claimed: false, hud: {},
+  scene: 0, animation: 'idle', cape: false, skin: '', auto: true, tint: 55, slim: false, points: 0, claimed: false, hud: {},
   modules: { 'Motion Blur': false, 'FPS Counter': true, 'CPS Counter': true, 'Keystrokes': true, 'Armor HUD': false, 'Coordinates': false, 'Toggle Sprint': true, 'Fullbright': false }
 }
 let state: Nocturne = (() => { try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { ...defaults } } })()

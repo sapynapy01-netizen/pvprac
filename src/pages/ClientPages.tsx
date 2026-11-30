@@ -13,6 +13,7 @@ const ANIMS = ['idle', 'walk', 'run', 'wave', 'spin', 'jump'] as const
 export function Wardrobe({ account, onPage }: { account: PublicAccount | null; onPage: (p: Page) => void }) {
   const [n, setN] = useNocturne()
   const [yaw, setYaw] = useState(-22)
+  const [reset, setReset] = useState(0)
   const [importing, setImporting] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const accountSkin = useSkin(account)
@@ -61,9 +62,10 @@ export function Wardrobe({ account, onPage }: { account: PublicAccount | null; o
         </div>
         <div className="panel nstack">
           <div className="spread"><h2>Live preview</h2><Tag>Drag to rotate</Tag></div>
-          <NModel skinUrl={skinUrl} animation={n.animation} cape={n.cape} yaw={yaw} onYaw={setYaw} />
+          <NModel skinUrl={skinUrl} animation={n.animation} cape={n.cape} slim={n.slim} yaw={yaw} onYaw={setYaw} resetToken={reset} />
           <div className="nflex nwrap">{ANIMS.map(a => <Btn key={a} v={n.animation === a ? 'on' : ''} onClick={() => setN({ animation: a })}>{a[0].toUpperCase() + a.slice(1)}</Btn>)}</div>
-          <Btn onClick={() => setYaw(-22)}>Reset rotation</Btn>
+          <Field title="Arm model" desc="Classic (Steve) or Slim (Alex)"><select value={n.slim ? 'slim' : 'classic'} onChange={e => setN({ slim: e.target.value === 'slim' })}><option value="classic">Classic</option><option value="slim">Slim</option></select></Field>
+          <Btn onClick={() => { setYaw(-22); setReset(r => r + 1) }}>Reset camera</Btn>
           <Btn v="primary" onClick={() => onPage('home')}>Return home</Btn>
         </div>
       </div>

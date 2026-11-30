@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Cog, Gauge, Info, Monitor, Palette, X, MemoryStick, Scale, RotateCcw, ShieldCheck } from 'lucide-react'
 import type { Settings as S, SystemInfo } from '@shared/types'
 import { Toggle, InfoTip } from './ui'
+import { useNocturne } from '../lib/prefs'
 
 type Tab = 'general' | 'appearance' | 'performance' | 'java' | 'window' | 'about' | 'legal' | 'reset'
 const NAV: { group: string; items: { id: Tab; label: string; icon: typeof Cog; desc: string; danger?: boolean }[] }[] = [
@@ -21,12 +22,12 @@ const NAV: { group: string; items: { id: Tab; label: string; icon: typeof Cog; d
 const field = 'h-9 w-full rounded-lg border border-line bg-[#101013] px-3 text-sm text-mist outline-none focus:border-accent disabled:opacity-40'
 function Card({ title, help, children, wide }: { title: string; help?: string; children?: ReactNode; wide?: boolean }) {
   return (
-    <div className={`settings-card rounded-xl p-4 ${wide ? 'col-span-2' : ''}`}>
-      <div className="flex items-center justify-between gap-3"><div className="flex items-center text-[14px] font-bold tracking-[.01em]">{title}{help && <InfoTip text={help} />}</div>{!wide && children}</div>
+    <div className={`settings-card rounded-lg p-4 ${wide ? 'col-span-2' : ''}`}>
+      <div className="flex items-center justify-between gap-3"><div className="flex items-center text-[14px] font-semibold tracking-[.01em]">{title}{help && <InfoTip text={help} />}</div>{!wide && children}</div>
       {wide && <div className="mt-2.5">{children}</div>}
     </div>)
 }
-function Section({ children }: { children: string }) { return <div className="col-span-2 mt-1 flex items-center gap-3 text-[11px] font-bold tracking-widest text-mist/40">{children}<span className="h-px flex-1 bg-line" /></div> }
+function Section({ children }: { children: string }) { return <div className="col-span-2 mt-1 flex items-center gap-3 text-[11px] font-semibold tracking-widest text-mist/40">{children}<span className="h-px flex-1 bg-line" /></div> }
 function Select<T extends string | number>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return <select aria-label={label} className={field + ' appearance-none pr-8'} value={value} onChange={e => { const o = options.find(([v]) => String(v) === e.target.value); if (o) onChange(o[0]) }}>
     {options.map(([v, l]) => <option key={String(v)} value={String(v)}>{l}</option>)}</select>
@@ -55,24 +56,24 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
     <div className={inline ? 'page' : 'fixed inset-0 z-40 grid place-items-center bg-black/70 backdrop-blur-sm'} onClick={inline ? undefined : onClose}>
       <div role={inline ? undefined : 'dialog'} aria-label="Settings" className={inline ? 'panel relative flex h-[calc(100vh-110px)] min-h-[520px] flex-col !p-0' : 'relative flex h-[min(790px,94vh)] w-[min(1160px,97vw)] flex-col rounded-[10px] border border-line bg-[#17171b] shadow-2xl'} onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-line px-6 py-4">
-          <h2 className="text-[22px] font-bold tracking-tight">{ur ? 'PvpRac ترتیبات' : 'PvpRac Settings'}</h2>
+          <h2 className="text-[22px] font-semibold tracking-tight">{ur ? 'PvpRac ترتیبات' : 'PvpRac Settings'}</h2>
           <div className="flex-1" />{!inline && <button aria-label="Close settings" onClick={onClose} className="nb">✕</button>}
         </div>
         <div className="flex min-h-0 flex-1">
           <nav className="flex w-60 shrink-0 flex-col overflow-y-auto border-r-2 border-line bg-[#101013] p-4">
             <input className={field + ' mb-3'} placeholder={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} aria-label={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} value={q} onChange={e => setQ(e.target.value)} />
             {NAV.map(g => (
-              <div key={g.group} className="mb-3"><div className="mb-1.5 px-2 text-[11px] font-bold tracking-widest text-mist/40">{g.group}</div>
+              <div key={g.group} className="mb-3"><div className="mb-1.5 px-2 text-[11px] font-semibold tracking-widest text-mist/40">{g.group}</div>
                 {g.items.filter(i => hit(i.id)).map(i => (
                   <button key={i.id} onClick={() => setTab(i.id)} className={`mb-1 flex w-full items-center gap-2.5 settings-nav-item rounded-lg border px-3 py-2.5 text-left text-sm font-semibold ${tab === i.id ? 'border-accent bg-accent text-accent-ink' : 'border-transparent hover:bg-white/5 ' + (i.danger ? 'text-red-400' : 'text-mist/75')}`}>
                     <i.icon size={18} className={tab === i.id ? 'text-accent-ink' : 'text-mist/50'} />{label(i.label)}</button>))}
               </div>))}
             <div className="mt-auto space-y-2 pt-2"><div className="px-1 text-xs text-mist/40">PvpRac Launcher {sys.appVersion}</div>
-              <button onClick={() => window.api.openLogs()} className="btn-dark h-11 w-full rounded-lg text-sm">Changelog / Logs</button>
-              <button onClick={() => window.api.openLogs()} className="btn-green h-11 w-full rounded-lg text-sm">Export Debug</button></div>
+              <button onClick={() => window.api.openLogs()} className="btn-dark h-9 w-full rounded-lg text-sm">Changelog / Logs</button>
+              <button onClick={() => window.api.openLogs()} className="btn-green h-9 w-full rounded-lg text-sm">Export Debug</button></div>
           </nav>
           <section className="min-w-0 flex-1 overflow-y-auto p-7">
-            <div className="mb-5 flex items-center justify-between gap-4"><div><div className="mb-1 text-[10px] font-bold uppercase tracking-[.22em] text-mist/55">P V P R A C  /  SETTINGS</div><h3 className="font-display text-3xl font-bold tracking-tight">{label(cur.label)}</h3></div><div className="rounded-lg border-2 border-line bg-white/[0.035] px-3 py-2 text-xs text-white/45">{label("Launcher preferences")}</div></div>
+            <div className="mb-5 flex items-center justify-between gap-4"><div><div className="mb-1 text-[10px] font-semibold uppercase tracking-[.22em] text-mist/55">P V P R A C  /  SETTINGS</div><h3 className="font-display text-3xl font-semibold tracking-tight">{label(cur.label)}</h3></div><div className="rounded-lg border border-line bg-white/[0.035] px-3 py-2 text-xs text-white/45">{label("Launcher preferences")}</div></div>
             <p className="border-b border-white/10 pb-5 text-sm leading-relaxed text-mist/60">{cur.desc}</p>
             <div className="mt-6 grid grid-cols-2 gap-4">
               {tab === 'general' && (<>
@@ -88,13 +89,14 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
                 <Card title={label("Discord RPC")} help="Shows PvpRac activity on your Discord profile when Discord is running and the PvpRac Discord application ID is configured in the build."><Toggle label={label("Discord RPC")} on={settings.discordRpc} onChange={v => onChange({ discordRpc: v })} /></Card>
                 <Card title={label("Send Error Reports")} help="Automatically sends anonymous crash and error reports to help fix bugs. Off by default."><Toggle label={ur ? "خرابی کی رپورٹس بھیجیں" : "Send error reports"} on={settings.sendErrorReports} onChange={v => onChange({ sendErrorReports: v })} /></Card>
                 <Card title={label("Game folder")} help={settings.gameDir} wide>
-                  <div className="flex gap-2"><button className="btn-dark h-11 rounded-lg px-4 text-sm" onClick={async () => { const d = await window.api.pickDirectory(); if (d) onChange({ gameDir: d }) }}>Change</button>
-                    <button className="btn-dark h-11 rounded-lg px-4 text-sm" onClick={() => window.api.openPath(settings.gameDir)}>Open</button></div></Card></>)}
+                  <div className="flex gap-2"><button className="btn-dark h-9 rounded-lg px-4 text-sm" onClick={async () => { const d = await window.api.pickDirectory(); if (d) onChange({ gameDir: d }) }}>Change</button>
+                    <button className="btn-dark h-9 rounded-lg px-4 text-sm" onClick={() => window.api.openPath(settings.gameDir)}>Open</button></div></Card></>)}
               {tab === 'appearance' && (<>
                 <Section>INTERFACE</Section>
                 <Card title="UI Scale" help="Make controls smaller to fit more on screen. 100 is the default size for your window." wide>
                   <div className="flex items-center gap-4"><input className={field + ' w-20'} inputMode="numeric" aria-label="UI scale value" value={settings.uiScale} onChange={e => onChange({ uiScale: Math.min(100, Math.max(50, num(e.target.value, 100))) })} />
                     <input type="range" aria-label="UI scale" className="flex-1" min={50} max={100} step={5} value={settings.uiScale} onChange={e => onChange({ uiScale: +e.target.value })} /></div></Card>
+                <Card title="Background darkness" help="Black overlay on top of the background artwork. Lower it to see more of the image, raise it for readability." wide><TintSlider /></Card>
                 <Card title="Animations" help="Turns launcher motion on or off, including the moving banner. Turn off to save battery." wide><Toggle label="Animations" on={settings.animations} onChange={v => onChange({ animations: v, bgMode: v ? 'smooth' : 'off' })} /></Card></>)}
               {tab === 'performance' && (<>
                 <Section>LAUNCHER RENDERING</Section>
@@ -116,7 +118,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
                   <Card key={k} title={name} help={help + ' Leave off to use the Java the launcher downloads for you.'} wide>
                     <div className="flex items-center gap-3"><Toggle label={`Use custom ${name}`} on={settings.javaOverride[k]} onChange={v => onChange({ javaOverride: { ...settings.javaOverride, [k]: v } })} />
                       <input className={field} spellCheck={false} placeholder="Path to java / javaw" value={settings[f]} onChange={e => onChange({ [f]: e.target.value } as Partial<S>)} />
-                      <button className="btn-dark h-11 shrink-0 rounded-lg px-4 text-sm" onClick={async () => { const d = await window.api.pickDirectory(); if (d) onChange({ [f]: d } as Partial<S>) }}>Browse</button></div></Card>))}
+                      <button className="btn-dark h-9 shrink-0 rounded-lg px-4 text-sm" onClick={async () => { const d = await window.api.pickDirectory(); if (d) onChange({ [f]: d } as Partial<S>) }}>Browse</button></div></Card>))}
                 <Section>LAUNCH COMMANDS</Section>
                 <Card title="Java Arguments" help="Extra JVM flags separated by spaces. Leave empty unless you know you need them." wide>
                   <input className={field} spellCheck={false} placeholder="-XX:+UseG1GC" value={settings.jvmArgs} onChange={e => onChange({ jvmArgs: e.target.value })} /></Card>
@@ -141,34 +143,39 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
                 <Card title="Operating System"><span className="text-sm text-mist/80">{sys.platform}</span></Card>
                 <Card title="Default game folder" help="Where the launcher stores game files by default."><span className="max-w-[260px] truncate text-xs text-mist/60">{sys.defaultGameDir}</span></Card>
                 <Section>SUPPORT</Section>
-                <Card title="Logs" help="Opens the folder with launcher and game logs."><button className="btn-dark h-11 rounded-lg px-4 text-sm" onClick={() => window.api.openLogs()}>Open</button></Card>
-                <Card title="Export Debug" help="Opens the logs folder so you can share them when asking for help."><button className="btn-dark h-11 rounded-lg px-4 text-sm" onClick={() => window.api.openLogs()}>Export Debug</button></Card></>)}
+                <Card title="Logs" help="Opens the folder with launcher and game logs."><button className="btn-dark h-9 rounded-lg px-4 text-sm" onClick={() => window.api.openLogs()}>Open</button></Card>
+                <Card title="Export Debug" help="Opens the logs folder so you can share them when asking for help."><button className="btn-dark h-9 rounded-lg px-4 text-sm" onClick={() => window.api.openLogs()}>Export Debug</button></Card></>)}
               {tab === 'legal' && (<>
                 <Section>DISCLOSURES</Section>
-                <Card title="Licenses" help="Open-source licenses for software used by the launcher."><button className="btn-dark h-11 rounded-lg px-4 text-sm" onClick={() => setLicense(v => !v)}>{license ? 'Hide' : 'Open'}</button></Card>
+                <Card title="Licenses" help="Open-source licenses for software used by the launcher."><button className="btn-dark h-9 rounded-lg px-4 text-sm" onClick={() => setLicense(v => !v)}>{license ? 'Hide' : 'Open'}</button></Card>
                 <Card title="Data" help="The launcher stores settings and accounts only on this computer. Error reports are sent only if you turn them on."><span className="text-xs text-mist/60">Stored locally</span></Card>
                 {license && <div className="col-span-2 rounded-lg border border-line bg-[#0e1218] p-3 text-xs leading-relaxed text-mist/70">PvpRac is built with Electron, React, Tailwind CSS and Lucide icons, all under the MIT license. Minecraft is a trademark of Mojang Studios; PvpRac is not affiliated with Mojang or Microsoft. Java runtimes are Eclipse Temurin (GPLv2 with Classpath Exception).</div>}</>)}
               {tab === 'reset' && (<>
                 <Section>RESTORE DEFAULTS</Section>
-                <div className="col-span-2 rounded-2xl border-2 border-line bg-gradient-to-br from-[#191c22] to-[#101216] p-6">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10 text-red-300"><RotateCcw size={23}/></div>
-                  <h4 className="font-display text-xl font-bold">Reset launcher settings</h4>
+                <div className="col-span-2 rounded-lg border border-line bg-gradient-to-br from-[#191c22] to-[#101216] p-6">
+                  <div className="mb-4 flex h-10 w-12 items-center justify-center rounded-lg border border-red-400/20 bg-red-500/10 text-red-300"><RotateCcw size={23}/></div>
+                  <h4 className="font-display text-xl font-semibold">Reset launcher settings</h4>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/55">Restore PvpRac preferences to their default values. Your Microsoft/offline accounts, installed game versions, profiles, worlds, mods, and screenshots will remain untouched.</p>
-                  <div className="mt-5 flex flex-wrap items-center gap-3"><button className="h-11 rounded-lg border border-red-400/35 bg-red-950/55 px-5 text-sm font-bold text-red-200 transition hover:bg-red-900/65" onClick={() => setConfirm(true)}>Reset settings</button><span className="text-xs text-white/35">This only changes launcher preferences.</span></div>
+                  <div className="mt-5 flex flex-wrap items-center gap-3"><button className="h-9 rounded-lg border border-red-400/35 bg-red-950/55 px-5 text-sm font-semibold text-red-200 transition hover:bg-red-900/65" onClick={() => setConfirm(true)}>Reset settings</button><span className="text-xs text-white/35">This only changes launcher preferences.</span></div>
                 </div>
-                <div className="col-span-2 flex items-start gap-3 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.045] p-4"><ShieldCheck size={19} className="mt-0.5 shrink-0 text-emerald-300/75"/><p className="text-sm leading-relaxed text-white/55"><strong className="text-white/75">Your game data is safe.</strong> Resetting settings does not delete Minecraft installations, save files, resource packs, or account credentials.</p></div>
+                <div className="col-span-2 flex items-start gap-3 rounded-lg border border-emerald-400/15 bg-emerald-400/[0.045] p-4"><ShieldCheck size={19} className="mt-0.5 shrink-0 text-emerald-300/75"/><p className="text-sm leading-relaxed text-white/55"><strong className="text-white/75">Your game data is safe.</strong> Resetting settings does not delete Minecraft installations, save files, resource packs, or account credentials.</p></div>
               </>)}
             </div>
           </section>
         </div>
-        {confirm && <div className="absolute inset-0 z-[80] grid place-items-center rounded-2xl bg-black/75 p-5 backdrop-blur-sm" onClick={() => setConfirm(false)}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="reset-title" className="w-full max-w-[460px] rounded-2xl border border-red-400/25 bg-[#15171c] p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-500/10 text-red-300"><RotateCcw size={22}/></div>
-            <h3 id="reset-title" className="font-display text-2xl font-bold">Reset all settings?</h3>
+        {confirm && <div className="absolute inset-0 z-[80] grid place-items-center rounded-lg bg-black/75 p-5 backdrop-blur-sm" onClick={() => setConfirm(false)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="reset-title" className="w-full max-w-[460px] rounded-lg border border-red-400/25 bg-[#15171c] p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="mb-4 flex h-10 w-12 items-center justify-center rounded-lg bg-red-500/10 text-red-300"><RotateCcw size={22}/></div>
+            <h3 id="reset-title" className="font-display text-2xl font-semibold">Reset all settings?</h3>
             <p className="mt-2 text-sm leading-relaxed text-white/55">PvpRac will restore launcher preferences to their defaults. Accounts, profiles, installed versions, worlds, and mods will not be deleted.</p>
-            <div className="mt-6 flex justify-end gap-2"><button className="btn-dark rounded-lg px-4 text-sm" onClick={() => setConfirm(false)}>Keep my settings</button><button className="h-11 rounded-lg border border-red-400/35 bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-600" onClick={() => { onReset(); setConfirm(false) }}>Yes, reset settings</button></div>
+            <div className="mt-6 flex justify-end gap-2"><button className="btn-dark rounded-lg px-4 text-sm" onClick={() => setConfirm(false)}>Keep my settings</button><button className="h-9 rounded-lg border border-red-400/35 bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-600" onClick={() => { onReset(); setConfirm(false) }}>Yes, reset settings</button></div>
           </div>
         </div>}
       </div>
     </div>)
+}
+
+function TintSlider() {
+  const [n, setN] = useNocturne()
+  return <div className="flex items-center gap-4"><input type="range" aria-label="Background darkness" className="flex-1" min={0} max={90} step={5} value={n.tint} onChange={e => setN({ tint: +e.target.value })} /><span className="w-10 text-right text-sm">{n.tint}%</span></div>
 }

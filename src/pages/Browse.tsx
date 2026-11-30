@@ -89,30 +89,30 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
   return (
     <div className="flex h-full flex-col p-7">
       <div className="flex items-center gap-4">
-        <div><h1 className="font-display text-4xl font-bold">{type === 'shader' ? 'Shader Packs' : TYPES.find(t => t.id === type)!.label}</h1><p className="mt-1 text-xs text-mist/45">Discover content for your Minecraft profile</p></div>
+        <div><h1 className="font-display text-4xl font-semibold">{type === 'shader' ? 'Shader Packs' : TYPES.find(t => t.id === type)!.label}</h1><p className="mt-1 text-xs text-mist/45">Discover content for your Minecraft profile</p></div>
         <div className="flex-1" />
-        <button onClick={() => onInstalled(profile.id)} className="btn-dark flex h-11 shrink-0 items-center gap-2 rounded-lg border border-accent/40 px-4 text-sm font-bold text-white hover:border-accent"><Layers size={17} />Mods Installed{installed.length > 0 && <span className="rounded-md bg-white/15 px-1.5 text-xs">{installed.length}</span>}</button>
-        {type === 'mod' && <button onClick={() => void openMods()} className="btn-dark flex h-11 shrink-0 items-center gap-2 rounded-lg border border-accent/40 px-4 text-sm font-bold text-white hover:border-accent"><FolderPlus size={17} />Add Your Own Mods</button>}
-        <div className="relative w-80"><Search size={16} className="absolute left-3.5 top-3.5 text-mist/45" /><input className="btn-dark h-11 w-full rounded-lg pl-10 pr-3 text-sm placeholder:text-mist/40 focus:border-accent" placeholder={`Search ${TYPES.find(t => t.id === type)!.singular}`} value={query} onChange={e => setQuery(e.target.value)} /></div>
+        <button onClick={() => onInstalled(profile.id)} className="btn-dark flex h-9 shrink-0 items-center gap-2 rounded-lg border border-accent/40 px-4 text-sm font-semibold text-white hover:border-accent"><Layers size={17} />Mods Installed{installed.length > 0 && <span className="rounded-md bg-white/15 px-1.5 text-xs">{installed.length}</span>}</button>
+        {type === 'mod' && <button onClick={() => void openMods()} className="btn-dark flex h-9 shrink-0 items-center gap-2 rounded-lg border border-accent/40 px-4 text-sm font-semibold text-white hover:border-accent"><FolderPlus size={17} />Add Your Own Mods</button>}
+        <div className="relative w-80"><Search size={16} className="absolute left-3.5 top-3.5 text-mist/45" /><input className="btn-dark h-9 w-full rounded-lg pl-10 pr-3 text-sm placeholder:text-mist/40 focus:border-accent" placeholder={`Search ${TYPES.find(t => t.id === type)!.singular}`} value={query} onChange={e => setQuery(e.target.value)} /></div>
       </div>
 
-      <div className="mt-5 grid grid-cols-4 gap-2 rounded-xl border border-line bg-night p-1.5">
-        {TYPES.map(t => <button key={t.id} onClick={() => { setType(t.id); setCategory(''); setNote('') }} className={`h-12 rounded-lg text-sm font-bold transition-colors ${type === t.id ? 'border border-accent/80 bg-accent/20 text-white shadow-inner' : 'border border-transparent text-mist/70 hover:bg-white/[0.04] hover:text-white'}`}>{t.label}</button>)}
+      <div className="mt-5 grid grid-cols-4 gap-2 rounded-lg border border-line bg-night p-1.5">
+        {TYPES.map(t => <button key={t.id} onClick={() => { setType(t.id); setCategory(''); setNote('') }} className={`h-10 rounded-lg text-sm font-semibold transition-colors ${type === t.id ? 'border border-accent/80 bg-accent/20 text-white shadow-inner' : 'border border-transparent text-mist/70 hover:bg-white/[0.04] hover:text-white'}`}>{t.label}</button>)}
       </div>
-      {note && <p role="status" className="mt-3 rounded-lg border-2 border-line bg-white/[0.04] px-3 py-2 text-sm text-mist/75">{note}</p>}
+      {note && <p role="status" className="mt-3 rounded-lg border border-line bg-white/[0.04] px-3 py-2 text-sm text-mist/75">{note}</p>}
 
       <div className="mt-5 flex min-h-0 flex-1 gap-5">
-        <aside className="w-64 shrink-0 overflow-y-auto rounded-xl border border-line bg-night p-4">
-          <div className="flex items-center gap-2"><SlidersHorizontal size={17} className="text-accent" /><h2 className="font-display text-xl font-bold">Filters</h2></div>
-          <div className="mt-4 text-xs font-bold uppercase tracking-wider text-mist/45">Install into</div>
+        <aside className="w-64 shrink-0 overflow-y-auto rounded-lg border border-line bg-night p-4">
+          <div className="flex items-center gap-2"><SlidersHorizontal size={17} className="text-accent" /><h2 className="font-display text-xl font-semibold">Filters</h2></div>
+          <div className="mt-4 text-xs font-semibold uppercase tracking-wider text-mist/45">Install into</div>
           <span className="btn-dark mt-2 flex items-center gap-2 rounded-lg py-1 pl-2"><ProfileIcon profile={profile} size={22} />
             <select aria-label="Target profile" className="w-full bg-transparent py-1.5 pr-2 text-sm text-mist outline-none" value={profile.id} onChange={e => onProfile(e.target.value)}>
               {profiles.map(p => <option key={p.id} value={p.id} className="bg-night">{p.name}</option>)}
             </select></span>
-          <div className="mt-5 text-xs font-bold uppercase tracking-wider text-mist/45">Game version</div>
-          <div className="mt-2 rounded-lg border-2 border-line bg-white/[0.045] px-3 py-2 text-sm">{profile.mcVersion}</div>
-          {type === 'mod' && <><div className="mt-5 text-xs font-bold uppercase tracking-wider text-mist/45">Active mod loader</div><div className="mt-2 rounded-lg border-2 border-line bg-white/[0.045] px-3 py-2 text-sm capitalize">{profile.loader}</div></>}
-          {activeFilters.map(group => <section key={group.heading} className="mt-5 border-t border-white/10 pt-4"><h3 className="mb-2 text-sm font-bold">{group.heading}</h3><div className="flex flex-col gap-1.5">
+          <div className="mt-5 text-xs font-semibold uppercase tracking-wider text-mist/45">Game version</div>
+          <div className="mt-2 rounded-lg border border-line bg-white/[0.045] px-3 py-2 text-sm">{profile.mcVersion}</div>
+          {type === 'mod' && <><div className="mt-5 text-xs font-semibold uppercase tracking-wider text-mist/45">Active mod loader</div><div className="mt-2 rounded-lg border border-line bg-white/[0.045] px-3 py-2 text-sm capitalize">{profile.loader}</div></>}
+          {activeFilters.map(group => <section key={group.heading} className="mt-5 border-t border-white/10 pt-4"><h3 className="mb-2 text-sm font-semibold">{group.heading}</h3><div className="flex flex-col gap-1.5">
             {group.values.map(c => <label key={c} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs capitalize text-mist/75 hover:bg-white/5"><input type="checkbox" checked={category === c} onChange={e => setCategory(e.target.checked ? c : '')} className="accent-[rgb(var(--accent))]" />{c.replaceAll('-', ' ')}</label>)}
           </div></section>)}
           <div className="mt-5 border-t border-white/10 pt-4 text-xs text-mist/45">{installedCount} installed in this category</div>
@@ -124,13 +124,13 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
             : error ? <p role="alert" className="py-6 text-red-400">{error} <button className="underline" onClick={() => void run(0)}>Try again</button></p>
             : <ul className="space-y-3">
                 {hits.map(h => (
-                  <li key={h.id} className="flex items-center gap-5 rounded-xl border border-line bg-night p-4 transition-colors hover:border-white/20">
-                    {h.icon ? <img src={h.icon} alt="" className="h-16 w-16 shrink-0 rounded-xl bg-pond object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-xl bg-pond" />}
-                    <div className="min-w-0 flex-1"><div className="truncate font-display text-2xl font-bold leading-tight">{h.title} <span className="font-sans text-xs font-normal text-mist/45">by {h.author}</span></div><p className="mt-1 line-clamp-2 text-sm text-mist/65">{h.description}</p></div>
+                  <li key={h.id} className="flex items-center gap-5 rounded-lg border border-line bg-night p-4 transition-colors hover:border-white/20">
+                    {h.icon ? <img src={h.icon} alt="" className="h-16 w-16 shrink-0 rounded-lg bg-pond object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-pond" />}
+                    <div className="min-w-0 flex-1"><div className="truncate font-display text-2xl font-semibold leading-tight">{h.title} <span className="font-sans text-xs font-normal text-mist/45">by {h.author}</span></div><p className="mt-1 line-clamp-2 text-sm text-mist/65">{h.description}</p></div>
                     <div className="flex shrink-0 flex-col items-end gap-2"><button disabled={working.has(h.id) || isInstalled(h)} onClick={() => void install(h.id, h.title)} aria-label={`${type === 'modpack' ? 'Download' : 'Install'} ${h.title}`} className="btn-green flex h-[46px] w-36 items-center justify-center gap-2 rounded-lg text-sm"><Download size={16} />{isInstalled(h) ? 'Downloaded' : working.has(h.id) ? 'Working…' : type === 'modpack' ? 'Download' : 'Install'}</button><span className="flex items-center gap-1 text-xs text-mist/50"><Download size={12}/>{fmt(h.downloads)}</span></div>
                   </li>))}
                 {!loading && hits.length === 0 && <li className="py-10 text-center text-mist/50">Nothing found for Minecraft {profile.mcVersion}.</li>}
-                {hits.length > 0 && hits.length < total && <li className="py-3 text-center"><button className="btn-dark h-12 rounded-lg px-6 text-sm" onClick={() => void run(hits.length)}>Show more</button></li>}
+                {hits.length > 0 && hits.length < total && <li className="py-3 text-center"><button className="btn-dark h-10 rounded-lg px-6 text-sm" onClick={() => void run(hits.length)}>Show more</button></li>}
                 {loading && <li className="py-4 text-center text-sm text-mist/45">Loading…</li>}
               </ul>}
         </div>
@@ -138,21 +138,21 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
       {review && <ModInstallDialog profile={profile} projectId={review.id} title={review.title} icon={review.icon} onClose={() => setReview(null)} onDone={m => { setReview(null); setNote(m); void refreshInstalled() }} />}
       {listOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm" onClick={() => setListOpen(false)}>
-          <div className="flex max-h-[80vh] w-[560px] max-w-full flex-col rounded-2xl border border-white/15 bg-[#111] p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="flex max-h-[80vh] w-[560px] max-w-full flex-col rounded-lg border border-white/15 bg-[#101013] p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-3">
-              <div className="flex-1"><h2 className="font-display text-2xl font-bold">Mods Installed</h2><p className="text-xs text-mist/45">{installed.length} item{installed.length === 1 ? '' : 's'} in {profile.name}</p></div>
+              <div className="flex-1"><h2 className="font-display text-2xl font-semibold">Mods Installed</h2><p className="text-xs text-mist/45">{installed.length} item{installed.length === 1 ? '' : 's'} in {profile.name}</p></div>
               <button onClick={() => setListOpen(false)} aria-label="Close" className="btn-dark flex h-9 w-9 items-center justify-center rounded-lg"><X size={16} /></button>
             </div>
             <ul className="mt-4 flex-1 space-y-2 overflow-y-auto pr-1">
-              {installed.length === 0 && <li className="rounded-lg border-2 border-line bg-white/[0.04] p-4 text-center text-sm text-mist/50">Nothing installed yet.</li>}
+              {installed.length === 0 && <li className="rounded-lg border border-line bg-white/[0.04] p-4 text-center text-sm text-mist/50">Nothing installed yet.</li>}
               {installed.map(it => (
-                <li key={`${it.type}:${it.id}`} className="flex items-center gap-3 rounded-lg border-2 border-line bg-[#1a1a1a] px-3 py-2.5">
+                <li key={`${it.type}:${it.id}`} className="flex items-center gap-3 rounded-lg border border-line bg-[#17171b] px-3 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-bold text-white">{it.title}</div>
+                    <div className="truncate text-sm font-semibold text-white">{it.title}</div>
                     <div className="truncate text-xs text-mist/45">{TYPE_LABEL[it.type] ?? it.type}{it.version ? ` · ${it.version}` : ''}{it.dep ? ' · dependency' : ''}{it.manual ? ' · added by you' : ''}</div>
                   </div>
                   <button onClick={() => void uninstall(it)} onBlur={() => setConfirmId(null)} aria-label={`Uninstall ${it.title}`}
-                    className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition ${confirmId === it.id ? 'border-red-400 bg-red-500/80 text-white' : 'border-white/15 bg-white/[0.07] text-white/80 hover:border-red-400 hover:text-red-300'}`}>
+                    className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${confirmId === it.id ? 'border-red-400 bg-red-500/80 text-white' : 'border-white/15 bg-white/[0.07] text-white/80 hover:border-red-400 hover:text-red-300'}`}>
                     <Trash2 size={15} />{confirmId === it.id ? 'Confirm' : ''}
                   </button>
                 </li>))}

@@ -3,7 +3,7 @@ import type { Page } from './TitleBar'
 
 const ITEMS: [Page, string, string][] = [
   ['home', 'Home', 'home'], ['profiles', 'Versions', 'versions'], ['servers', 'Servers', 'servers'], ['browse', 'Mods & Packs', 'mods'],
-  ['wardrobe', 'Wardrobe', 'skin'], ['practice', 'Practice', 'practice'], ['quests', 'Quests', 'quests'], ['ingame', 'In-game', 'game']
+  ['wardrobe', 'Wardrobe', 'skin']
 ]
 
 export function Rail({ page, onPage }: { page: Page; onPage: (p: Page) => void }) {
