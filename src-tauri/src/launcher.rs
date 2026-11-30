@@ -258,7 +258,8 @@ pub async fn prewarm(app: AppHandle) {
             crate::log(&format!("prewarm: {} is ready to launch instantly", p.name));
             // Opt-in (Settings -> "Instant launch"): actually starts the game hidden in the background so Play can
             // reveal an already-running window instead of starting one from scratch. See `prelaunch_profile`.
-            if s["instantLaunch"] == true { tauri::async_runtime::spawn(prelaunch_profile(app, p)); }
+            // (needs headroom: on a PC with under 8 GB of RAM a second, hidden game would slow everything else down)
+            if s["instantLaunch"] == true && crate::commands::total_mem_mb() >= 8192 { tauri::async_runtime::spawn(prelaunch_profile(app, p)); }
         }
         Err(e) => crate::log(&format!("prewarm failed for {}: {e}", p.name)),
     }
@@ -319,31 +320,61 @@ fn set_pid_priority(os_pid: u32, idle: bool) {
 #[cfg(not(windows))]
 fn set_pid_priority(_os_pid: u32, _idle: bool) {}
 
-/// Minimizes (or restores + brings to front) every visible top-level window owned by a given process id. Used to
-/// keep a hidden prelaunched game's window out of sight until it's claimed by a real Play press.
+/// Hides (or shows + brings to front) the game windows of a process. Used to keep a prelaunched game completely out of
+/// sight (no window, no taskbar button) until a real Play press. Only the game's own GLFW window is touched, never the
+/// helper windows Windows creates for input methods. Returns true if it found a window to act on.
 #[cfg(windows)]
-fn set_pid_windows(os_pid: u32, minimize: bool) {
+fn set_pid_windows(os_pid: u32, hide: bool) -> bool {
     extern "system" {
         fn EnumWindows(cb: extern "system" fn(isize, isize) -> i32, lparam: isize) -> i32;
         fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+        fn GetClassNameW(hwnd: isize, buf: *mut u16, max: i32) -> i32;
+        fn IsWindowVisible(hwnd: isize) -> i32;
         fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
         fn SetForegroundWindow(hwnd: isize) -> i32;
     }
-    struct Ctx { target: u32, minimize: bool }
+    struct Ctx { target: u32, hide: bool, hit: bool }
     extern "system" fn cb(hwnd: isize, lparam: isize) -> i32 {
-        let ctx = unsafe { &*(lparam as *const Ctx) };
+        let ctx = unsafe { &mut *(lparam as *mut Ctx) };
         let mut pid: u32 = 0;
         unsafe { GetWindowThreadProcessId(hwnd, &mut pid); }
-        if pid == ctx.target {
-            unsafe { if ctx.minimize { ShowWindow(hwnd, 6); } else { ShowWindow(hwnd, 9); SetForegroundWindow(hwnd); } }
+        if pid != ctx.target { return 1; }
+        let mut name = [0u16; 16];
+        let n = unsafe { GetClassNameW(hwnd, name.as_mut_ptr(), 16) } as usize;
+        if String::from_utf16_lossy(&name[..n.min(16)]) != "GLFW30" { return 1; }
+        unsafe {
+            if ctx.hide {
+                if IsWindowVisible(hwnd) != 0 { ShowWindow(hwnd, 0); ctx.hit = true; }   // SW_HIDE
+            } else {
+                ShowWindow(hwnd, 5);                                                      // SW_SHOW
+                ShowWindow(hwnd, 9);                                                      // SW_RESTORE
+                SetForegroundWindow(hwnd);
+                ctx.hit = true;
+            }
         }
         1
     }
-    let ctx = Ctx { target: os_pid, minimize };
-    unsafe { EnumWindows(cb, &ctx as *const Ctx as isize); }
+    let mut ctx = Ctx { target: os_pid, hide, hit: false };
+    unsafe { EnumWindows(cb, &mut ctx as *mut Ctx as isize); }
+    ctx.hit
 }
 #[cfg(not(windows))]
-fn set_pid_windows(_os_pid: u32, _minimize: bool) {}
+fn set_pid_windows(_os_pid: u32, _hide: bool) -> bool { false }
+
+/// Freezes (or thaws) every thread of a process. A prelaunched game that has finished loading is frozen: it keeps
+/// its memory but uses no CPU or GPU at all until Play, and thawing it is instant.
+#[cfg(windows)]
+fn suspend_pid(os_pid: u32, suspend: bool) {
+    #[link(name = "ntdll")]
+    extern "system" { fn NtSuspendProcess(h: isize) -> i32; fn NtResumeProcess(h: isize) -> i32; }
+    extern "system" { fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize; fn CloseHandle(h: isize) -> i32; }
+    unsafe {
+        let h = OpenProcess(0x0800, 0, os_pid);   // PROCESS_SUSPEND_RESUME
+        if h != 0 { if suspend { NtSuspendProcess(h); } else { NtResumeProcess(h); } CloseHandle(h); }
+    }
+}
+#[cfg(not(windows))]
+fn suspend_pid(_os_pid: u32, _suspend: bool) {}
 
 fn on_game_exit(app: &AppHandle) {
     set_launcher_priority(false);
@@ -524,6 +555,21 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     let start_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let announced = Arc::new(std::sync::atomic::AtomicBool::new(!hidden));
     let stats_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let suspended = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // A hidden prelaunch: hide the game window the moment it exists (polled every few ms), and keep it hidden until Play.
+    if let (true, Some(p), Some((_, claimed))) = (hidden, os_pid, claim_info.as_ref()) {
+        let (stop, claimed) = (stats_stop.clone(), claimed.clone());
+        tokio::spawn(async move {
+            use std::sync::atomic::Ordering::SeqCst;
+            let (mut found, t) = (false, std::time::Instant::now());
+            loop {
+                if stop.load(SeqCst) || claimed.load(SeqCst) { break; }
+                if set_pid_windows(p, true) { found = true; }
+                if !found && t.elapsed() > Duration::from_secs(120) { break; }
+                tokio::time::sleep(Duration::from_millis(if found { 400 } else { 8 })).await;
+            }
+        });
+    }
     let announce = {
         let (app, pid, name, st, start_ms, announced, stats_stop) = (app.clone(), pid.to_string(), prof.name.clone(), step.clone(), start_ms.clone(), announced.clone(), stats_stop.clone());
         Arc::new(move || {
@@ -557,13 +603,38 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
         })
     };
     let mark_ready = {
-        let (name, ready, start_ms, announce) = (prof.name.clone(), ready.clone(), start_ms.clone(), announce.clone());
+        let (name, ready, start_ms, announce, stats_stop, suspended) = (prof.name.clone(), ready.clone(), start_ms.clone(), announce.clone(), stats_stop.clone(), suspended.clone());
         let claimed_flag = claim_info.as_ref().map(|(_, c)| c.clone());
         Arc::new(move || {
             if ready.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
             start_ms.store(t0.elapsed().as_millis() as u64, std::sync::atomic::Ordering::SeqCst);
             if hidden {
-                if let Some(p) = os_pid { set_pid_windows(p, true); }
+                if let Some(p) = os_pid {
+                    set_pid_windows(p, true);
+                    // Once the game has finished loading (its CPU use settles), freeze it: no CPU or GPU use while it waits.
+                    if let Some(claimed) = claimed_flag.clone() {
+                        let (stop, susp) = (stats_stop.clone(), suspended.clone());
+                        tokio::spawn(async move {
+                            use std::sync::atomic::Ordering::SeqCst;
+                            tokio::time::sleep(Duration::from_secs(6)).await;
+                            let mut sampler = procstats::Sampler::new(p);
+                            sampler.sample();
+                            let (mut calm, began) = (0, std::time::Instant::now());
+                            loop {
+                                if stop.load(SeqCst) || claimed.load(SeqCst) { return; }
+                                tokio::time::sleep(Duration::from_secs(1)).await;
+                                let (cpu, _) = sampler.sample();
+                                if cpu < 8.0 { calm += 1; } else { calm = 0; }
+                                if calm >= 3 || began.elapsed() > Duration::from_secs(45) { break; }
+                            }
+                            if stop.load(SeqCst) || claimed.load(SeqCst) { return; }
+                            suspend_pid(p, true);
+                            susp.store(true, SeqCst);
+                            crate::log("prelaunched game finished loading and is frozen until Play");
+                            if claimed.load(SeqCst) && susp.swap(false, SeqCst) { suspend_pid(p, false); }   // Play was pressed in the same instant
+                        });
+                    }
+                }
                 crate::log(&format!("{name} is prelaunched and ready, waiting to be played"));
             }
             if !hidden || claimed_flag.as_ref().map(|c| c.load(std::sync::atomic::Ordering::SeqCst)).unwrap_or(false) { announce(); }
@@ -573,10 +644,11 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     // starting a new one. If the claim arrives before the game has actually finished starting, give it a little
     // longer (it's already on its way - no slower than a normal launch at that point) rather than announcing early.
     if let Some((claim, claimed)) = claim_info.clone() {
-        let (ready, announce) = (ready.clone(), announce.clone());
+        let (ready, announce, suspended) = (ready.clone(), announce.clone(), suspended.clone());
         tokio::spawn(async move {
             claim.notified().await;
             claimed.store(true, std::sync::atomic::Ordering::SeqCst);
+            if let Some(p) = os_pid { if suspended.swap(false, std::sync::atomic::Ordering::SeqCst) { suspend_pid(p, false); } }   // thaw first: Play must feel instant
             for _ in 0..600 { if ready.load(std::sync::atomic::Ordering::SeqCst) { break; } tokio::time::sleep(Duration::from_millis(50)).await; }
             announce();
         });
@@ -632,6 +704,11 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
         // another copy of this profile is still running, so the profile stays "running"
     } else if code == Some(0) || was_killed {
         emit_state(app, pid, "idle", "", None, None, None);
+        // The game was closed: load the next one in the background so the next Play is instant again.
+        if store::s_bool("instantLaunch") {
+            let a = app.clone();
+            tauri::async_runtime::spawn(async move { tokio::time::sleep(Duration::from_secs(4)).await; prewarm(a).await; });
+        }
     } else {
         let last: Vec<String> = tail.lock().unwrap().iter().rev().take(3).rev().cloned().collect();
         let msg: String = format!("Exit code {}. {}", code.map(|c| c.to_string()).unwrap_or("?".into()), last.join(" | ")).chars().take(400).collect();
