@@ -50,7 +50,7 @@ export function Wardrobe({ account, onPage }: { account: PublicAccount | null; o
             <h2>Scene collection</h2>
             <div className="cards" style={{ marginTop: 12, gridTemplateColumns: 'repeat(3,1fr)' }}>
               {SCENES.map((s, i) => (
-                <button key={s.name} type="button" className={`nb ${i === n.scene ? 'on' : ''}`} style={{ padding: 0, overflow: 'hidden', textAlign: 'left' }} onClick={() => setN({ scene: i })}>
+                <button key={s.name} type="button" className={`nb ${i === n.scene ? 'on' : ''}`} style={{ padding: 0, overflow: 'hidden', textAlign: 'left', display: 'block' }} onClick={() => setN({ scene: i })}>
                   <div style={{ height: 74, background: `center/cover url(${s.src})` }} /><div style={{ padding: 8 }}>{s.name}</div>
                 </button>))}
             </div>

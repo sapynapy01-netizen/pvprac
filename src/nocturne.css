@@ -25,3 +25,6 @@ body{background:linear-gradient(rgb(5 5 7/var(--tint,.55)),rgb(5 5 7/var(--tint,
 html.no-anim .launchfx .logo{animation:none}
 .nstack{display:grid;gap:12px;align-content:start}
 .rail button:hover:after{content:attr(data-tip)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:17px;height:17px;padding:0;border:1px solid #4a4a52;border-radius:4px;background:#101013;display:inline-grid;place-content:center;cursor:pointer;flex:none;transition:background .15s,border-color .15s}
+input[type=checkbox]:checked{background:var(--red);border-color:var(--red)}
+input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
