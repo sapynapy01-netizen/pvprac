@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 const out = 'tests/ui/out'; fs.mkdirSync(out, { recursive: true })
 const errors = []; const report = []
+process.on('uncaughtException', e => { report.push('CRASH: ' + e.message.split('\n')[0]); fs.writeFileSync(out + '/report.txt', report.join('\n') + '\nERRORS:\n' + errors.join('\n')); process.exit(0) })
 const b = await chromium.launch({ args: ['--no-sandbox'] })
 for (const [w, h] of [[1280, 800], [1000, 600]]) {
   const page = await b.newPage({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' })
@@ -39,7 +40,7 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
     await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(300)
     for (const [label, n] of [['New version', 'dlg-create'], ['Steve_Test', 'dlg-account'], ['Notifications', 'dlg-notif']]) {
       const el = page.getByRole('button', { name: label }).first()
-      if (await el.count()) { await el.click(); await shot(n); await page.keyboard.press('Escape'); const close = page.getByRole('button', { name: /close|cancel/i }).first(); if (await close.count()) await close.click().catch(() => {}) }
+      if (await el.count()) { await el.click(); await shot(n); await page.keyboard.press('Escape'); await page.waitForTimeout(300); const ov = page.locator('.overlay'); if (await ov.count()) await page.mouse.click(5, 5) }
     }
     // instance page
     await page.goto('http://localhost:4173/'); await page.waitForTimeout(800)

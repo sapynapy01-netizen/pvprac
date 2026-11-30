@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 type Variant = '' | 'primary' | 'ghost' | 'on'
@@ -27,6 +28,7 @@ export function Tag({ children, red }: { children: ReactNode; red?: boolean }) {
 
 /** The design's dialog: dark overlay, titled card, buttons in the footer. */
 export function Modal({ title, onClose, children, footer, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [onClose])
   return (
     <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <section role="dialog" aria-modal="true" className="modal" style={wide ? { width: 'min(720px,96vw)' } : undefined}>
