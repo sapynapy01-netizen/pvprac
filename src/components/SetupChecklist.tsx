@@ -58,9 +58,9 @@ export function SetupChecklist({ profile, account, state, onSignIn, onOpenProfil
         <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white/80">{allGood ? 'Good to go' : 'Getting ready'}</h2>
         <span className={`rounded-md border px-2 py-0.5 text-xs font-bold ${allGood ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300' : 'border-white/15 bg-white/[0.06] text-white/70'}`}>{doneCount} / {need.length}</span>
         <div className="flex-1" />
-        <label className="flex cursor-pointer items-center gap-2" title="Keeps the game ready in the background so Play opens almost instantly. Uses some memory while idle.">
-          <span className="text-xs font-bold uppercase tracking-wider text-white/70">Instant Launch</span>
-          <button role="switch" aria-checked={!!settings?.instantLaunch} aria-label="Instant Launch" disabled={!settings} onClick={() => setInstant(!settings?.instantLaunch)}
+        <label className="flex cursor-pointer items-center gap-2" title="Gets everything ready ahead of time (game files, Java, Fabric) so Play only has to start the game. Nothing runs in the background.">
+          <span className="text-xs font-bold uppercase tracking-wider text-white/70">Fast Play</span>
+          <button role="switch" aria-checked={!!settings?.instantLaunch} aria-label="Fast Play" disabled={!settings} onClick={() => setInstant(!settings?.instantLaunch)}
             className={`relative h-6 w-11 shrink-0 rounded-full border transition ${settings?.instantLaunch ? 'border-emerald-400/60 bg-emerald-500/40' : 'border-white/20 bg-white/10'}`}>
             <span className={`absolute top-0.5 rounded-full bg-white transition-all ${settings?.instantLaunch ? 'left-[22px]' : 'left-0.5'}`} style={{ width: 18, height: 18 }} />
           </button>

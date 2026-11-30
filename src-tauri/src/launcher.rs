@@ -250,16 +250,16 @@ async fn prepare_profile(root: &std::path::Path, prof: &profiles::Profile) -> Re
 /// person has turned that on in Settings ("Open on startup").
 pub async fn prewarm(app: AppHandle) {
     let s = store::settings();
+    if s["instantLaunch"] != true { return; }   // "Fast Play" switched off: prepare nothing ahead of time
     let sel = s["profile"].as_str().unwrap_or("");
     let Some(p) = profiles::get(sel).or_else(|| profiles::list().into_iter().next()) else { return };
     let root = store::game_dir();
     match prepare_profile(&root, &p).await {
         Ok(()) => {
             crate::log(&format!("prewarm: {} is ready to launch instantly", p.name));
-            // Opt-in (Settings -> "Instant launch"): actually starts the game hidden in the background so Play can
-            // reveal an already-running window instead of starting one from scratch. See `prelaunch_profile`.
-            // (needs headroom: on a PC with under 8 GB of RAM a second, hidden game would slow everything else down)
-            if s["instantLaunch"] == true && crate::commands::total_mem_mb() >= 8192 { tauri::async_runtime::spawn(prelaunch_profile(app, p)); }
+            // Deliberately NO hidden game process: only the files are made ready (done above). Starting Minecraft itself in the
+            // background used memory and CPU for people who may never press Play, and a window could flash on screen.
+            let _ = (&app, &p);
         }
         Err(e) => crate::log(&format!("prewarm failed for {}: {e}", p.name)),
     }
@@ -279,6 +279,7 @@ fn prelaunched() -> &'static Mutex<HashMap<String, PrelaunchEntry>> { static R: 
 /// process sits in memory (at idle priority, but not zero CPU/RAM) for as long as it's hidden and unclaimed; it
 /// only covers whichever single profile was prelaunched (switching profiles falls back to a normal launch); and
 /// Minecraft has no official "start hidden" flag, so the window can flash briefly before being minimized.
+#[allow(dead_code)]
 async fn prelaunch_profile(app: AppHandle, prof: profiles::Profile) {
     let id = prof.id.clone();
     if alive(&id) || prelaunched().lock().unwrap().contains_key(&id) { return; }
