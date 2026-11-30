@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
-import bgImg from './assets/bg.webp'
 import { TitleBar } from './components/TitleBar'
 import { Rail } from './components/Rail'
 import type { Page } from './components/TitleBar'
@@ -53,7 +52,7 @@ export default function App() {
     })
   }, [refresh])
   useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
-  useEffect(() => { applyAccent('#AEB4BC') }, [])
+  useEffect(() => { applyAccent('#5FBF3A') }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
   useEffect(() => { document.documentElement.classList.toggle('game-running', gameRunning) }, [gameRunning])
   useEffect(() => {
@@ -79,7 +78,7 @@ export default function App() {
   const selectAccount = async (id: string) => { await window.api.accounts.select(id); await refresh() }
 
   return (
-    <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'} className="relative flex h-full overflow-hidden bg-pond">
+    <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'} className="app-bg relative flex h-full overflow-hidden bg-pond">
       <TitleBar />
       <BigTip />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
@@ -87,7 +86,7 @@ export default function App() {
       <Suspense fallback={null}>
       <main className="min-w-0 flex-1">
         {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} accounts={accounts} animate={settings.bgMode !== 'off' && settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)} onSelectAccount={id => void selectAccount(id)}
-          onOpenProfile={openProfile} onSettings={() => setSettingsOpen(true)} onNew={() => setCreateDialog(true)} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} />}
+          onOpenProfile={openProfile} onSettings={() => setSettingsOpen(true)} onNew={() => setCreateDialog(true)} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => setPage('profiles')} onServers={() => setPage('servers')} onMods={() => { setBrowseId(selected); setPage('browse') }} />}
         {page === 'profiles' && <Panel><Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => setCreateDialog(true)} /></Panel>}
         {page === 'profile' && current && <Panel><ProfilePage key={current.id} initialTab={profileTab} profile={current} state={states[current.id]} onBack={() => setPage('profiles')} onLaunch={() => play(current.id)}
           onBrowse={() => { setBrowseId(current.id); setPage('browse') }} onChanged={refresh} /></Panel>}
@@ -105,9 +104,8 @@ export default function App() {
 
 function Panel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative h-full p-5 pt-10">
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: `linear-gradient(rgba(6,8,12,.82), rgba(6,8,12,.9)), url(${bgImg})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
-      <div className="relative h-full overflow-hidden rounded-2xl border border-white/10 bg-black/30 shadow-2xl backdrop-blur-md">{children}</div>
+    <div className="relative h-full p-4 pt-10">
+      <div className="h-full overflow-hidden border-2 border-line bg-night/90 shadow-2xl">{children}</div>
     </div>)
 }
 
@@ -125,10 +123,10 @@ function UpdateBanner({ auto }: { auto: boolean }) {
   }, [u, auto]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!u) return null
   return (
-    <div className="absolute left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-emerald-400/30 bg-[#0c1410]/95 px-4 py-2 text-sm shadow-xl">
-      <span className="font-semibold text-emerald-300">{busy ? 'Updating' : 'Update available'}</span><span className="text-white/60">v{u.version}</span>
+    <div className="absolute left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-3 border-2 border-accent/60 bg-[#0c1109]/95 px-4 py-2 text-sm shadow-xl">
+      <span className="font-semibold text-accent">{busy ? 'Updating' : 'Update available'}</span><span className="text-white/60">v{u.version}</span>
       {busy ? <span className="text-white/50">Downloading, the launcher will restart…</span>
-        : <button className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-black hover:bg-emerald-400" onClick={() => void install()}>Update now</button>}
+        : <button className="btn-green !min-h-0 h-7 px-3 text-xs" onClick={() => void install()}>Update now</button>}
       {err && <span className="max-w-[260px] truncate text-xs text-red-300" title={err}>{err}</span>}
       {!busy && <button aria-label="Dismiss" className="text-white/40 hover:text-white" onClick={() => setU(null)}>×</button>}
     </div>

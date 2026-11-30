@@ -19,7 +19,7 @@ const NAV: { group: string; items: { id: Tab; label: string; icon: typeof Cog; d
   { group: 'ADVANCED', items: [{ id: 'reset', label: 'Reset Settings', icon: RotateCcw, desc: 'Restore launcher preferences to their defaults.' }] }
 ]
 
-const field = 'h-9 w-full rounded-lg border border-line bg-[#0c1015] px-3 text-sm text-mist outline-none focus:border-accent disabled:opacity-40'
+const field = 'h-9 w-full rounded-lg border border-line bg-[#0e110c] px-3 text-sm text-mist outline-none focus:border-accent disabled:opacity-40'
 function Card({ title, help, children, wide }: { title: string; help?: string; children?: ReactNode; wide?: boolean }) {
   return (
     <div className={`settings-card rounded-xl p-4 ${wide ? 'col-span-2' : ''}`}>
@@ -54,26 +54,26 @@ export function SettingsModal({ settings, onChange, onClose, onReset }: { settin
 
   return (
     <div className="fixed inset-0 z-40 grid place-items-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-label="Settings" className="relative flex h-[min(790px,94vh)] w-[min(1160px,97vw)] flex-col rounded-2xl border border-line bg-[#0a0d12] shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center gap-3 border-b border-white/10 bg-white/[0.025] px-6 py-4">
+      <div role="dialog" aria-label="Settings" className="relative flex h-[min(790px,94vh)] w-[min(1160px,97vw)] flex-col border-2 border-line bg-[#101310] shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3 border-b-2 border-line bg-white/[0.025] px-6 py-4">
           <img src={logo} alt="" className="h-9 w-9" style={{ imageRendering: 'pixelated' }} /><h2 className="font-display text-[26px] font-bold tracking-tight">{ur ? 'PvpRac ترتیبات' : 'PvpRac Settings'}</h2>
           <div className="flex-1" /><button aria-label="Close settings" onClick={onClose} className="btn-dark grid h-11 w-11 place-items-center rounded-lg"><X size={18} /></button>
         </div>
         <div className="flex min-h-0 flex-1">
-          <nav className="flex w-60 shrink-0 flex-col overflow-y-auto border-r border-white/10 bg-[#0d1015] p-4">
+          <nav className="flex w-60 shrink-0 flex-col overflow-y-auto border-r-2 border-line bg-[#0e110c] p-4">
             <input className={field + ' mb-3'} placeholder={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} aria-label={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} value={q} onChange={e => setQ(e.target.value)} />
             {NAV.map(g => (
               <div key={g.group} className="mb-3"><div className="mb-1.5 px-2 text-[11px] font-bold tracking-widest text-mist/40">{g.group}</div>
                 {g.items.filter(i => hit(i.id)).map(i => (
-                  <button key={i.id} onClick={() => setTab(i.id)} className={`mb-1 flex w-full items-center gap-2.5 settings-nav-item rounded-lg border px-3 py-2.5 text-left text-sm font-semibold ${tab === i.id ? 'border-accent/60 bg-accent/15 text-white' : 'border-transparent hover:bg-white/5 ' + (i.danger ? 'text-red-400' : 'text-mist/75')}`}>
-                    <i.icon size={18} className={tab === i.id ? 'text-accent' : 'text-mist/50'} />{label(i.label)}</button>))}
+                  <button key={i.id} onClick={() => setTab(i.id)} className={`mb-1 flex w-full items-center gap-2.5 settings-nav-item rounded-lg border px-3 py-2.5 text-left text-sm font-semibold ${tab === i.id ? 'border-accent bg-accent text-accent-ink' : 'border-transparent hover:bg-white/5 ' + (i.danger ? 'text-red-400' : 'text-mist/75')}`}>
+                    <i.icon size={18} className={tab === i.id ? 'text-accent-ink' : 'text-mist/50'} />{label(i.label)}</button>))}
               </div>))}
             <div className="mt-auto space-y-2 pt-2"><div className="px-1 text-xs text-mist/40">PvpRac Launcher {sys.appVersion}</div>
               <button onClick={() => window.api.openLogs()} className="btn-dark h-11 w-full rounded-lg text-sm">Changelog / Logs</button>
               <button onClick={() => window.api.openLogs()} className="btn-green h-11 w-full rounded-lg text-sm">Export Debug</button></div>
           </nav>
           <section className="min-w-0 flex-1 overflow-y-auto p-7">
-            <div className="mb-5 flex items-center justify-between gap-4"><div><div className="mb-1 text-[10px] font-bold uppercase tracking-[.22em] text-mist/55">P V P R A C  /  SETTINGS</div><h3 className="font-display text-3xl font-bold tracking-tight">{label(cur.label)}</h3></div><div className="rounded-lg border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-white/45">{label("Launcher preferences")}</div></div>
+            <div className="mb-5 flex items-center justify-between gap-4"><div><div className="mb-1 text-[10px] font-bold uppercase tracking-[.22em] text-mist/55">P V P R A C  /  SETTINGS</div><h3 className="font-display text-3xl font-bold tracking-tight">{label(cur.label)}</h3></div><div className="rounded-lg border-2 border-line bg-white/[0.035] px-3 py-2 text-xs text-white/45">{label("Launcher preferences")}</div></div>
             <p className="border-b border-white/10 pb-5 text-sm leading-relaxed text-mist/60">{cur.desc}</p>
             <div className="mt-6 grid grid-cols-2 gap-4">
               {tab === 'general' && (<>
@@ -151,7 +151,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset }: { settin
                 {license && <div className="col-span-2 rounded-lg border border-line bg-[#0e1218] p-3 text-xs leading-relaxed text-mist/70">PvpRac is built with Electron, React, Tailwind CSS and Lucide icons, all under the MIT license. Minecraft is a trademark of Mojang Studios; PvpRac is not affiliated with Mojang or Microsoft. Java runtimes are Eclipse Temurin (GPLv2 with Classpath Exception).</div>}</>)}
               {tab === 'reset' && (<>
                 <Section>RESTORE DEFAULTS</Section>
-                <div className="col-span-2 rounded-2xl border border-white/10 bg-gradient-to-br from-[#191c22] to-[#101216] p-6">
+                <div className="col-span-2 rounded-2xl border-2 border-line bg-gradient-to-br from-[#191c22] to-[#101216] p-6">
                   <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10 text-red-300"><RotateCcw size={23}/></div>
                   <h4 className="font-display text-xl font-bold">Reset launcher settings</h4>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/55">Restore PvpRac preferences to their default values. Your Microsoft/offline accounts, installed game versions, profiles, worlds, mods, and screenshots will remain untouched.</p>

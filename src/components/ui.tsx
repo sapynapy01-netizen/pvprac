@@ -21,8 +21,8 @@ export function InfoTip({ text }: { text: string }) {
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-reed'}`}>
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full transition-all ${on ? 'left-[22px] bg-accent-ink' : 'left-0.5 bg-mist/70'}`} />
+      className={`relative h-6 w-11 shrink-0 border-2 transition-colors ${on ? 'border-accent bg-accent/35' : 'border-line bg-black/40'}`}>
+      <span className={`absolute top-[3px] h-3 w-3 transition-all ${on ? 'left-[23px] bg-accent' : 'left-[3px] bg-mist/60'}`} />
     </button>
   )
 }
@@ -40,5 +40,5 @@ export function Row({ title, help, children }: { title: string; help?: string; c
   )
 }
 
-export const inputCls = 'rounded-md border border-reed bg-night px-3 py-2 text-sm text-mist placeholder:text-mist/30 focus:border-accent'
-export const ghostBtn = 'rounded-md border border-reed px-3 py-2 text-sm text-mist/90 transition-colors hover:border-accent/60 hover:text-mist'
+export const inputCls = 'border-2 border-line bg-black/30 px-3 py-2 text-sm text-mist placeholder:text-mist/30 focus:border-accent focus:outline-none'
+export const ghostBtn = 'border-2 border-line bg-black/20 px-3 py-2 text-sm font-semibold text-mist/90 transition-colors hover:border-accent/60 hover:text-mist'

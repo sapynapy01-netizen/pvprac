@@ -20,7 +20,7 @@ function Icon({ url, title, size = 36 }: { url: string | null; title: string; si
 function DepRow({ d, on, toggle }: { d: PlanDep; on: boolean; toggle: () => void }) {
   const done = d.status === 'installed'
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#1a1a1a] px-3 py-2.5">
+    <li className="flex items-center gap-3 rounded-lg border-2 border-line bg-[#1a1a1a] px-3 py-2.5">
       <Icon url={d.icon} title={d.title} size={32} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-bold text-white">{d.title}{d.optional && <span className="ml-2 text-xs font-normal text-white/40">optional</span>}</div>
@@ -128,12 +128,12 @@ export function ModInstallDialog({ profile, projectId, title, icon, pickVersion 
               <label className="flex cursor-pointer items-center gap-1.5"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} />Show beta and alpha</label>
             </div>
             <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-              {shownVersions.length === 0 && <li className="rounded-lg border border-white/10 bg-white/[0.04] p-4 text-center text-sm text-white/50">No other versions for this Minecraft version.</li>}
+              {shownVersions.length === 0 && <li className="rounded-lg border-2 border-line bg-white/[0.04] p-4 text-center text-sm text-white/50">No other versions for this Minecraft version.</li>}
               {shownVersions.map((v, i) => {
                 const current = v.number === installedId
                 return (
                   <li key={v.id}>
-                    <button onClick={() => void review(v.id)} className="flex w-full items-center gap-3 rounded-lg border border-white/10 bg-[#1a1a1a] px-3 py-2.5 text-left transition hover:border-white/30">
+                    <button onClick={() => void review(v.id)} className="flex w-full items-center gap-3 rounded-lg border-2 border-line bg-[#1a1a1a] px-3 py-2.5 text-left transition hover:border-white/30">
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-bold text-white">{v.number}{i === 0 && <span className="ml-2 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">Newest</span>}{current && <span className="ml-2 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white/80">Installed</span>}</div>
                         <div className="truncate text-xs text-white/45">{v.name} · {fmtDate(v.date)}</div>
@@ -149,7 +149,7 @@ export function ModInstallDialog({ profile, projectId, title, icon, pickVersion 
         {/* review */}
         {plan && !loading && (
           <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1">
-            <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm">
+            <div className="flex items-center gap-3 rounded-lg border-2 border-line bg-white/[0.04] px-3 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
                 <div className="font-bold">{plan.installed ? <>{plan.installed.version || 'Current'} <span className="text-white/40">→</span> {plan.version.number}</> : plan.version.number}</div>
                 <div className="truncate text-xs text-white/45">{plan.version.name} · {fmtDate(plan.version.date)}{plan.version.file ? ` · ${plan.version.file}` : ''}</div>

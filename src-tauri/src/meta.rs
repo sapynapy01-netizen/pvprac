@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::{Mutex, OnceLock}, time::Duration};
 
 // ====================================================================== versions
-const OLDEST: &str = "2014-09-01";   // Minecraft 1.8 is the oldest version the launcher supports
+const OLDEST: &str = "2015-12-09";   // 1.8.9 is the oldest version the launcher offers
 
 pub fn versions_cache() -> PathBuf { store::user_dir().join("versions-cache.json") }
 
@@ -27,7 +27,7 @@ pub async fn list_versions() -> Result<Value, String> {
             let fabric: HashSet<String> = game.ok().and_then(|g| g.as_array().map(|a| a.iter().filter_map(|v| v["version"].as_str().map(String::from)).collect())).unwrap_or_default();
             let latest_loader = loaders.ok().and_then(|l| l.as_array().and_then(|a| a.iter().find(|x| x["stable"] == true).and_then(|x| x["version"].as_str().map(String::from))));
             let versions: Vec<Value> = m["versions"].as_array().cloned().unwrap_or_default().into_iter()
-                .filter(|v| matches!(v["type"].as_str(), Some("release") | Some("snapshot")) && v["releaseTime"].as_str().unwrap_or("") >= OLDEST)
+                .filter(|v| matches!(v["type"].as_str(), Some("release") | Some("snapshot")) && (v["id"] == "1.8.9" || v["releaseTime"].as_str().unwrap_or("") >= OLDEST))
                 .map(|v| { let id = v["id"].as_str().unwrap_or("").to_string(); json!({ "id": id, "type": v["type"], "releaseTime": v["releaseTime"], "fabric": fabric.contains(&id) }) })
                 .collect();
             let out = json!({ "versions": versions, "latestLoader": latest_loader });

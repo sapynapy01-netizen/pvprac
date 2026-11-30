@@ -60,7 +60,7 @@ export function LogWindow({ id, title }: { id: string; title: string }) {
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#06080c] text-white">
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: `linear-gradient(rgba(5,7,10,.84), rgba(5,7,10,.93)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
       <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-5">
-        <header className="flex shrink-0 items-center justify-between rounded-2xl border border-white/10 bg-black/45 px-6 py-5 backdrop-blur-md">
+        <header className="flex shrink-0 items-center justify-between rounded-2xl border-2 border-line bg-black/45 px-6 py-5 backdrop-blur-md">
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-bold tracking-tight">PvpRac Console</h1>
             <p className="mt-1 truncate text-sm text-white/60">{title}{st ? ` · PID ${st.osPid}` : ''} · {status}</p>
@@ -78,13 +78,13 @@ export function LogWindow({ id, title }: { id: string; title: string }) {
           <Stat label="Launch time" value={st?.startSecs != null ? `${st.startSecs.toFixed(1)} s` : '...'} />
         </section>
 
-        <div className="flex h-12 shrink-0 items-center gap-3 rounded-xl border border-white/10 bg-black/45 px-4 backdrop-blur-md">
+        <div className="flex h-12 shrink-0 items-center gap-3 rounded-xl border-2 border-line bg-black/45 px-4 backdrop-blur-md">
           <Search size={17} className="shrink-0 text-white/45" />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search console" className="h-full min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/40" />
         </div>
 
         <div className="flex shrink-0 items-center justify-between">
-          <div className="flex gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5">
+          <div className="flex gap-2 rounded-xl border-2 border-line bg-black/40 p-1.5">
             {(['all', 'process', 'launcher'] as Filter[]).map(f => <button key={f} onClick={() => setFilter(f)} className={tabCls(filter === f)}>{f === 'all' ? 'All' : f === 'process' ? 'Process' : 'Launcher'}</button>)}
           </div>
           <div className="flex items-center gap-5 text-sm text-white/75">
@@ -95,7 +95,7 @@ export function LogWindow({ id, title }: { id: string; title: string }) {
           </div>
         </div>
 
-        <div ref={box} onWheel={() => setFollow(false)} className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-white/10 bg-black/50 p-4 font-sans text-[13px] leading-[1.95] backdrop-blur-md">
+        <div ref={box} onWheel={() => setFollow(false)} className="min-h-0 flex-1 overflow-y-auto rounded-2xl border-2 border-line bg-black/50 p-4 font-sans text-[13px] leading-[1.95] backdrop-blur-md">
           {visible.length === 0
             ? <div className="px-2 py-3 text-white/40">{lines.length ? 'No matching output.' : 'Waiting for output…'}</div>
             : visible.map((line, i) => {
@@ -114,7 +114,7 @@ export function LogWindow({ id, title }: { id: string; title: string }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/45 px-5 py-4 backdrop-blur-md">
+    <div className="rounded-2xl border-2 border-line bg-black/45 px-5 py-4 backdrop-blur-md">
       <div className="text-xs font-medium text-white/55">{label}</div>
       <div className="mt-1 font-display text-2xl font-bold tabular-nums">{value}</div>
     </div>)

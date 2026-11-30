@@ -1,4 +1,5 @@
 import { Home, LayoutGrid, Package, Server, Settings } from 'lucide-react'
+import logo from '../assets/logo.png'
 import type { Page } from './TitleBar'
 import type { Settings as AppSettings } from '@shared/types'
 
@@ -34,14 +35,15 @@ export function Rail({ page, language = 'en', onPage, onSettings }: { page: Page
   const words = labels[language] ?? labels.en
   const btn = (id: Page, label: string, Icon: typeof Home) => (
     <button key={id} title={label} aria-label={label} onClick={() => onPage(id)}
-      className={`relative grid h-[46px] w-[46px] place-items-center rounded-lg transition-all duration-150 ${active === id ? 'bg-[#292929] text-[#D7DADF]' : 'text-mist/60 hover:bg-white/[0.07] hover:text-white'}`}>
-      <Icon size={24} strokeWidth={1.9} />
+      className={`grid h-[48px] w-[48px] place-items-center transition-colors duration-150 ${active === id ? 'side-on' : 'text-mist/55 hover:bg-white/[0.07] hover:text-white'}`}>
+      <Icon size={23} strokeWidth={2} />
     </button>)
   return (
-    <nav className="z-20 flex w-[76px] shrink-0 flex-col items-center gap-3 border-r border-white/[0.08] bg-[#090909]/95 pb-5 pt-12">
+    <nav className="z-20 flex w-[76px] shrink-0 flex-col items-center gap-2.5 border-r-2 border-line bg-night pb-5 pt-9">
+      <img src={logo} alt="PvpRac" draggable={false} className="mb-3 h-11 w-11" style={{ imageRendering: 'pixelated' }} />
       {ITEMS.map(i => btn(i.id, words[i.key], i.icon))}
       <div className="flex-1" />
-      <button title={words.settings} aria-label={words.settings} onClick={onSettings} className="grid h-[46px] w-[46px] place-items-center rounded-lg text-mist/55 transition-colors hover:bg-white/5 hover:text-white"><Settings size={24} strokeWidth={1.9} /></button>
+      <button title={words.settings} aria-label={words.settings} onClick={onSettings} className="grid h-[48px] w-[48px] place-items-center text-mist/55 transition-colors hover:bg-white/[0.07] hover:text-white"><Settings size={23} strokeWidth={2} /></button>
     </nav>
   )
 }

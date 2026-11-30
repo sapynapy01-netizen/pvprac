@@ -99,7 +99,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled }: { profil
       <div className="mt-5 grid grid-cols-4 gap-2 rounded-xl border border-line bg-night p-1.5">
         {TYPES.map(t => <button key={t.id} onClick={() => { setType(t.id); setCategory(''); setNote('') }} className={`h-12 rounded-lg text-sm font-bold transition-colors ${type === t.id ? 'border border-accent/80 bg-accent/20 text-white shadow-inner' : 'border border-transparent text-mist/70 hover:bg-white/[0.04] hover:text-white'}`}>{t.label}</button>)}
       </div>
-      {note && <p role="status" className="mt-3 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-mist/75">{note}</p>}
+      {note && <p role="status" className="mt-3 rounded-lg border-2 border-line bg-white/[0.04] px-3 py-2 text-sm text-mist/75">{note}</p>}
 
       <div className="mt-5 flex min-h-0 flex-1 gap-5">
         <aside className="w-64 shrink-0 overflow-y-auto rounded-xl border border-line bg-night p-4">
@@ -110,8 +110,8 @@ export function Browse({ profiles, profileId, onProfile, onInstalled }: { profil
               {profiles.map(p => <option key={p.id} value={p.id} className="bg-night">{p.name}</option>)}
             </select></span>
           <div className="mt-5 text-xs font-bold uppercase tracking-wider text-mist/45">Game version</div>
-          <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.045] px-3 py-2 text-sm">{profile.mcVersion}</div>
-          {type === 'mod' && <><div className="mt-5 text-xs font-bold uppercase tracking-wider text-mist/45">Active mod loader</div><div className="mt-2 rounded-lg border border-white/10 bg-white/[0.045] px-3 py-2 text-sm capitalize">{profile.loader}</div></>}
+          <div className="mt-2 rounded-lg border-2 border-line bg-white/[0.045] px-3 py-2 text-sm">{profile.mcVersion}</div>
+          {type === 'mod' && <><div className="mt-5 text-xs font-bold uppercase tracking-wider text-mist/45">Active mod loader</div><div className="mt-2 rounded-lg border-2 border-line bg-white/[0.045] px-3 py-2 text-sm capitalize">{profile.loader}</div></>}
           {activeFilters.map(group => <section key={group.heading} className="mt-5 border-t border-white/10 pt-4"><h3 className="mb-2 text-sm font-bold">{group.heading}</h3><div className="flex flex-col gap-1.5">
             {group.values.map(c => <label key={c} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs capitalize text-mist/75 hover:bg-white/5"><input type="checkbox" checked={category === c} onChange={e => setCategory(e.target.checked ? c : '')} className="accent-[rgb(var(--accent))]" />{c.replaceAll('-', ' ')}</label>)}
           </div></section>)}
@@ -144,9 +144,9 @@ export function Browse({ profiles, profileId, onProfile, onInstalled }: { profil
               <button onClick={() => setListOpen(false)} aria-label="Close" className="btn-dark flex h-9 w-9 items-center justify-center rounded-lg"><X size={16} /></button>
             </div>
             <ul className="mt-4 flex-1 space-y-2 overflow-y-auto pr-1">
-              {installed.length === 0 && <li className="rounded-lg border border-white/10 bg-white/[0.04] p-4 text-center text-sm text-mist/50">Nothing installed yet.</li>}
+              {installed.length === 0 && <li className="rounded-lg border-2 border-line bg-white/[0.04] p-4 text-center text-sm text-mist/50">Nothing installed yet.</li>}
               {installed.map(it => (
-                <li key={`${it.type}:${it.id}`} className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#1a1a1a] px-3 py-2.5">
+                <li key={`${it.type}:${it.id}`} className="flex items-center gap-3 rounded-lg border-2 border-line bg-[#1a1a1a] px-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-bold text-white">{it.title}</div>
                     <div className="truncate text-xs text-mist/45">{TYPE_LABEL[it.type] ?? it.type}{it.version ? ` · ${it.version}` : ''}{it.dep ? ' · dependency' : ''}{it.manual ? ' · added by you' : ''}</div>

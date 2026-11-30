@@ -87,6 +87,60 @@ fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()>
     Ok(())
 }
 
+fn dir_bytes(dir: &std::path::Path, left: &mut i64) -> u64 {
+    let mut total = 0u64;
+    if let Ok(rd) = fs::read_dir(dir) {
+        for e in rd.flatten() {
+            if *left <= 0 { break; }
+            *left -= 1;
+            let path = e.path();
+            if path.is_dir() { total += dir_bytes(&path, left); } else if let Ok(m) = e.metadata() { total += m.len(); }
+        }
+    }
+    total
+}
+
+/// Every world in every profile, for the "Copy worlds" step when creating a new version.
+pub fn all_worlds() -> Value {
+    use base64::Engine;
+    let mut out: Vec<Value> = vec![];
+    for p in list() {
+        let dir = instance_dir(&p.id).join("saves");
+        let Ok(rd) = fs::read_dir(&dir) else { continue };
+        for e in rd.flatten() {
+            let path = e.path();
+            if !path.is_dir() || !path.join("level.dat").exists() { continue; }
+            let modified = e.metadata().ok().and_then(|m| m.modified().ok()).map(|t| { let d: chrono::DateTime<chrono::Utc> = t.into(); d.timestamp_millis() }).unwrap_or(0);
+            let mut budget = 20_000i64;
+            let size = dir_bytes(&path, &mut budget);
+            let icon = fs::read(path.join("icon.png")).ok().filter(|b| b.len() < 96_000)
+                .map(|b| format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(b)));
+            out.push(json!({ "profileId": p.id, "profileName": p.name, "mcVersion": p.mc_version, "name": e.file_name().to_string_lossy(), "size": size, "modified": modified, "icon": icon }));
+        }
+    }
+    out.sort_by(|a, b| b["modified"].as_i64().cmp(&a["modified"].as_i64()));
+    Value::Array(out)
+}
+
+/// Copy the picked worlds ({profileId, name}) into a profile's saves folder. Never overwrites: clashes get a number.
+pub fn copy_worlds(dest: &str, picks: &Value) -> Result<usize, String> {
+    let dest_saves = instance_dir(dest).join("saves");
+    fs::create_dir_all(&dest_saves).map_err(|e| e.to_string())?;
+    let mut n = 0;
+    for pick in picks.as_array().cloned().unwrap_or_default() {
+        let (pid, name) = (pick["profileId"].as_str().unwrap_or(""), pick["name"].as_str().unwrap_or(""));
+        if name.is_empty() || name.contains(['/', '\\']) || name == ".." || name == "." || get(pid).is_none() { continue; }
+        let from = instance_dir(pid).join("saves").join(name);
+        if !from.is_dir() { continue; }
+        let mut target = dest_saves.join(name);
+        let mut k = 1;
+        while target.exists() { k += 1; target = dest_saves.join(format!("{name} ({k})")); }
+        copy_dir(&from, &target).map_err(|e| e.to_string())?;
+        n += 1;
+    }
+    Ok(n)
+}
+
 pub fn duplicate(id: &str) -> Result<Profile, String> {
     let src = get(id).ok_or("Profile not found.")?;
     let mut p = create(&json!({ "name": format!("{} copy", src.name.chars().take(26).collect::<String>()), "mcVersion": src.mc_version, "loader": src.loader, "loaderVersion": src.loader_version, "color": src.color }))?;

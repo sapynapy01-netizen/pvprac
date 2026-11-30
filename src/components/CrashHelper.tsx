@@ -37,7 +37,7 @@ function Diagnosis({ d, profileId, onApplied }: { d: CrashDiagnosis; profileId: 
       {d.evidence.length > 0 && (
         <div className="mt-2">
           <button onClick={() => setEvidence(e => !e)} className="text-xs text-white/45 underline-offset-2 hover:text-white hover:underline">{evidence ? 'Hide' : 'Show'} what I found in the log</button>
-          {evidence && <pre className="mt-1.5 max-h-32 select-text overflow-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-black/40 p-2 text-[11px] leading-relaxed text-white/70">{d.evidence.join('\n')}</pre>}
+          {evidence && <pre className="mt-1.5 max-h-32 select-text overflow-auto whitespace-pre-wrap rounded-lg border-2 border-line bg-black/40 p-2 text-[11px] leading-relaxed text-white/70">{d.evidence.join('\n')}</pre>}
         </div>
       )}
 
@@ -68,7 +68,7 @@ function Diagnosis({ d, profileId, onApplied }: { d: CrashDiagnosis; profileId: 
             <button onClick={() => setSelf(s => !s)} className="btn-dark h-10 rounded-lg px-4 text-sm">{self ? (d.fixes.length > 0 ? 'Back to automatic fixes' : 'Hide steps') : "I'll fix it myself"}</button>
           </div>
           {(self || d.fixes.length === 0) && d.manual.length > 0 && (
-            <ol className="mt-3 list-decimal space-y-1.5 rounded-lg border border-white/10 bg-white/[0.04] py-3 pl-8 pr-3 text-sm text-white/75">
+            <ol className="mt-3 list-decimal space-y-1.5 rounded-lg border-2 border-line bg-white/[0.04] py-3 pl-8 pr-3 text-sm text-white/75">
               {d.manual.map((m, i) => <li key={i}>{m}</li>)}
             </ol>
           )}
@@ -94,7 +94,7 @@ export function CrashHelper({ analysis, onClose, onPlayAgain }: { analysis: Cras
         </div>
         {!none && <p className="mt-1 text-sm text-white/55">I read the game log{analysis.report ? ' and the crash report' : ''}. Pick a fix, or do it yourself. Nothing changes until you press a button.</p>}
         <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-          {none && <p className="rounded-lg border border-white/10 bg-white/[0.04] p-4 text-sm text-white/65">The latest log doesn't show anything wrong. If the game still misbehaves, use Upload and copy link in the Logs tab to share the log.</p>}
+          {none && <p className="rounded-lg border-2 border-line bg-white/[0.04] p-4 text-sm text-white/65">The latest log doesn't show anything wrong. If the game still misbehaves, use Upload and copy link in the Logs tab to share the log.</p>}
           {analysis.diagnoses.map(d => <Diagnosis key={d.id} d={d} profileId={analysis.profileId} onApplied={() => setChanged(true)} />)}
         </div>
         <div className="mt-4 flex items-center justify-end gap-2">

@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
   BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
-  BackupEntry, FileEntry, MigrateResult, WorldEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo
+  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo
 } from '@shared/types'
 
 const INIT = (window as unknown as { __PVPRAC_INIT__?: Record<string, unknown> }).__PVPRAC_INIT__
@@ -45,6 +45,8 @@ const api = {
     importCode: (code: string) => call<{ profile: Profile; installed: number; failed: string[] }>('profiles:importCode', code),
     changeVersion: (id: string, mc: string, loaderVersion?: string) => call<MigrateResult>('profiles:changeVersion', id, mc, loaderVersion ?? null),
     worlds: (id: string) => call<{ path: string; worlds: WorldEntry[] }>('worlds:list', id),
+    allWorlds: () => call<AnyWorld[]>('worlds:all'),
+    copyWorlds: (id: string, picks: { profileId: string; name: string }[]) => call<number>('worlds:copy', id, picks),
     openFolder: (id: string) => call<string>('profiles:openFolder', id),
     openModsFolder: (id: string) => call<string>('profiles:openModsFolder', id)
   },

@@ -85,6 +85,7 @@ export interface CrashAnalysis { profileId: string; profileName: string; diagnos
 export interface SetupStatus { javaMajor: number | null; javaReady: boolean; gameReady: boolean }
 export interface MigrateResult { updated: string[]; failed: { title: string; reason: string }[] }
 export interface WorldEntry { name: string; modified: number }
+export interface AnyWorld { profileId: string; profileName: string; mcVersion: string; name: string; size: number; modified: number; icon: string | null }
 
 export type LaunchStage = 'idle' | 'account' | 'java' | 'mods' | 'game' | 'starting' | 'running' | 'error'
 export interface LaunchState {

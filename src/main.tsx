@@ -1,6 +1,8 @@
 import './bridge'
 import '@fontsource/chakra-petch/500.css'
 import '@fontsource/chakra-petch/700.css'
+import '@fontsource/pixelify-sans/400.css'
+import '@fontsource/pixelify-sans/700.css'
 import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/500.css'
 import './index.css'
