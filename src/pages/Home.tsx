@@ -81,7 +81,7 @@ export function Home(p: {
               <p>Make your next Minecraft session your own.</p>
               <div className="nflex" style={{ marginTop: 16 }}><Btn onClick={p.onWardrobe}>Customize <Icon name="arrow" /></Btn></div>
             </div>
-            <NModel className="" skinUrl={skin?.dataUrl} animation="idle" cape={n.cape} slim={n.slim} yaw={yaw} onYaw={setYaw} />
+            <NModel className="" skinUrl={skin?.dataUrl} animation="idle" cape={n.cape} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             <div className="hero-bottom">
               <div className="nflex">
                 <Btn v="ghost" aria-label="Previous scene" onClick={() => go(n.scene - 1)}>‹</Btn>
