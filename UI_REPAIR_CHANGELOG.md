@@ -1,0 +1,25 @@
+# PvpRac Launcher – UI repair (branch `repair`, private test build)
+
+## Changed
+- Exact approved red-moon background, with a separate adjustable black overlay (Settings > Appearance > Background darkness, default 55%).
+- 3D player (Home + Wardrobe): reliable drag rotation (ref-based pointer capture), vertical angle, wheel zoom, double-click / button reset,
+  Classic/Slim arms (automatic from the account skin, manual override), base + outer skin layers, pose blending (eases to rest before the next pose),
+  spin/jump on their own layer so they compose with the drag angle, cape toggle.
+- Poses and cape keep playing with reduced-motion / "Animations off"; only decorative drift, fog and particles stop.
+- Rebuilt to the Nocturne layout: Home, Versions, Instance (header, left card, tabs), Mods & Packs (toolbar tabs, filter panel, compact rows),
+  Account dialog, Create version / Copy worlds, Notifications. Servers and Settings re-skinned (structure kept).
+- Escape now closes dialogs. Themed checkboxes. Rail tooltips fixed.
+- Game-launch overlay driven by the real launch state (label + progress); does not touch launching itself.
+- Banners: base releases use the supplied art; every other release/patch/snapshot gets its own generated voxel-skyline picture.
+- Practice / Quests / In-game / Client mods / HUD editor hidden (code kept).
+- Updater: installer download is verified against GitHub's SHA-256 digest (fails closed). Not a signed-update scheme.
+
+## Verified (headless Chromium, mocked backend, CI job "UI test")
+- App renders, no JS errors on Home / Versions / Servers / Mods / Wardrobe / Settings / dialogs at 1280x800 and 1000x600.
+- Drag rotation changes yaw; Idle/Walk/Run/Wave/Spin/Jump change computed transforms; poses still play under prefers-reduced-motion.
+- Screenshots reviewed by eye for Home, Versions, Instance, Mods, Wardrobe, Settings, Account and Create dialogs.
+
+## NOT verified (no Windows / real backend here)
+- Installed Windows build, WebView2 rendering, display scaling, real Microsoft sign-in, real launch + overlay, real mod installs, servers.
+- Updater upgrade from v0.5.0/v0.6.0. Persistence across restarts. Performance/CPU/GPU numbers.
+- Servers page and Settings content were re-skinned, not rebuilt; old Tailwind styling may remain in nested sub-panels.
