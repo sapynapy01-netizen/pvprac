@@ -11,9 +11,9 @@ export function Rail({ page, onPage }: { page: Page; onPage: (p: Page) => void }
   return (
     <nav className="rail" aria-label="Main">
       {ITEMS.map(([id, label, icon]) => (
-        <button key={id} type="button" title={label} aria-label={label} className={`nb ${active === id ? 'on' : ''}`} onClick={() => onPage(id)}><Icon name={icon} /></button>))}
+        <button key={id} type="button" data-tip={label} aria-label={label} className={`nb ${active === id ? 'on' : ''}`} onClick={() => onPage(id)}><Icon name={icon} /></button>))}
       <div className="spacer" />
-      <button type="button" title="Settings" aria-label="Settings" className={`nb ${page === 'settings' ? 'on' : ''}`} onClick={() => onPage('settings')}><Icon name="settings" /></button>
+      <button type="button" data-tip="Settings" aria-label="Settings" className={`nb ${page === 'settings' ? 'on' : ''}`} onClick={() => onPage('settings')}><Icon name="settings" /></button>
     </nav>
   )
 }

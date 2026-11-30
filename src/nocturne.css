@@ -23,3 +23,5 @@ body{background:linear-gradient(rgb(5 5 7/var(--tint,.55)),rgb(5 5 7/var(--tint,
 .launchfx.out{animation:fadeout .25s ease both}@keyframes fadeout{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.launchfx .logo{animation:none}}
 html.no-anim .launchfx .logo{animation:none}
+.nstack{display:grid;gap:12px;align-content:start}
+.rail button:hover:after{content:attr(data-tip)}

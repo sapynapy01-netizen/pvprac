@@ -120,7 +120,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
         {/* ---------- right: tabs ---------- */}
         <section className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <div className="flex gap-1 rounded-lg border border-line bg-[#131316] p-1">
+            <div className="tabs">
               <button className={tabCls(tab === 'content')} onClick={() => setTab('content')}><Box size={15} />Content</button>
               <button className={tabCls(tab === 'worlds')} onClick={() => setTab('worlds')}><Globe size={15} />Worlds</button>
               <button className={tabCls(tab === 'logs')} onClick={() => setTab('logs')}><ScrollText size={15} />Logs</button>
@@ -136,8 +136,8 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
           {tab === 'content' && (
             <div>
               <div className="relative"><Search size={16} className="absolute left-3.5 top-3 text-white/40" /><input className="h-9 w-full rounded-lg border border-white/12 bg-[#131316] pl-10 pr-3 text-sm outline-none placeholder:text-white/35 focus:border-accent" placeholder="Search installed content" value={q} onChange={e => setQ(e.target.value)} /></div>
-              <div className="mt-3 flex gap-1 rounded-lg border border-line bg-[#131316] p-1">
-                {FILTERS.map(f => <button key={f.id} onClick={() => setFilter(f.id)} className={`flex-1 ${tabCls(filter === f.id)} justify-center`}>{f.label}</button>)}
+              <div className="tabs mt-3">
+                {FILTERS.map(f => <button key={f.id} onClick={() => setFilter(f.id)} className={tabCls(filter === f.id)}>{f.label}</button>)}
               </div>
               <div className="mt-3 overflow-hidden rounded-lg border border-line bg-[#131316]">
                 <div className="grid grid-cols-[minmax(0,1fr)_110px_130px_70px_44px] gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-white/55"><span>Name</span><span>Type</span><span>Version</span><span>On</span><span /></div>

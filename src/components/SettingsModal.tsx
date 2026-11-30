@@ -65,7 +65,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
             {NAV.map(g => (
               <div key={g.group} className="mb-3"><div className="mb-1.5 px-2 text-[11px] font-semibold tracking-widest text-mist/40">{g.group}</div>
                 {g.items.filter(i => hit(i.id)).map(i => (
-                  <button key={i.id} onClick={() => setTab(i.id)} className={`mb-1 flex w-full items-center gap-2.5 settings-nav-item rounded-lg border px-3 py-2.5 text-left text-sm font-semibold ${tab === i.id ? 'border-accent bg-accent text-accent-ink' : 'border-transparent hover:bg-white/5 ' + (i.danger ? 'text-red-400' : 'text-mist/75')}`}>
+                  <button key={i.id} onClick={() => setTab(i.id)} className={`mb-1 flex w-full items-center gap-2.5 settings-nav-item rounded-lg border px-3 py-2.5 text-left text-sm font-semibold ${tab === i.id ? 'border-[#6f303e] bg-[#3b1921] text-white' : 'border-transparent hover:bg-white/5 ' + (i.danger ? 'text-red-400' : 'text-mist/75')}`}>
                     <i.icon size={18} className={tab === i.id ? 'text-accent-ink' : 'text-mist/50'} />{label(i.label)}</button>))}
               </div>))}
             <div className="mt-auto space-y-2 pt-2"><div className="px-1 text-xs text-mist/40">PvpRac Launcher {sys.appVersion}</div>
