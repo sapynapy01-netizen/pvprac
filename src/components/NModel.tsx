@@ -83,8 +83,10 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     const el = e.currentTarget; const id = e.pointerId
     try { el.setPointerCapture(id) } catch { /* the window listeners below still keep the drag alive */ }
     e.preventDefault()
+    const stop = (ev: Event) => ev.preventDefault()
     const move = (ev: PointerEvent) => {
       if (!c.dragging || (ev.pointerId !== id && ev.pointerType !== 'mouse')) return
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) { end(); return }   // the button was released somewhere we did not hear about
       const now = performance.now()
       const dx = ev.clientX - c.lastX, dy = ev.clientY - c.lastY
       c.lastX = ev.clientX; c.lastY = ev.clientY
@@ -97,7 +99,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     const end = () => {
       if (!c.dragging) return
       c.dragging = false
-      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); removeEventListener('blur', end)
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('blur', end); removeEventListener('dragstart', stop); removeEventListener('selectstart', stop)
       try { el.releasePointerCapture(id) } catch { /* already released */ }
       const stale = performance.now() - c.lastT > 90      // stopped before releasing: no fling
       if (!opts.current.inertia || reduceMotion() || stale || Math.abs(c.vel) < 0.02) c.vel = 0
@@ -106,7 +108,8 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
       report.current(c.yaw)
       if (c.vel === 0 && opts.current.auto) kick()
     }
-    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('blur', end)
+    // pointercancel is deliberately NOT an end signal: WebView2 can raise it mid-drag, and the drag should only stop when the button is released.
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('blur', end); addEventListener('dragstart', stop); addEventListener('selectstart', stop)
     kick()
   }
   const aw = slim ? 15 : 20, armL = slim ? 9 : 4
@@ -127,7 +130,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
   ]
   return (
     <div ref={stage} className={`stage no-drag ${className}`} aria-label="Drag to rotate player preview, scroll to zoom, double-click to reset"
-      onPointerDown={onDown}
+      onPointerDown={onDown} onDragStart={e => e.preventDefault()} onContextMenu={e => e.preventDefault()}
       onWheel={e => { const c = cam.current; c.zoom = Math.max(0.6, Math.min(1.8, c.zoom - e.deltaY * 0.001)); paint() }}
       onDoubleClick={() => { const c = cam.current; c.yaw = -22; c.pitch = -8; c.zoom = 1; c.vel = 0; paint(); report.current(-22) }}>
       <div ref={model} className={`model ${shown}`} style={{ ['--yaw' as string]: `${yaw}deg` }}>
