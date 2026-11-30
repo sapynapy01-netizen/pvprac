@@ -558,15 +558,17 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     let suspended = Arc::new(std::sync::atomic::AtomicBool::new(false));
     // A hidden prelaunch: hide the game window the moment it exists (polled every few ms), and keep it hidden until Play.
     if let (true, Some(p), Some((_, claimed))) = (hidden, os_pid, claim_info.as_ref()) {
-        let (stop, claimed) = (stats_stop.clone(), claimed.clone());
+        let (stop, claimed, susp) = (stats_stop.clone(), claimed.clone(), suspended.clone());
         tokio::spawn(async move {
             use std::sync::atomic::Ordering::SeqCst;
             let (mut found, t) = (false, std::time::Instant::now());
             loop {
-                if stop.load(SeqCst) || claimed.load(SeqCst) { break; }
+                if stop.load(SeqCst) || claimed.load(SeqCst) || susp.load(SeqCst) { break; }   // a frozen game cannot show anything
                 if set_pid_windows(p, true) { found = true; }
                 if !found && t.elapsed() > Duration::from_secs(120) { break; }
-                tokio::time::sleep(Duration::from_millis(if found { 400 } else { 8 })).await;
+                // Minecraft shows its window again during start-up (after loading, on resize), so this keeps hiding it every few
+                // milliseconds - a slower check let it stay visible for most of a second.
+                tokio::time::sleep(Duration::from_millis(if found { 10 } else { 3 })).await;
             }
         });
     }
