@@ -19,10 +19,11 @@ export function ProfileRow({ p, state, big, onLaunch, onOpen, onPin }: {
       <Banner mc={p.mcVersion} />
       <button type="button" className="picon" aria-label={`Open ${p.name}`} onClick={onOpen}><ProfileIcon profile={p} size={big ? 76 : 60} /></button>
       <div className="pinfo">
-        <h3>{p.name}{p.pinned ? <span className="star"> ★</span> : null}</h3>
+        <h3>{p.name}{onPin
+          ? <button type="button" className="starbtn" aria-label={p.pinned ? 'Unpin' : 'Pin'} title={p.pinned ? 'Unpin' : 'Pin to the top'} onClick={onPin}>{p.pinned ? '★' : '☆'}</button>
+          : p.pinned ? <span className="star"> ★</span> : null}</h3>
         <small>{profileSubtitle(p)} · {running ? 'Running now' : p.lastPlayed ? timeAgo(p.lastPlayed) : 'Not played yet'}{pl ? ` · ${pl}` : ''}</small>
       </div>
-      {onPin && <Btn className="big sq ghost" aria-label={p.pinned ? 'Unpin' : 'Pin'} title={p.pinned ? 'Unpin' : 'Pin'} onClick={onPin}>{p.pinned ? '★' : '☆'}</Btn>}
       {running
         ? <><Btn className="big" onClick={() => void window.api.game.launchAnother(p.id)}><Icon name="plus" /> Another</Btn><Btn v="primary" className="big" onClick={() => void window.api.game.kill(p.id)}>■ Stop</Btn></>
         : <PlayButton state={state} onClick={onLaunch} className={big ? 'h-[50px] min-w-[150px]' : 'h-[44px] min-w-[130px]'} label={`Play ${p.name}`} idleText="Play" />}

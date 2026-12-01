@@ -209,3 +209,9 @@ input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:
 .newscard .tag{position:absolute;top:12px;left:14px}
 .homegrid.fill{grid-template-columns:minmax(0,1fr) 330px}
 @media(max-width:1180px){.homegrid.fill{grid-template-columns:1fr}.newscol{flex-direction:row;flex-wrap:wrap}.newscard{flex:1 1 220px}}
+.starbtn{border:0;background:none;color:#ffd36b;cursor:pointer;font-size:.8em;margin-left:8px;padding:0 2px;vertical-align:middle}
+.starbtn:hover{transform:scale(1.2)}
+.lastlist .prow{max-height:230px}
+.lastlist .prow.big{flex-grow:2}
+.homemain .hero{max-height:48vh}
+.vrows{grid-template-columns:repeat(auto-fill,minmax(540px,1fr))}
