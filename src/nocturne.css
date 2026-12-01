@@ -99,7 +99,7 @@ input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:
 .nfilters{width:224px;padding:14px!important;display:flex;flex-direction:column;gap:0;align-self:flex-start;max-height:100%;position:relative;z-index:1}
 .nfilters .fhead{display:flex;align-items:center;gap:7px;font-weight:600;margin-bottom:12px}
 .nfilters .flabel{display:block;margin:14px 0 7px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#92929d}
-.nfilters .flabel:first-of-type{margin-top:0}
+.nfilters .fhead+.flabel{margin-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid #33333a;background:#101013;color:#c9c7ce;border-radius:999px;padding:4px 10px;font-size:12px;text-transform:capitalize;cursor:pointer;transition:all .15s}
 .chip:hover{border-color:#6a3c46;color:#fff}

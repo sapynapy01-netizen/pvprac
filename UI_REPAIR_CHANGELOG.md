@@ -37,3 +37,11 @@
 - Character: tighter overlay layers, Steve default, smoother wave.
 - Console: launch time and playtime fall back to the game log when live stats are missing; Home playtime includes the running session.
 - Not verified on Windows/WebView2; only the browser-based CI render was checked.
+
+## 0.6.3 (private test build)
+- Home restored to the familiar layout (hero, side panels, launch bar, last played, action buttons) and stretched to fill the window; bigger buttons; character scales with the hero.
+- Scrolling over the skin no longer zooms it.
+- Wave rebuilt: arm raised outward like the Dawn reference.
+- Banners: art always matches the game generation (1.18 Deep Dark, 1.19 The Wild, 1.21 Trial Chambers…); each exact version gets its own crop, zoom, colour grade and glow.
+- Mods filter overlap fixed (a CSS class clashed with Tailwind's "fixed").
+- Versions: sort menu, played time on cards, "New version" card.
