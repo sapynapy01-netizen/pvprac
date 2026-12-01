@@ -6,6 +6,8 @@ import { Icon } from './Icon'
 import { sortVersions, supportedVersion } from '../lib/versions'
 import { Btn, Field, Modal } from './N'
 import { Banner } from './Banner'
+import { Star } from 'lucide-react'
+import logo from '../assets/logo.png'
 
 const clean = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 const fmtSize = (n: number) => n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n >= 1048576 ? `${Math.max(1, Math.round(n / 1048576))} MB` : `${Math.max(1, Math.round(n / 1024))} KB`
@@ -17,7 +19,8 @@ const plain = (s: string) => s.replace(/§./g, '')
 export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrowse }: { initialVersion?: string; onClose: () => void; onCreated: (p: Profile) => void; onBrowse?: () => void }) {
   const [versions, setVersions] = useState<McVersionInfo[] | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [step, setStep] = useState<'kind' | 'version' | 'finish'>('kind')
+  const [step, setStep] = useState<'kind' | 'client' | 'version' | 'finish'>('kind')
+  const [withClient, setWithClient] = useState(true)
   const [version, setVersion] = useState(initialVersion)
   const [loader, setLoader] = useState<'vanilla' | 'fabric'>('fabric')
   const kindName = loader === 'fabric' ? 'Modded' : 'Vanilla'
@@ -51,6 +54,8 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrows
       const p = await window.api.profiles.create({ name: finalName.slice(0, 32), mcVersion: version, loader })
       const picks = worlds.filter(w => picked.has(worldKey(w))).map(w => ({ profileId: w.profileId, name: w.name }))
       if (picks.length) { try { await window.api.profiles.copyWorlds(p.id, picks) } catch { /* the version exists; worlds can be copied again later */ } }
+      // Remembered per version so the launcher can honour it; stored only on this device.
+      try { if (loader === 'fabric' && !withClient) localStorage.setItem(`pvprac-noclient:${p.id}`, '1') } catch { /* storage unavailable */ }
       onCreated(p)
     } catch (e) { setError(clean(e)); setBusy(false) }
   }
@@ -72,10 +77,10 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrows
   }
 
   const arts = allBanners
-  const back = step === 'kind' ? onClose : () => setStep(step === 'finish' ? 'version' : 'kind')
-  const next = () => { if (step === 'kind') setStep('version'); else if (step === 'version') setStep('finish'); else void create() }
-  const title = step === 'kind' ? 'Create version' : step === 'version' ? 'Choose a version' : 'Almost there'
-  const sub = step === 'kind' ? 'How do you want to play?' : step === 'version' ? kindName : `${kindName} · Minecraft ${version}`
+  const back = step === 'kind' ? onClose : () => setStep(step === 'finish' ? 'version' : step === 'version' ? (loader === 'fabric' ? 'client' : 'kind') : 'kind')
+  const next = () => { if (step === 'kind') setStep(loader === 'fabric' ? 'client' : 'version'); else if (step === 'client') setStep('version'); else if (step === 'version') setStep('finish'); else void create() }
+  const title = step === 'kind' ? 'Create version' : step === 'client' ? 'Add PvpRac?' : step === 'version' ? 'Choose a version' : 'Almost there'
+  const sub = step === 'kind' ? 'How do you want to play?' : step === 'client' ? 'Modded' : step === 'version' ? kindName : `${kindName} · Minecraft ${version}`
   return (
     <Modal wide title={title} subtitle={sub} onClose={onClose}
       footer={<>
@@ -95,6 +100,16 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrows
             <div className="kart" style={{ backgroundImage: `url(${arts[20] ?? arts[11] ?? ''})` }} />
             <div className="kbody"><h3>Modded <span className="rec">Recommended</span></h3><p>Play with mods. Runs on Fabric, with Mods &amp; Packs ready to use.</p>
               <ul><li className="yes">Mods, resource packs and shaders<small>Included</small></li><li className="yes">Fabric mod loader<small>Included</small></li></ul></div>
+          </button>
+        </div>)}
+      {step === 'client' && (
+        <div className="cchoices">
+          <button type="button" className={`cchoice yes ${withClient ? 'on' : ''}`} onClick={() => setWithClient(true)}>
+            <span className="crec"><Star size={14} /> Recommended</span>
+            <img src={logo} alt="" /><b>With PvpRac</b><small>PvpRac client + FPS improvements</small>
+          </button>
+          <button type="button" className={`cchoice no ${!withClient ? 'on' : ''}`} onClick={() => setWithClient(false)}>
+            <b>Without PvpRac</b><small>Choose your own mods</small>
           </button>
         </div>)}
       {step === 'version' && (<>

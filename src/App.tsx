@@ -19,7 +19,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ defaul
 const Browse = lazy(() => import('./pages/Browse').then(m => ({ default: m.Browse })))
 const CrashHelper = lazy(() => import('./components/CrashHelper').then(m => ({ default: m.CrashHelper })))
 const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })))
-const Wardrobe = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Wardrobe })))
+const Wardrobe = lazy(() => import('./pages/Wardrobe').then(m => ({ default: m.Wardrobe })))
 const Practice = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Practice })))
 const Quests = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Quests })))
 const InGame = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.InGame })))

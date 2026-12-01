@@ -24,7 +24,7 @@ const cube = (tex: string, w: number, h: number, d: number, uv: number[], x: num
 const SENS = 0.55            // degrees of rotation per pixel of mouse travel: ~650 px = one full turn
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false, className = '', yaw, onYaw, resetToken = 0 }: { skinUrl?: string; animation?: string; cape?: boolean; slim?: boolean; className?: string; yaw: number; onYaw: (y: number) => void; resetToken?: number }) {
+export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false, className = '', yaw, onYaw, resetToken = 0, locked = false }: {  locked?: boolean; skinUrl?: string; animation?: string; cape?: boolean; slim?: boolean; className?: string; yaw: number; onYaw: (y: number) => void; resetToken?: number }) {
   const [n] = useNocturne()
   const [tex, setTex] = useState<string>(skinDefault)
   // Pose blending: ease back to the rest pose, then start the next animation, so switching never snaps.
@@ -50,7 +50,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
   const stage = useRef<HTMLDivElement>(null)
   const model = useRef<HTMLDivElement>(null)
   const cam = useRef({ yaw, pitch: -8, zoom: 1, vel: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, idleAt: performance.now(), raf: 0, last: 0 })
-  const opts = useRef({ inertia: n.inertia, auto: n.autoRotate }); opts.current = { inertia: n.inertia, auto: n.autoRotate }
+  const opts = useRef({ inertia: n.inertia, auto: n.autoRotate && !locked }); opts.current = { inertia: n.inertia, auto: n.autoRotate && !locked }
   const report = useRef(onYaw); report.current = onYaw
 
   const paint = () => {
@@ -71,7 +71,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     if (busy || c.dragging) { c.raf = requestAnimationFrame(frame) } else c.last = 0
   }
   const kick = () => { const c = cam.current; if (!c.raf) { c.last = 0; c.raf = requestAnimationFrame(frame) } }
-  useEffect(() => { paint(); if (n.autoRotate) kick(); return () => { cancelAnimationFrame(cam.current.raf); cam.current.raf = 0 } }, [n.autoRotate]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { paint(); if (n.autoRotate && !locked) kick(); return () => { cancelAnimationFrame(cam.current.raf); cam.current.raf = 0 } }, [n.autoRotate]) // eslint-disable-line react-hooks/exhaustive-deps
   // Reset / external angle change (not while the user is dragging).
   useEffect(() => { const c = cam.current; if (!c.dragging && Math.abs(c.yaw - yaw) > 0.5 && c.vel === 0) { c.yaw = yaw; paint() } }, [yaw]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (resetToken) { const c = cam.current; c.yaw = -22; c.pitch = -8; c.zoom = 1; c.vel = 0; paint() } }, [resetToken]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -129,9 +129,9 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     cube(t, 20, 60, 20, [0, 48, 4, 12, 4], 44, 100, 'leg right pant', ov)
   ]
   return (
-    <div ref={stage} className={`stage no-drag ${className}`} aria-label="Drag to rotate the player preview, double-click to reset"
-      onPointerDown={onDown} onDragStart={e => e.preventDefault()} onContextMenu={e => e.preventDefault()}
-      onDoubleClick={() => { const c = cam.current; c.yaw = -22; c.pitch = -8; c.zoom = 1; c.vel = 0; paint(); report.current(-22) }}>
+    <div ref={stage} className={`stage no-drag ${locked ? 'locked' : ''} ${className}`} aria-label={locked ? 'Player preview' : 'Drag to rotate the player preview, double-click to reset'}
+      onPointerDown={locked ? undefined : onDown} onDragStart={e => e.preventDefault()} onContextMenu={e => e.preventDefault()}
+      onDoubleClick={locked ? undefined : () => { const c = cam.current; c.yaw = -22; c.pitch = -8; c.zoom = 1; c.vel = 0; paint(); report.current(-22) }}>
       <div ref={model} className={`model ${shown}`} style={{ ['--yaw' as string]: `${yaw}deg` }}>
         <div className="pose">
           {cape && <div className="cape" />}

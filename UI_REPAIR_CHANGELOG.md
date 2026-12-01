@@ -75,3 +75,9 @@
 
 ## 0.6.8
 - Active rail icons are red again; the app backdrop video is darker.
+
+## 0.6.9
+- Wardrobe rebuilt: Skins / Capes cards, skin grid with Add skin, search, Preview panel (Reset view, Cancel, Apply skin). Scene collection and the extra options are gone. Capes tab only for Microsoft accounts.
+- New version: Modded now asks "Add PvpRac?" (With PvpRac recommended / Without).
+- Rail icons: one icon family, one size, one stroke weight.
+- Home character stands still (fixed pose, no rotation).
