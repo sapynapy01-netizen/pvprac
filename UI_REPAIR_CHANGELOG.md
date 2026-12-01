@@ -51,3 +51,12 @@
 - Versions page uses the same wide cards (no dashed new-version tile).
 - Oldest version offered anywhere is 1.8.9 (list is newest first and ends at 1.8.9).
 - Rail: larger icons, neutral until the page is open (then red); the hover label disappears when you press the icon.
+
+## 0.6.5
+- Update no longer opens a command-prompt window (the updater combined two process flags that made cmd open its own console; it now runs fully hidden).
+- Sizing pass modelled on Dawn: larger text, 40–46 px buttons, 42 px inputs and tabs, bigger titles.
+- Versions page: portrait cards with a tall banner, your logo as a tilted sticker in the corner, name, loader line, Play now + gear, last played / played time. Your logo replaces the Mojang art on every version.
+- Home: no title; taller hero; shorter Last played rows.
+- New version dialog: Vanilla / Fabric cards, version picker, name, copy worlds; all dialogs share the new header and footer.
+- Rail labels disappear when you press an icon (global tooltip no longer reappears).
+- Bell shows a dot when there is Minecraft news you have not opened.
