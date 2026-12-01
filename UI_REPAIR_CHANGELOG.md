@@ -72,3 +72,6 @@
 - Settings gear redrawn; Home icon redrawn; active rail icon is orange on a grey tile.
 - Default character repainted (black hair, white hoodie, black ripped pants).
 - Player model: the sleeve layer now pivots exactly like the arm, so it no longer detaches while the arm moves.
+
+## 0.6.8
+- Active rail icons are red again; the app backdrop video is darker.
