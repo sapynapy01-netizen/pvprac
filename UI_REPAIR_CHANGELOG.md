@@ -23,3 +23,17 @@
 - Installed Windows build, WebView2 rendering, display scaling, real Microsoft sign-in, real launch + overlay, real mod installs, servers.
 - Updater upgrade from v0.5.0/v0.6.0. Persistence across restarts. Performance/CPU/GPU numbers.
 - Servers page and Settings content were re-skinned, not rebuilt; old Tailwind styling may remain in nested sub-panels.
+
+## 0.6.2 (private test build)
+- PvpRac hexagon logo used in the top bar and launch overlay.
+- Steve is the default skin and the default avatar; the top-bar account button shows your skin's head.
+- Search box removed; notifications use a bell icon.
+- Home: one full scene with the character centred, name tag above, account / version / Play bar at the bottom. No marketing text, no version chip. Last played rows use the version banner as a dark-tinted background.
+- Custom modern dropdown replaces every native select.
+- Red rail icons (no side bar / outline on the active item).
+- Versions page: tabs with counts, search, large banner cards, wide Play now + gear, last-played time.
+- Banners: bundled artwork (incl. the Nether picture) chosen per exact version with its own crop; generated skylines removed.
+- Mods & Packs filters rebuilt with chips; page subtitles removed.
+- Character: tighter overlay layers, Steve default, smoother wave.
+- Console: launch time and playtime fall back to the game log when live stats are missing; Home playtime includes the running session.
+- Not verified on Windows/WebView2; only the browser-based CI render was checked.

@@ -43,7 +43,7 @@ export function Wardrobe({ account, onPage }: { account: PublicAccount | null; o
             <div className="spread"><h2>Skin collection</h2><Btn v="primary" onClick={() => setImporting(true)}>Import PNG</Btn></div>
             <div className="cards" style={{ marginTop: 12, gridTemplateColumns: 'repeat(2,1fr)' }}>
               <Btn className={`skinoption ${n.skin === '' ? 'on' : ''}`} onClick={() => setN({ skin: '' })}><Icon name="skin" /> {account ? `${account.name}'s skin` : 'Default skin'}</Btn>
-              <Btn className={`skinoption ${n.skin === 'original' ? 'on' : ''}`} onClick={() => setN({ skin: 'original' })}><Icon name="skin" /> Nocturne original</Btn>
+              <Btn className={`skinoption ${n.skin === 'original' ? 'on' : ''}`} onClick={() => setN({ skin: 'original' })}><Icon name="skin" /> Steve (default)</Btn>
               <Btn className={`skinoption ${n.skin.startsWith('data:') ? 'on' : ''}`} onClick={() => setImporting(true)}><Icon name="skin" /> Custom imported skin</Btn>
             </div>
           </div>

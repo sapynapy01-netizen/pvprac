@@ -120,3 +120,6 @@ input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:
 .chip.on{background:#3b1921;border-color:#e43b51;color:#fff}
 .chip.fixed{cursor:default;background:#17171b}
 .nfilters .fcount{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:#92929d}
+.nfilters>*{flex:none}
+.rail button:hover:after{opacity:0;animation:tip 2.6s .25s ease both}
+@keyframes tip{0%{opacity:0}8%,60%{opacity:1}100%{opacity:0}}
