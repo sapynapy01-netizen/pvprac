@@ -22,6 +22,9 @@ export function LogWindow({ id, title }: { id: string; title: string }) {
   const [query, setQuery] = useState('')
   const [st, setSt] = useState<Stats | null>(null)
   const [msg, setMsg] = useState('')
+  const [now, setNow] = useState(Date.now())
+  const t0 = useRef(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   const pending = useRef<string[]>([])
   const pausedRef = useRef(false)
   const box = useRef<HTMLDivElement>(null)
@@ -53,7 +56,15 @@ export function LogWindow({ id, title }: { id: string; title: string }) {
     if (!v && pending.current.length) { const next = pending.current.splice(0); setLines(old => [...old, ...next].slice(-6000)) }
   }
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 2200) }
-  const status = !st ? 'Starting…' : st.ended ? 'Game closed' : st.startSecs !== null ? 'Game window ready' : 'Starting…'
+  // The log is the source of truth when live stats are missing (no process id yet) or report a zero launch time.
+  const tookLine = lines.find(l => /Game took [\d.]+ seconds to start/i.test(l))
+  const logTook = tookLine ? Number(/([\d.]+) seconds/.exec(tookLine)?.[1]) : null
+  const launchSecs = st && st.startSecs && st.startSecs > 0 ? st.startSecs : logTook
+  const exited = !!st?.ended || lines.some(l => /\[launcher\] game exited/i.test(l))
+  const [frozen, setFrozen] = useState<number | null>(null)
+  useEffect(() => { if (exited && frozen === null) setFrozen(st && st.elapsed > 0 ? st.elapsed : Math.floor((Date.now() - t0.current) / 1000)) }, [exited]) // eslint-disable-line react-hooks/exhaustive-deps
+  const playSecs = frozen ?? (st && st.elapsed > 0 ? st.elapsed : Math.floor((now - t0.current) / 1000))
+  const status = exited ? 'Game closed' : launchSecs !== null ? 'Game window ready' : 'Starting…'
   const tabCls = (on: boolean) => `h-10 rounded-lg border px-5 text-sm font-semibold transition ${on ? 'border-white/25 bg-white/[0.16] text-white' : 'border-white/10 bg-white/[0.04] text-white/60 hover:text-white'}`
 
   return (
@@ -72,10 +83,10 @@ export function LogWindow({ id, title }: { id: string; title: string }) {
         </header>
 
         <section className="grid shrink-0 grid-cols-4 gap-3 max-[900px]:grid-cols-2">
-          <Stat label="Playtime" value={st ? clock(st.elapsed) : '00:00:00'} />
+          <Stat label="Playtime" value={clock(playSecs)} />
           <Stat label="CPU" value={st && !st.ended ? `${st.cpu.toFixed(1)}%` : '-'} />
           <Stat label="Memory" value={st && !st.ended && st.memMb > 0 ? mem(st.memMb) : '-'} />
-          <Stat label="Launch time" value={st?.startSecs != null ? `${st.startSecs.toFixed(1)} s` : '...'} />
+          <Stat label="Launch time" value={launchSecs != null ? `${launchSecs.toFixed(1)} s` : '...'} />
         </section>
 
         <div className="flex h-10 shrink-0 items-center gap-3 rounded-lg border border-line bg-black/45 px-4 backdrop-blur-md">

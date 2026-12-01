@@ -1,3 +1,4 @@
+import { NSelect } from './NSelect'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Cog, Gauge, Info, Monitor, Palette, X, MemoryStick, Scale, RotateCcw, ShieldCheck } from 'lucide-react'
 import type { Settings as S, SystemInfo } from '@shared/types'
@@ -29,8 +30,8 @@ function Card({ title, help, children, wide }: { title: string; help?: string; c
 }
 function Section({ children }: { children: string }) { return <div className="col-span-2 mt-1 flex items-center gap-3 text-[11px] font-semibold tracking-widest text-mist/40">{children}<span className="h-px flex-1 bg-line" /></div> }
 function Select<T extends string | number>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
-  return <select aria-label={label} className={field + ' appearance-none pr-8'} value={value} onChange={e => { const o = options.find(([v]) => String(v) === e.target.value); if (o) onChange(o[0]) }}>
-    {options.map(([v, l]) => <option key={String(v)} value={String(v)}>{l}</option>)}</select>
+  return <NSelect aria-label={label} className={field + ' appearance-none pr-8'} value={value} onChange={e => { const o = options.find(([v]) => String(v) === e.target.value); if (o) onChange(o[0]) }}>
+    {options.map(([v, l]) => <option key={String(v)} value={String(v)}>{l}</option>)}</NSelect>
 }
 
 export function SettingsModal({ settings, onChange, onClose, onReset, inline = false }: { settings: S; onChange: (p: Partial<S>) => void; onClose: () => void; onReset: () => void; inline?: boolean }) {
@@ -78,9 +79,9 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
             <div className="mt-6 grid grid-cols-2 gap-4">
               {tab === 'general' && (<>
                 <Section>{ur ? 'زبان اور آغاز' : 'LANGUAGE & STARTUP'}</Section>
-                <Card title={settings.language === 'ur' ? 'زبان' : 'Language'} help={ur ? "لانچر کی زبان منتخب کریں۔" : "Choose the launcher display language."} wide><select aria-label="Language" className={field} value={settings.language ?? 'en'} onChange={e => onChange({ language: e.target.value as S['language'] })}>
+                <Card title={settings.language === 'ur' ? 'زبان' : 'Language'} help={ur ? "لانچر کی زبان منتخب کریں۔" : "Choose the launcher display language."} wide><NSelect aria-label="Language" className={field} value={settings.language ?? 'en'} onChange={e => onChange({ language: e.target.value as S['language'] })}>
                     <option value="en">English</option><option value="ur">اردو — Urdu</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt-BR">Português (Brasil)</option><option value="ru">Русский</option><option value="zh-CN">简体中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="tr">Türkçe</option><option value="id">Bahasa Indonesia</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="bn">বাংলা</option><option value="fa">فارسی</option><option value="vi">Tiếng Việt</option>
-                  </select></Card>
+                  </NSelect></Card>
                 <Card title={label("PvPrac Client")} help="The built-in PvPrac client (modules, HUD, performance) for Fabric 1.21.1 profiles. It is part of the launcher and never appears in your mods folder."><Toggle label="PvPrac client" on={settings.fpsMods} onChange={v => onChange({ fpsMods: v })} /></Card>
                 <Card title={label("Open on Startup")} help="Starts the launcher when you sign in to your computer."><Toggle label={ur ? "کمپیوٹر کے ساتھ کھولیں" : "Open on startup"} on={settings.openOnStartup} onChange={v => onChange({ openOnStartup: v })} /></Card>
                 <Card title={label("Startup behavior")} help="Whether the launcher starts hidden in the system tray or shows its window when it opens on startup." wide>

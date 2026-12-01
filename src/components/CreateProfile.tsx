@@ -1,3 +1,4 @@
+import { NSelect } from './NSelect'
 import { useEffect, useMemo, useState } from 'react'
 import type { AnyWorld, McVersionInfo, Profile } from '@shared/types'
 import { bannerArt } from '../lib/banners'
@@ -71,14 +72,14 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated }: { ini
         <div><div className="tiny">Java Edition</div><h1>{version || '-'}</h1></div>
       </div>
       <label>Mod loader</label>
-      <select value={loader} onChange={e => setLoader(e.target.value as 'vanilla' | 'fabric')}>
+      <NSelect value={loader} onChange={e => setLoader(e.target.value as 'vanilla' | 'fabric')}>
         <option value="vanilla">Vanilla</option>
         <option value="fabric" disabled={!!info && !info.fabric}>Fabric{info && !info.fabric ? ' (not available for this version)' : ''}</option>
-      </select>
+      </NSelect>
       <label>Other versions</label>
       {loadError
         ? <p className="muted">{loadError} <Btn v="ghost" onClick={load}>Try again</Btn></p>
-        : <select value={version} onChange={e => setVersion(e.target.value)} disabled={!versions}>{!versions && <option>Loading…</option>}{shown.map(v => <option key={v.id} value={v.id}>{v.id}{v.type === 'snapshot' ? ' (snapshot)' : ''}</option>)}</select>}
+        : <NSelect value={version} onChange={e => setVersion(e.target.value)} disabled={!versions}>{!versions && <option>Loading…</option>}{shown.map(v => <option key={v.id} value={v.id}>{v.id}{v.type === 'snapshot' ? ' (snapshot)' : ''}</option>)}</NSelect>}
       <Field title="Show snapshots" desc="Include test versions in the list"><input type="checkbox" checked={snapshots} onChange={e => setSnapshots(e.target.checked)} /></Field>
       <label>Profile name</label>
       <input placeholder="Automatically generated" maxLength={32} value={name} onChange={e => setName(e.target.value)} />

@@ -1,3 +1,4 @@
+import { NSelect } from '../components/NSelect'
 import { useEffect, useRef, useState } from 'react'
 import type { Profile, PublicAccount } from '@shared/types'
 import { Btn, Field, Modal, PageHead, Tabs, Tag } from '../components/N'
@@ -35,7 +36,7 @@ export function Wardrobe({ account, onPage }: { account: PublicAccount | null; o
   }
   return (
     <div className="page">
-      <PageHead title="Wardrobe" desc={<>Preview and personalize your client character. <Tag>New concept</Tag></>} />
+      <PageHead title="Wardrobe" />
       <div className="ward">
         <div className="nstack">
           <div className="panel">
@@ -64,7 +65,7 @@ export function Wardrobe({ account, onPage }: { account: PublicAccount | null; o
           <div className="spread"><h2>Live preview</h2><Tag>Drag to rotate</Tag></div>
           <NModel skinUrl={skinUrl} animation={n.animation} cape={n.cape} slim={n.slim === 'auto' ? !!accountSkin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} resetToken={reset} />
           <div className="nflex nwrap">{ANIMS.map(a => <Btn key={a} v={n.animation === a ? 'on' : ''} onClick={() => setN({ animation: a })}>{a[0].toUpperCase() + a.slice(1)}</Btn>)}</div>
-          <Field title="Arm model" desc="Automatic uses your account's skin model"><select value={n.slim} onChange={e => setN({ slim: e.target.value as 'auto' | 'classic' | 'slim' })}><option value="auto">Automatic</option><option value="classic">Classic</option><option value="slim">Slim</option></select></Field>
+          <Field title="Arm model" desc="Automatic uses your account's skin model"><NSelect value={n.slim} onChange={e => setN({ slim: e.target.value as 'auto' | 'classic' | 'slim' })}><option value="auto">Automatic</option><option value="classic">Classic</option><option value="slim">Slim</option></NSelect></Field>
           <Field title="Inertia" desc="Keep spinning briefly after you let go"><input type="checkbox" aria-label="Inertia" checked={n.inertia} onChange={e => setN({ inertia: e.target.checked })} /></Field>
           <Field title="Auto-rotate" desc="Slowly turn when idle; pauses while you drag"><input type="checkbox" aria-label="Auto-rotate" checked={n.autoRotate} onChange={e => setN({ autoRotate: e.target.checked })} /></Field>
           <Btn onClick={() => { setYaw(-22); setReset(r => r + 1) }}>Reset camera</Btn>
@@ -87,9 +88,9 @@ export function Practice() {
       <PageHead title="PvP Practice" desc={<>Train in a dedicated fair-play practice interface. <Tag>New concept</Tag></>} />
       <div className="panel nstack">
         <h2>Configure session</h2>
-        <Field title="Game mode" desc="Choose a training kit"><select>{['Spear Mace', 'Sword', 'Axe', 'Crystal', 'UHC'].map(x => <option key={x}>{x}</option>)}</select></Field>
-        <Field title="Training tier" desc="Bot skill preset"><select>{[5, 4, 3, 2, 1].map(x => <option key={x}>Tier {x}</option>)}</select></Field>
-        <Field title="Arena" desc="Practice environment"><select>{['Obsidian Arena', 'Open Plains', 'Ruins'].map(x => <option key={x}>{x}</option>)}</select></Field>
+        <Field title="Game mode" desc="Choose a training kit"><NSelect>{['Spear Mace', 'Sword', 'Axe', 'Crystal', 'UHC'].map(x => <option key={x}>{x}</option>)}</NSelect></Field>
+        <Field title="Training tier" desc="Bot skill preset"><NSelect>{[5, 4, 3, 2, 1].map(x => <option key={x}>Tier {x}</option>)}</NSelect></Field>
+        <Field title="Arena" desc="Practice environment"><NSelect>{['Obsidian Arena', 'Open Plains', 'Ruins'].map(x => <option key={x}>{x}</option>)}</NSelect></Field>
         <Btn v="primary" onClick={() => toast('Practice bot integration required · session preview')}>Preview session</Btn>
         <p className="muted">This screen proposes controls only; no bot is running.</p>
       </div>

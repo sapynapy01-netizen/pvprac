@@ -6,7 +6,7 @@ import type { Page } from './components/TitleBar'
 import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
 import { Logo } from './components/Icon'
-import { Home } from './pages/Home'
+import { Home, useSkin } from './pages/Home'
 import { useNews } from './lib/news'
 import { useNocturne } from './lib/prefs'
 import { toast, useToast } from './lib/toast'
@@ -69,6 +69,7 @@ export default function App() {
     document.documentElement.style.setProperty('--bgsteps', String(Math.max(1, Math.round((settings.backgroundFps ?? 24) * 40))))
   }, [settings?.uiScale, settings?.animations, settings?.backgroundFps, gameRunning])
 
+  const accountSkin = useSkin(accounts.find(a => a.id === settings?.selectedAccount) ?? null)
   if (!settings) return null
   const account = accounts.find(a => a.id === settings.selectedAccount) ?? null
   const selected = profiles.find(p => p.id === settings.profile)?.id ?? profiles[0]?.id ?? ''
@@ -91,8 +92,7 @@ export default function App() {
 
   return (
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
-      <TopBar page={page} profiles={profiles} accountName={account?.name ?? ''} onAccount={() => setAccountDialog(true)} onBell={() => setBell(true)} onPage={go}
-        onOpenProfile={id => openProfile(id)} onSearchMods={q => { setBrowseSeed(q); setBrowseId(selected); setPage('browse') }} />
+      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} onBell={() => setBell(true)} />
       <BigTip />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <div className="app">

@@ -1,3 +1,4 @@
+import { NSelect } from '../components/NSelect'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ArrowUp, Copy, Cpu, Download, File as FileIcon, Folder, FolderOpen, HardDrive, MemoryStick, Play, Plus, RotateCw, Skull, Square, Trash2, Upload, X } from 'lucide-react'
 import type { BackupEntry, FileEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics } from '@shared/types'
@@ -36,9 +37,9 @@ function Create({ onClose, onCreated }: { onClose: () => void; onCreated: (s: Ho
           {KINDS.map(k => <button key={k.id} onClick={() => setKind(k.id)} className={`rounded-lg border p-3 text-left transition-colors ${kind === k.id ? 'border-accent bg-accent/10' : 'border-reed hover:border-accent/50'}`}><div className="font-medium">{k.label}</div><div className="mt-1 text-xs text-mist/55">{k.help}</div></button>)}
         </div>
         <label className="mb-1 block text-sm text-mist/65">Minecraft version</label>
-        <select className={inputCls + ' mb-4 w-full'} value={version} onChange={e => setVersion(e.target.value)} disabled={!versions}>
+        <NSelect className={inputCls + ' mb-4 w-full'} value={version} onChange={e => setVersion(e.target.value)} disabled={!versions}>
           {!versions && <option>Loading…</option>}{versions?.map(v => <option key={v} value={v}>{v}</option>)}
-        </select>
+        </NSelect>
         <label className="mb-1 block text-sm text-mist/65">Memory: {(ram / 1024).toFixed(1)} GB</label>
         <input type="range" className="mb-5" min={1024} max={12288} step={512} value={ram} onChange={e => setRam(+e.target.value)} />
         {error && <p role="alert" className="mb-3 text-sm text-red-400">{error}</p>}
@@ -168,8 +169,8 @@ function ServerSettings({ s, state, onChanged, onRemoved }: { s: HostedServer; s
     <div className="h-full overflow-y-auto pr-2">
       <Row title="Version" help={stopped ? 'Switching makes a backup first, then downloads the new server files. Your worlds are kept.' : 'Stop the server to change its version.'}>
         <div className="flex items-center gap-2">
-          <select className={inputCls} value={kind} disabled={!stopped} onChange={e => setKind(e.target.value as ServerKind)}>{KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
-          <select className={inputCls} value={version} disabled={!stopped} onChange={e => setVersion(e.target.value)}>{[...new Set([version, ...versions])].map(v => <option key={v}>{v}</option>)}</select>
+          <NSelect className={inputCls} value={kind} disabled={!stopped} onChange={e => setKind(e.target.value as ServerKind)}>{KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}</NSelect>
+          <NSelect className={inputCls} value={version} disabled={!stopped} onChange={e => setVersion(e.target.value)}>{[...new Set([version, ...versions])].map(v => <option key={v}>{v}</option>)}</NSelect>
           <button className={ghostBtn} disabled={!stopped || busy || (kind === s.kind && version === s.mcVersion)} onClick={async () => { setBusy(true); setMsg('Changing version…'); try { await window.api.servers.changeVersion(s.id, kind, version); setMsg('Version changed.'); onChanged() } catch (e) { setMsg(clean(e)) } setBusy(false) }}>Apply</button>
         </div>
       </Row>
@@ -178,8 +179,8 @@ function ServerSettings({ s, state, onChanged, onRemoved }: { s: HostedServer; s
       <Row title="Port" help="Friends connect to your address with this port. Forward it on your router to play over the internet."><input className={inputCls + ' w-24'} defaultValue={s.port} disabled={!stopped} onBlur={e => { const n = parseInt(e.target.value, 10); if (n >= 1024 && n < 65536 && n !== s.port) void window.api.servers.setProp(s.id, 'server-port', String(n)).then(onChanged) }} /></Row>
       <Row title="Message of the day">{txt('motd', 'A PvpRac server')}</Row>
       <Row title="Max players">{txt('max-players', '20')}</Row>
-      <Row title="Difficulty"><select className={inputCls} value={props.difficulty ?? 'easy'} onChange={e => void setP('difficulty', e.target.value)}>{['peaceful', 'easy', 'normal', 'hard'].map(d => <option key={d}>{d}</option>)}</select></Row>
-      <Row title="Game mode"><select className={inputCls} value={props.gamemode ?? 'survival'} onChange={e => void setP('gamemode', e.target.value)}>{['survival', 'creative', 'adventure', 'spectator'].map(d => <option key={d}>{d}</option>)}</select></Row>
+      <Row title="Difficulty"><NSelect className={inputCls} value={props.difficulty ?? 'easy'} onChange={e => void setP('difficulty', e.target.value)}>{['peaceful', 'easy', 'normal', 'hard'].map(d => <option key={d}>{d}</option>)}</NSelect></Row>
+      <Row title="Game mode"><NSelect className={inputCls} value={props.gamemode ?? 'survival'} onChange={e => void setP('gamemode', e.target.value)}>{['survival', 'creative', 'adventure', 'spectator'].map(d => <option key={d}>{d}</option>)}</NSelect></Row>
       <Row title="Online mode" help="Turn off to let offline (cracked) accounts join.">{bool('online-mode', true)}</Row>
       <Row title="Whitelist" help="Only listed players can join. Use the console: whitelist add Name.">{bool('white-list')}</Row>
       <Row title="PvP">{bool('pvp', true)}</Row>

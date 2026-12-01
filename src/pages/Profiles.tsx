@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import type { LaunchState, Profile } from '@shared/types'
 import { bannerArt } from '../lib/banners'
-import { Btn, PageHead, Tabs } from '../components/N'
+import { Btn, PageHead } from '../components/N'
 import { Icon } from '../components/Icon'
 import { PlayButton } from '../components/PlayButton'
+import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { timeAgo, useTicker } from './Home'
 
-const FILTERS = ['All', 'Vanilla', 'Fabric', 'Pinned'] as const
-type Filter = typeof FILTERS[number]
+type Filter = 'All' | 'Pinned' | 'Vanilla' | 'Fabric'
+const FILTERS: Filter[] = ['All', 'Pinned', 'Vanilla', 'Fabric']
+const match = (p: Profile, f: Filter) => f === 'All' || (f === 'Pinned' ? !!p.pinned : p.loader === f.toLowerCase())
 
 export function Profiles({ profiles, states, onLaunch, onOpen, onNew, onChanged }: {
   profiles: Profile[]; states: Record<string, LaunchState>; onLaunch: (id: string) => void; onOpen: (id: string) => void; onNew: () => void; onChanged: () => Promise<void>
@@ -15,31 +17,30 @@ export function Profiles({ profiles, states, onLaunch, onOpen, onNew, onChanged 
   useTicker(1000)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('All')
-  const shown = useMemo(() => profiles.filter(p => (filter === 'All' || (filter === 'Pinned' ? p.pinned : p.loader === filter.toLowerCase())) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [profiles, filter, q])
+  const shown = useMemo(() => profiles.filter(p => match(p, filter) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [profiles, filter, q])
   const pin = async (p: Profile) => { try { await window.api.profiles.update(p.id, { pinned: !p.pinned }); await onChanged() } catch { /* ignore */ } }
   return (
     <div className="page">
-      <PageHead title="Versions" desc="Manage your Minecraft installations."><Btn v="primary" onClick={onNew}><Icon name="plus" /> New version</Btn></PageHead>
+      <PageHead title="Versions"><Btn v="primary" onClick={onNew}><Icon name="plus" /> New version</Btn></PageHead>
       <div className="toolbar">
-        <Tabs items={FILTERS} active={filter} onChange={setFilter} />
-        <input placeholder="Search versions" value={q} onChange={e => setQ(e.target.value)} />
+        <div className="tabs">{FILTERS.map(f => <button key={f} type="button" className={`nb tab ${f === filter ? 'on' : ''}`} onClick={() => setFilter(f)}>{f} <span className="count">{profiles.filter(p => match(p, f)).length}</span></button>)}</div>
+        <div className="searchbox"><Icon name="search" /><input placeholder="Search versions" aria-label="Search versions" value={q} onChange={e => setQ(e.target.value)} /></div>
       </div>
-      <div className="cards">
+      <div className="vcards">
         {shown.map(p => {
           const running = states[p.id]?.stage === 'running'
           return (
-            <div key={p.id} className="profile" style={running ? { borderColor: '#e43b51' } : undefined}>
-              <div className="cover" onClick={() => onOpen(p.id)} style={{ cursor: 'pointer' }}>
-                <img src={bannerArt(p.mcVersion).src} style={bannerArt(p.mcVersion).style} alt="" draggable={false} />
-                <span className="tag">{p.mcVersion}</span>
+            <div key={p.id} className={`vcard ${running ? 'live' : ''}`}>
+              <div className="vbanner" onClick={() => onOpen(p.id)} style={{ backgroundImage: `url(${bannerArt(p.mcVersion).src})`, backgroundPosition: bannerArt(p.mcVersion).pos }}>
+                <button type="button" className="vpin" aria-label={p.pinned ? 'Unpin' : 'Pin'} onClick={e => { e.stopPropagation(); void pin(p) }}>{p.pinned ? '★' : '☆'}</button>
+                <div className="vtitle"><ProfileIcon profile={p} size={52} /><div><h2>{p.name}</h2><small>{profileSubtitle(p)}</small></div></div>
               </div>
-              <div className="inner">
-                <div className="spread"><h2>{p.name}</h2><Btn v="ghost" aria-label={p.pinned ? 'Unpin' : 'Pin'} onClick={() => void pin(p)}>{p.pinned ? '★' : '☆'}</Btn></div>
-                <small>{p.loader === 'fabric' ? 'Fabric' : 'Vanilla'} · {running ? 'Running' : p.lastPlayed ? timeAgo(p.lastPlayed) : 'Not played yet'}</small>
+              <div className="vbody">
                 <div className="nflex">
-                  <PlayButton state={states[p.id]} onClick={() => onLaunch(p.id)} className="h-[35px] flex-1" label={`Play ${p.name}`} idleText="Play now" />
-                  <Btn onClick={() => onOpen(p.id)}>Manage</Btn>
+                  <PlayButton state={states[p.id]} onClick={() => onLaunch(p.id)} className="h-[42px] flex-1" label={`Play ${p.name}`} idleText="Play now" />
+                  <Btn className="big sq" aria-label={`${p.name} settings`} title="Version settings" onClick={() => onOpen(p.id)}><Icon name="settings" /></Btn>
                 </div>
+                <small className="vfoot"><Icon name="clock" size={13} /> {running ? 'Running now' : p.lastPlayed ? timeAgo(p.lastPlayed) : 'Not played yet'}</small>
               </div>
             </div>)
         })}

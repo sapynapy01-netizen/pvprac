@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import skinDefault from '../assets/nocturne/skin.png'
+import skinDefault from '../assets/nocturne/steve.png'
 import { normaliseSkin } from './Player'
 import { useNocturne } from '../lib/prefs'
 
@@ -113,7 +113,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     kick()
   }
   const aw = slim ? 15 : 20, armL = slim ? 9 : 4
-  const ov = 2.5
+  const ov = 3
   const parts = (t: string) => [
     cube(t, 40, 40, 40, [0, 0, 8, 8, 8], 24, 0, 'head'),
     cube(t, 40, 60, 20, [16, 16, 8, 12, 4], 24, 40, 'torso'),
@@ -121,7 +121,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     cube(t, aw, 60, 20, [32, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left'),
     cube(t, 20, 60, 20, [0, 16, 4, 12, 4], 24, 100, 'leg left'),
     cube(t, 20, 60, 20, [16, 48, 4, 12, 4], 44, 100, 'leg right'),
-    cube(t, 40, 40, 40, [32, 0, 8, 8, 8], 24, 0, 'head hat', 10),
+    cube(t, 40, 40, 40, [32, 0, 8, 8, 8], 24, 0, 'head hat', 6),
     cube(t, 40, 60, 20, [16, 32, 8, 12, 4], 24, 40, 'torso jacket', ov),
     cube(t, aw, 60, 20, [40, 32, slim ? 3 : 4, 12, 4], armL, 40, 'arm right sleeve', ov),
     cube(t, aw, 60, 20, [48, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left sleeve', ov),

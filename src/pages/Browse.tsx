@@ -1,3 +1,4 @@
+import { NSelect } from '../components/NSelect'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FolderPlus, Layers, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import type { BrowseHit, InstalledItem, Profile, ProjectType } from '@shared/types'
@@ -89,7 +90,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
   return (
     <div className="flex h-full flex-col px-5 pb-4 pt-5">
       <div className="head spread" style={{ alignItems: 'flex-start' }}>
-        <div><h1>Mods &amp; Packs</h1><p className="muted">Discover content for your Minecraft installation.</p></div>
+        <div><h1>Mods &amp; Packs</h1></div>
         <div className="nflex">
           <button onClick={() => onInstalled(profile.id)} className="nb nflex"><Layers size={17} />Mods Installed{installed.length > 0 && <span className="rounded-md bg-white/15 px-1.5 text-xs">{installed.length}</span>}</button>
           {type === 'mod' && <button onClick={() => void openMods()} className="nb nflex"><FolderPlus size={17} />Add Your Own Mods</button>}
@@ -104,20 +105,24 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
       {note && <p role="status" className="mt-3 rounded-lg border border-line bg-white/[0.04] px-3 py-2 text-sm text-mist/75">{note}</p>}
 
       <div className="flex min-h-0 flex-1 gap-4">
-        <aside className="panel w-56 shrink-0 overflow-y-auto !p-3">
-          <div className="flex items-center gap-2"><SlidersHorizontal size={17} className="text-accent" /><h3>Filters</h3></div>
-          <div className="mt-4 text-xs font-semibold uppercase tracking-wider text-mist/45">Install into</div>
-          <span className="nb mt-2 !flex !justify-start !p-1 !pl-2"><ProfileIcon profile={profile} size={22} />
-            <select aria-label="Target profile" className="w-full bg-transparent py-1.5 pr-2 text-sm text-mist outline-none" value={profile.id} onChange={e => onProfile(e.target.value)}>
-              {profiles.map(p => <option key={p.id} value={p.id} className="bg-night">{p.name}</option>)}
-            </select></span>
-          <div className="mt-5 text-xs font-semibold uppercase tracking-wider text-mist/45">Game version</div>
-          <div className="mt-2 rounded-lg border border-line bg-white/[0.045] px-3 py-2 text-sm">{profile.mcVersion}</div>
-          {type === 'mod' && <><div className="mt-5 text-xs font-semibold uppercase tracking-wider text-mist/45">Active mod loader</div><div className="mt-2 rounded-lg border border-line bg-white/[0.045] px-3 py-2 text-sm capitalize">{profile.loader}</div></>}
-          {activeFilters.map(group => <section key={group.heading} className="mt-5 border-t border-white/10 pt-4"><h3 className="mb-2 text-sm font-semibold">{group.heading}</h3><div className="flex flex-col gap-1.5">
-            {group.values.map(c => <label key={c} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs capitalize text-mist/75 hover:bg-white/5"><input type="checkbox" checked={category === c} onChange={e => setCategory(e.target.checked ? c : '')} className="accent-[rgb(var(--accent))]" />{c.replaceAll('-', ' ')}</label>)}
-          </div></section>)}
-          <div className="mt-5 border-t border-white/10 pt-4 text-xs text-mist/45">{installedCount} installed in this category</div>
+        <aside className="panel nfilters shrink-0 overflow-y-auto">
+          <div className="fhead"><SlidersHorizontal size={15} /> Filters</div>
+          <label className="flabel">Install into</label>
+          <NSelect aria-label="Target profile" value={profile.id} onChange={e => onProfile(e.target.value)}>
+            {profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </NSelect>
+          <div className="chips" style={{ marginTop: 10 }}>
+            <span className="chip fixed">{profile.mcVersion}</span>
+            {type === 'mod' && <span className="chip fixed" style={{ textTransform: 'capitalize' }}>{profile.loader}</span>}
+          </div>
+          {activeFilters.map(group => (
+            <section key={group.heading}>
+              <label className="flabel">{group.heading}</label>
+              <div className="chips">
+                {group.values.map(c => <button key={c} type="button" aria-pressed={category === c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => setCategory(category === c ? '' : c)}>{c.replaceAll('-', ' ')}</button>)}
+              </div>
+            </section>))}
+          <div className="fcount">{installedCount} installed in this category</div>
         </aside>
 
         <div className="min-w-0 flex-1 overflow-y-auto pr-1">
