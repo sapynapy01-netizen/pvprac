@@ -2,7 +2,7 @@ import { NSelect } from './NSelect'
 import { useEffect, useMemo, useState } from 'react'
 import type { AnyWorld, McVersionInfo, Profile } from '@shared/types'
 import { Banner } from './Banner'
-import { supportedVersion } from '../lib/versions'
+import { sortVersions, supportedVersion } from '../lib/versions'
 import { Btn, Field, Modal } from './N'
 
 const clean = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
@@ -25,7 +25,7 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated }: { ini
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const apply = (list: McVersionInfo[]) => { const ok = list.filter(supportedVersion); setVersions(ok); setVersion(v => v || ok.find(x => x.type === 'release')?.id || '') }
+  const apply = (list: McVersionInfo[]) => { const ok = sortVersions(list.filter(supportedVersion)); setVersions(ok); setVersion(v => v || ok.find(x => x.type === 'release')?.id || '') }
   const load = () => { setLoadError(''); window.api.versions().then(r => apply(r.versions)).catch(e => setLoadError(clean(e))) }
   useEffect(() => {
     const off = window.api.onVersionsUpdated(r => apply(r.versions))

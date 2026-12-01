@@ -45,3 +45,9 @@
 - Banners: art always matches the game generation (1.18 Deep Dark, 1.19 The Wild, 1.21 Trial Chambers…); each exact version gets its own crop, zoom, colour grade and glow.
 - Mods filter overlap fixed (a CSS class clashed with Tailwind's "fixed").
 - Versions: sort menu, played time on cards, "New version" card.
+
+## 0.6.4
+- Home: smaller text-free hero with the character centred and a name tag; no play bar, no playtime panel; Latest news column replaces the side panels; Last played shown as large Dawn-style cards.
+- Versions page uses the same wide cards (no dashed new-version tile).
+- Oldest version offered anywhere is 1.8.9 (list is newest first and ends at 1.8.9).
+- Rail: larger icons, neutral until the page is open (then red); the hover label disappears when you press the icon.

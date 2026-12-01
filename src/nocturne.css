@@ -155,3 +155,57 @@ input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:
 .vnew{display:grid;place-items:center;align-content:center;gap:10px;min-height:290px;border-style:dashed;border-color:#3a3a42;background:#0d0d1180;color:#c9c7ce;cursor:pointer;font-size:14px}
 .vnew:hover{border-color:var(--red);color:#fff}
 .vnew .plus{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#e43b5122;color:#ff6479}
+
+/* ---- v0.6.4 ---- */
+/* rail: big neutral icons; only the open page's icon is coloured */
+.app{grid-template-columns:78px 1fr}
+@media(max-width:700px){.app{grid-template-columns:56px 1fr}}
+.rail{padding:14px 10px;gap:10px;align-items:center}
+.rail button{width:56px;height:54px;border-radius:14px;color:#8d8b96;background:transparent;border:0}
+.rail button .icon{width:28px;height:28px;stroke:currentColor;filter:none}
+.rail button:hover{background:#17171b;color:#f4f3f5}
+.rail button.on{background:#1c1c21;color:#ff4d63}
+.rail button.on .icon{stroke:currentColor;filter:none}
+.rail button:hover:after{left:66px;opacity:0;animation:tip 2.2s .3s ease both}
+.rail button[data-off]:after,.rail button:active:after,.rail button:focus:after{display:none!important}
+/* hero: compact, centred, no text */
+.homemain .hero{flex:1 1 0;min-height:300px;max-height:46vh}
+.hero .stage{right:auto;left:0;width:100%}
+.hero-copy{display:none}
+.nametag{left:50%;top:calc(50% - 80px*var(--s) - 58px);display:grid;gap:0;text-align:center;line-height:1.25;padding:6px 16px;border:0;background:#2a2a2fb8;backdrop-filter:blur(6px);color:#fff;pointer-events:auto;cursor:pointer}
+.nametag b{font-size:16px}
+.nametag small{font-size:11px;color:#d6d4da}
+.nametag:hover{background:#3a2229cc}
+.hero-bottom{left:16px;right:16px;bottom:14px}
+.hero-bottom .sq{width:40px;height:40px;padding:0;display:inline-grid;place-items:center}
+.hero-bottom .dots button{width:22px;height:5px}
+/* wide version cards (Home + Versions) */
+.lastlist{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;border:0;background:none}
+.prow{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:14px;padding:12px 18px;min-height:96px;border:1px solid var(--line);border-radius:16px;background:#0d0d11;flex:1 1 auto;max-height:150px;transition:border-color .2s,transform .2s}
+.prow.big{min-height:124px}
+.prow:hover{border-color:#6a3c46}
+.prow.live{border-color:var(--red)}
+.prow:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#060609f5 0%,#060609d0 42%,#060609a8 100%)}
+.prow .bannerbg{z-index:-2}
+.picon{border:0;background:none;padding:0;cursor:pointer;flex:none;display:block}
+.pinfo{flex:1;min-width:0}
+.pinfo h3{font-size:19px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow.big .pinfo h3{font-size:23px}
+.pinfo small{display:block;margin-top:3px;color:#cfcdd4;font-size:13px}
+.pinfo .star{color:#ffd36b}
+.vrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:14px}
+.vrows .prow{max-height:none}
+@media(max-width:700px){.vrows{grid-template-columns:1fr}}
+/* news column */
+.newscol{display:flex;flex-direction:column;gap:12px;min-height:0}
+.newscol .sectionhead{flex:none;margin:0}
+.newscol h2{font-size:17px;display:flex;align-items:center}
+.newscard{position:relative;isolation:isolate;overflow:hidden;flex:1 1 0;min-height:92px;max-height:190px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:3px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:#0d0d11;cursor:pointer;color:var(--text);transition:border-color .2s}
+.newscard:hover{border-color:#6a3c46}
+.newscard:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#060609f2 0%,#060609b0 60%,#06060980 100%)}
+.newscard .newsbg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center}
+.newscard b{font-size:15px;line-height:1.25}
+.newscard small{color:#c9c7ce}
+.newscard .tag{position:absolute;top:12px;left:14px}
+.homegrid.fill{grid-template-columns:minmax(0,1fr) 330px}
+@media(max-width:1180px){.homegrid.fill{grid-template-columns:1fr}.newscol{flex-direction:row;flex-wrap:wrap}.newscard{flex:1 1 220px}}

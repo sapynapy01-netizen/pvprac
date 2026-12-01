@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Box, Clock, Compass, Copy, FolderOpen, Globe, Layers, RefreshCw, ScrollText, Search, Settings2, Trash2, Wrench, X } from 'lucide-react'
 import type { CrashAnalysis, InstalledItem, LaunchState, McVersionInfo, MigrateResult, Profile, SystemInfo, WorldEntry } from '@shared/types'
 import { Banner } from '../components/Banner'
-import { supportedVersion } from '../lib/versions'
+import { sortVersions, supportedVersion } from '../lib/versions'
 import { PlayButton } from '../components/PlayButton'
 import { ModInstallDialog } from '../components/ModInstallDialog'
 import { CrashHelper } from '../components/CrashHelper'
@@ -53,7 +53,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
   const save = async (patch: Partial<Profile>) => { try { await window.api.profiles.update(profile.id, patch); await onChanged() } catch (e) { setMsg(clean(e)) } }
   const maxRam = sys ? Math.max(2048, Math.min(16384, Math.floor((sys.totalMemMb * 0.75) / 512) * 512)) : 8192
   const shown = useMemo(() => items.filter(i => (filter === 'all' || i.type === filter) && i.title.toLowerCase().includes(q.toLowerCase())), [items, filter, q])
-  const verList = useMemo(() => versions.filter(v => supportedVersion(v) && (snap || v.type === 'release') && (profile.loader !== 'fabric' || v.fabric)), [versions, snap, profile.loader])
+  const verList = useMemo(() => sortVersions(versions.filter(v => supportedVersion(v) && (snap || v.type === 'release') && (profile.loader !== 'fabric' || v.fabric))), [versions, snap, profile.loader])
 
   const openVersion = async () => {
     setResult(null); setVerOpen(true); setPick(profile.mcVersion)

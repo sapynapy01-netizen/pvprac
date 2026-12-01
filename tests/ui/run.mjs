@@ -114,7 +114,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     // instance page
     await page.goto('http://localhost:4173/'); await page.waitForTimeout(800)
     await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(400)
-    const card = page.locator('.vcard').first(); if (await card.count()) { await shot('versions-cards'); await card.locator('.vbanner').first().click(); await shot('instance') }
+    const card = page.locator('.prow').first(); if (await card.count()) { await shot('versions-cards'); await card.locator('.picon').first().click(); await shot('instance') }
   }
   await page.close()
 }

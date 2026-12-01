@@ -102,7 +102,7 @@ export default function App() {
             <main className="pagewrap">
               {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
-                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
+                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={() => setBell(true)} onCreateVersion={v => newVersion(v)} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
               {page === 'wardrobe' && <Wardrobe account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
