@@ -47,14 +47,14 @@ pub async fn install(app: tauri::AppHandle) -> Result<(), String> {
         // never runs through `start`, so no extra console window is ever created for it.
         let app_exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let script = format!(
-            "@echo off\r\ntimeout /t 3 /nobreak >nul\r\n\"{inst}\" /S\r\nstart \"\" \"{app}\"\r\n(goto) 2>nul & del \"%~f0\"\r\n",
+            "@echo off\r\nping -n 4 127.0.0.1 >nul\r\n\"{inst}\" /S\r\nstart \"\" \"{app}\"\r\n(goto) 2>nul & del \"%~f0\"\r\n",
             inst = dest.to_string_lossy(), app = app_exe.to_string_lossy());
         let bat = std::env::temp_dir().join("pvprac-update.bat");
         std::fs::write(&bat, script).map_err(|e| e.to_string())?;
         #[cfg(windows)] use std::os::windows::process::CommandExt as _;
         let mut cmd = std::process::Command::new("cmd");
-        cmd.args(["/c", &bat.to_string_lossy()]);
-        #[cfg(windows)] { cmd.creation_flags(0x0800_0000 | 0x0000_0008); } // CREATE_NO_WINDOW | DETACHED_PROCESS
+        cmd.args(["/c", &bat.to_string_lossy()]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+        #[cfg(windows)] { cmd.creation_flags(0x0800_0000 | 0x0000_0200); } // CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP. (DETACHED_PROCESS must not be combined with CREATE_NO_WINDOW: it makes cmd open its own visible console.)
         cmd.spawn().map_err(|e| e.to_string())?;
         app.exit(0);
         Ok(())

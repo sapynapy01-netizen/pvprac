@@ -17,7 +17,7 @@ export function ProfileRow({ p, state, big, onLaunch, onOpen, onPin }: {
   return (
     <div className={`prow ${big ? 'big' : ''} ${running ? 'live' : ''}`}>
       <Banner mc={p.mcVersion} />
-      <button type="button" className="picon" aria-label={`Open ${p.name}`} onClick={onOpen}><ProfileIcon profile={p} size={big ? 76 : 60} /></button>
+      <button type="button" className="picon" aria-label={`Open ${p.name}`} onClick={onOpen}><ProfileIcon profile={p} size={big ? 72 : 56} tilt={-10} /></button>
       <div className="pinfo">
         <h3>{p.name}{onPin
           ? <button type="button" className="starbtn" aria-label={p.pinned ? 'Unpin' : 'Pin'} title={p.pinned ? 'Unpin' : 'Pin to the top'} onClick={onPin}>{p.pinned ? '★' : '☆'}</button>

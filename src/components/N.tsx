@@ -26,14 +26,18 @@ export function Field({ title, desc, children }: { title: ReactNode; desc?: Reac
 
 export function Tag({ children, red }: { children: ReactNode; red?: boolean }) { return <span className={`tag ${red ? 'red' : ''}`}>{children}</span> }
 
-/** The design's dialog: dark overlay, titled card, buttons in the footer. */
-export function Modal({ title, onClose, children, footer, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+/** The dialog: icon tile + title + subtitle + close button in a header, content, and a footer with the actions. */
+export function Modal({ title, subtitle, icon, onClose, children, footer, wide }: { title: ReactNode; subtitle?: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [onClose])
   return (
     <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <section role="dialog" aria-modal="true" className="modal" style={wide ? { width: 'min(720px,96vw)' } : undefined}>
-        <div className="spread" style={{ marginBottom: 15 }}><h2>{title}</h2><Btn v="ghost" aria-label="Close" onClick={onClose}>✕</Btn></div>
-        {children}
+      <section role="dialog" aria-modal="true" className="modal" style={wide ? { width: 'min(760px,96vw)' } : undefined}>
+        <div className="mhead">
+          {icon && <span className="mico">{icon}</span>}
+          <div className="spacer"><h2>{title}</h2>{subtitle && <small>{subtitle}</small>}</div>
+          <button type="button" className="nb mclose" aria-label="Close" onClick={onClose}>✕</button>
+        </div>
+        <div className="mbody">{children}</div>
         {footer && <footer>{footer}</footer>}
       </section>
     </div>)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/types'
-import { Btn, PageHead } from '../components/N'
+import { Btn } from '../components/N'
 import { ProfileRow } from '../components/ProfileRow'
 import { useNews } from '../lib/news'
 import { Icon } from '../components/Icon'
@@ -72,7 +72,6 @@ export function Home(p: {
   const items = news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   return (
     <div className="page home">
-      <PageHead title="Home" />
       <div className="homegrid fill">
         <div className="homemain">
           <div className="hero" ref={heroRef}>

@@ -1,7 +1,8 @@
 import { NSelect } from './NSelect'
 import { useEffect, useMemo, useState } from 'react'
 import type { AnyWorld, McVersionInfo, Profile } from '@shared/types'
-import { Banner } from './Banner'
+import { allBanners } from '../lib/banners'
+import { Icon } from './Icon'
 import { sortVersions, supportedVersion } from '../lib/versions'
 import { Btn, Field, Modal } from './N'
 
@@ -66,23 +67,28 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated }: { ini
       </Modal>)
   }
 
+  const arts = allBanners
   return (
-    <Modal title="Choose a version" onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn v="primary" disabled={!version || busy} onClick={() => void create()}>{busy ? 'Creating…' : 'Create version'}</Btn></>}>
-      <div className="banner">
-        <Banner mc={version || '1.21'} />
-        <div><div className="tiny">Java Edition</div><h1>{version || '-'}</h1></div>
+    <Modal wide title="New version" subtitle="Pick how you want to play and which Minecraft version." icon={<Icon name="plus" />} onClose={onClose}
+      footer={<><Btn className="big" onClick={onClose}>Cancel</Btn><Btn v="primary" className="big" disabled={!version || busy} onClick={() => void create()}>{busy ? 'Creating…' : 'Create version'}</Btn></>}>
+      <div className="kinds">
+        <button type="button" className={`kind ${loader === 'vanilla' ? 'on' : ''}`} onClick={() => setLoader('vanilla')}>
+          <div className="kart" style={{ backgroundImage: `url(${arts[4] ?? ''})` }} />
+          <div className="kbody"><h3>Vanilla</h3><p>The original Minecraft, exactly as Mojang ships it.</p>
+            <ul><li className="yes">Official game, no changes</li><li className="no">No mods, shaders need a loader</li></ul></div>
+        </button>
+        <button type="button" className={`kind ${loader === 'fabric' ? 'on' : ''}`} disabled={!!info && !info.fabric} onClick={() => setLoader('fabric')}>
+          <div className="kart" style={{ backgroundImage: `url(${arts[20] ?? arts[11] ?? ''})` }} />
+          <div className="kbody"><h3>Fabric <span className="rec">Mods</span></h3><p>{info && !info.fabric ? 'Fabric is not available for this version.' : 'A light mod loader for performance mods and more.'}</p>
+            <ul><li className="yes">Install mods from Mods &amp; Packs</li><li className="yes">Resource packs and shaders</li></ul></div>
+        </button>
       </div>
-      <label>Mod loader</label>
-      <NSelect value={loader} onChange={e => setLoader(e.target.value as 'vanilla' | 'fabric')}>
-        <option value="vanilla">Vanilla</option>
-        <option value="fabric" disabled={!!info && !info.fabric}>Fabric{info && !info.fabric ? ' (not available for this version)' : ''}</option>
-      </NSelect>
-      <label>Other versions</label>
+      <label>Minecraft version</label>
       {loadError
         ? <p className="muted">{loadError} <Btn v="ghost" onClick={load}>Try again</Btn></p>
         : <NSelect value={version} onChange={e => setVersion(e.target.value)} disabled={!versions}>{!versions && <option>Loading…</option>}{shown.map(v => <option key={v.id} value={v.id}>{v.id}{v.type === 'snapshot' ? ' (snapshot)' : ''}</option>)}</NSelect>}
       <Field title="Show snapshots" desc="Include test versions in the list"><input type="checkbox" checked={snapshots} onChange={e => setSnapshots(e.target.checked)} /></Field>
-      <label>Profile name</label>
+      <label>Name</label>
       <input placeholder="Automatically generated" maxLength={32} value={name} onChange={e => setName(e.target.value)} />
       <Field title="Copy worlds" desc={picked.size ? `${picked.size} selected` : 'Optional'}><Btn onClick={() => setChoosing(true)}>Choose</Btn></Field>
       {error && <p role="alert" style={{ color: '#ff8fa0', marginTop: 8 }}>{error}</p>}

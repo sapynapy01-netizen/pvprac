@@ -69,6 +69,10 @@ export default function App() {
     document.documentElement.style.setProperty('--bgsteps', String(Math.max(1, Math.round((settings.backgroundFps ?? 24) * 40))))
   }, [settings?.uiScale, settings?.animations, settings?.backgroundFps, gameRunning])
 
+  const { news: newsList } = useNews()
+  const latestNews = newsList[0]?.version ?? ''
+  const [seenNews, setSeenNews] = useState(() => { try { return localStorage.getItem('pvprac-news-seen') ?? '' } catch { return '' } })
+  const openBell = () => { setBell(true); setSeenNews(latestNews); try { localStorage.setItem('pvprac-news-seen', latestNews) } catch { /* ignore */ } }
   const accountSkin = useSkin(accounts.find(a => a.id === settings?.selectedAccount) ?? null)
   if (!settings) return null
   const account = accounts.find(a => a.id === settings.selectedAccount) ?? null
@@ -92,7 +96,7 @@ export default function App() {
 
   return (
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
-      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} onBell={() => setBell(true)} />
+      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
       <BigTip />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <div className="app">
@@ -102,7 +106,7 @@ export default function App() {
             <main className="pagewrap">
               {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
-                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={() => setBell(true)} onCreateVersion={v => newVersion(v)} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
+                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
               {page === 'wardrobe' && <Wardrobe account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
