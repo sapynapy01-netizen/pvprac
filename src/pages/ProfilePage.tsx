@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Box, Clock, Compass, Copy, FolderOpen, Globe, Layers, RefreshCw, ScrollText, Search, Settings2, Trash2, Wrench, X } from 'lucide-react'
 import type { CrashAnalysis, InstalledItem, LaunchState, McVersionInfo, MigrateResult, Profile, SystemInfo, WorldEntry } from '@shared/types'
-import { bannerArt } from '../lib/banners'
+import { Banner } from '../components/Banner'
 import { supportedVersion } from '../lib/versions'
 import { PlayButton } from '../components/PlayButton'
 import { ModInstallDialog } from '../components/ModInstallDialog'
@@ -92,8 +92,8 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
         {/* ---------- left: profile card ---------- */}
         <aside className="space-y-3">
           <div className="overflow-hidden rounded-lg border border-line bg-[#131316] shadow-xl">
-            <div className="relative flex h-36 items-center justify-center overflow-hidden">
-              <img src={bannerArt(profile.mcVersion).src} style={bannerArt(profile.mcVersion).style} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+            <div className="relative isolate flex h-36 items-center justify-center overflow-hidden">
+              <Banner mc={profile.mcVersion} />
               <div className="absolute inset-0 bg-gradient-to-t from-[#131316] via-black/20 to-black/10" />
               <div className="relative"><ProfileIcon profile={profile} size={72} /></div>
             </div>

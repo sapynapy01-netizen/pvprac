@@ -4,7 +4,7 @@ const out = 'tests/ui/out'; fs.mkdirSync(out, { recursive: true })
 const errors = []; const report = []
 process.on('uncaughtException', e => { report.push('CRASH: ' + e.message.split('\n')[0]); fs.writeFileSync(out + '/report.txt', report.join('\n') + '\nERRORS:\n' + errors.join('\n')); process.exit(0) })
 const b = await chromium.launch({ args: ['--no-sandbox'] })
-for (const [w, h] of [[1280, 800], [1000, 600]]) {
+for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   const page = await b.newPage({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' })
   page.on('pageerror', e => errors.push(`${w}: ${e.message}`)); page.on('console', m => { if (m.type() === 'error') errors.push(`${w} console: ${m.text()}`) })
   await page.addInitScript({ path: 'tests/ui/mock.js' })
@@ -91,7 +91,7 @@ for (const [w, h] of [[1280, 800], [1000, 600]]) {
     const ra = await yawOf(); await page.waitForTimeout(3500); check('reduced motion: no auto-rotate', Math.abs((await yawOf()) - ra) < 0.5)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.getByRole('checkbox', { name: 'Auto-rotate' }).uncheck(); await top(); await page.getByRole('checkbox', { name: 'Inertia' }).uncheck()
-    for (const [mode, sel] of [['Wave', '.arm.right'], ['Walk', '.leg'], ['Run', '.leg'], ['Idle', '.arm'], ['Spin', '.pose'], ['Jump', '.pose']]) {
+    for (const [mode, sel] of [['Wave', '.arm.left'], ['Walk', '.leg'], ['Run', '.leg'], ['Idle', '.arm'], ['Spin', '.pose'], ['Jump', '.pose']]) {
       await page.getByRole('button', { name: mode, exact: true }).click()
       const t = stage.locator('.model ' + sel).first()
       const read = () => t.evaluate(e => { const c = getComputedStyle(e); return c.transform + '|' + c.translate })

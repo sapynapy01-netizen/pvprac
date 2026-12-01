@@ -1,7 +1,7 @@
 import { NSelect } from './NSelect'
 import { useEffect, useMemo, useState } from 'react'
 import type { AnyWorld, McVersionInfo, Profile } from '@shared/types'
-import { bannerArt } from '../lib/banners'
+import { Banner } from './Banner'
 import { supportedVersion } from '../lib/versions'
 import { Btn, Field, Modal } from './N'
 
@@ -68,7 +68,8 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated }: { ini
 
   return (
     <Modal title="Choose a version" onClose={onClose} footer={<><Btn onClick={onClose}>Cancel</Btn><Btn v="primary" disabled={!version || busy} onClick={() => void create()}>{busy ? 'Creating…' : 'Create version'}</Btn></>}>
-      <div className="banner" style={{ backgroundImage: `url(${bannerArt(version || '1.21').src})`, backgroundPosition: bannerArt(version || '1.21').style.backgroundPosition }}>
+      <div className="banner">
+        <Banner mc={version || '1.21'} />
         <div><div className="tiny">Java Edition</div><h1>{version || '-'}</h1></div>
       </div>
       <label>Mod loader</label>

@@ -6,7 +6,7 @@ const list = Object.keys(files).sort().map(k => files[k])
 
 // minor version -> banner number (1-based). 1.21 gets the Trial Chambers art, 1.20 the raid art, and so on.
 const BY_MINOR: Record<number, number> = { 8: 6, 9: 3, 10: 2, 11: 9, 12: 4, 13: 5, 14: 1, 15: 7, 16: 12, 17: 10, 18: 15, 19: 14, 20: 11, 21: 13 }
-const SPARE = [17, 18, 19, 20, 8, 16]
+const SPARE = [17, 19, 20, 16, 8, 5, 2, 4]
 
 function hash(id: string) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h }
 
@@ -18,17 +18,35 @@ export function bannerFor(mc: string): string {
 }
 export const allBanners = list
 
-/** Every exact version gets artwork from the bundled Minecraft banners. Base releases keep their signature picture; patches and
- *  snapshots take a picture chosen by their exact version string with their own crop, so neighbours look different. */
-export function bannerArt(mc: string): { src: string; style: CSSProperties; pos: string } {
+/** Which game generation a version string belongs to (release "1.21.4", pre-release "1.21.4-rc1", snapshot "24w14a", new scheme "26.1"). */
+function minorOf(mc: string): number | null {
+  const rel = /^1\.(\d+)/.exec(mc); if (rel) return Number(rel[1])
+  const snap = /^(\d\d)w\d+/.exec(mc)
+  if (snap) { const y = Number(snap[1]); return y <= 21 ? 18 : y === 22 ? 19 : y === 23 ? 20 : 21 }
+  return null
+}
+
+export type BannerSpec = { src: string; style: CSSProperties; base: boolean }
+
+/** Artwork for one exact version. The picture always belongs to the right game generation (1.18 → Deep Dark, 1.19 → The Wild,
+ *  1.21 → Trial Chambers…). Base releases show it uncropped; every other release, patch, pre-release and snapshot gets the same
+ *  family art with its own crop, zoom, colour grade and light glow, derived from the exact version string, so no two versions match. */
+export function bannerSpec(mc: string): BannerSpec {
+  const minor = minorOf(mc)
+  const idx = minor !== null && BY_MINOR[minor] ? BY_MINOR[minor] : SPARE[hash(mc) % SPARE.length]
+  const src = list[Math.min(list.length - 1, Math.max(0, idx - 1))] ?? ''
   const m = /^1\.(\d+)(?:\.(\d+))?$/.exec(mc)
-  const isBase = !!m && (m[2] === undefined || m[2] === '0')
-  if (isBase && BY_MINOR[Number(m![1])]) {
-    const idx = BY_MINOR[Number(m![1])]
-    return { src: list[Math.min(list.length - 1, Math.max(0, idx - 1))] ?? '', style: {}, pos: 'center' }
+  if (!!m && (m[2] === undefined || m[2] === '0')) return { src, base: true, style: { backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center' } }
+  const h = hash(mc) >>> 0, h2 = hash(mc + '#') >>> 0
+  const zoom = 135 + (h % 75), x = 8 + (h2 % 85), y = 10 + ((h2 >>> 8) % 80)
+  const hue = ((h >>> 5) % 50) - 25, sat = 100 + ((h >>> 11) % 35), br = 94 + ((h >>> 17) % 14)
+  const gx = 10 + ((h2 >>> 4) % 80), gy = 5 + ((h2 >>> 12) % 60), gh = (h >>> 3) % 360
+  return {
+    src, base: false,
+    style: {
+      backgroundImage: `radial-gradient(circle at ${gx}% ${gy}%, hsl(${gh} 90% 62% / .30), transparent 46%), url(${src})`,
+      backgroundSize: `auto, ${zoom}%`, backgroundPosition: `center, ${x}% ${y}%`,
+      filter: `hue-rotate(${hue}deg) saturate(${sat}%) brightness(${br}%)`
+    }
   }
-  const h = hash(mc)
-  const x = 15 + (h % 71), y = 20 + ((h >>> 8) % 61)
-  const pos = `${x}% ${y}%`
-  return { src: list[(h >>> 4) % Math.max(1, list.length)] ?? '', style: { objectPosition: pos }, pos }
 }

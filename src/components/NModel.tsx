@@ -129,9 +129,8 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     cube(t, 20, 60, 20, [0, 48, 4, 12, 4], 44, 100, 'leg right pant', ov)
   ]
   return (
-    <div ref={stage} className={`stage no-drag ${className}`} aria-label="Drag to rotate player preview, scroll to zoom, double-click to reset"
+    <div ref={stage} className={`stage no-drag ${className}`} aria-label="Drag to rotate the player preview, double-click to reset"
       onPointerDown={onDown} onDragStart={e => e.preventDefault()} onContextMenu={e => e.preventDefault()}
-      onWheel={e => { const c = cam.current; c.zoom = Math.max(0.6, Math.min(1.8, c.zoom - e.deltaY * 0.001)); paint() }}
       onDoubleClick={() => { const c = cam.current; c.yaw = -22; c.pitch = -8; c.zoom = 1; c.vel = 0; paint(); report.current(-22) }}>
       <div ref={model} className={`model ${shown}`} style={{ ['--yaw' as string]: `${yaw}deg` }}>
         <div className="pose">
