@@ -5,7 +5,7 @@ import { Rail } from './components/Rail'
 import type { Page } from './components/TitleBar'
 import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
-import { Logo } from './components/Icon'
+import { Icon, Logo } from './components/Icon'
 import { Home, useSkin } from './pages/Home'
 import { useNews } from './lib/news'
 import { useNocturne } from './lib/prefs'
@@ -149,7 +149,7 @@ function Notifications({ onClose, onCreate }: { onClose: () => void; onCreate: (
   const { news } = useNews()
   const items = news.filter(n => n.type === 'release').slice(0, 2).concat(news.filter(n => n.type !== 'release').slice(0, 3))
   return (
-    <Modal title="Notifications" onClose={onClose} footer={<Btn onClick={onClose}>Close</Btn>}>
+    <Modal title="Notifications" subtitle="The latest from Minecraft." icon={<Icon name="bell" />} onClose={onClose} footer={<Btn className="big" onClick={onClose}>Close</Btn>}>
       {items.length === 0 && <div className="panel"><h3>Nothing new</h3><small>Latest Minecraft updates show up here when you are online.</small></div>}
       <div className="nstack">
         {items.map(n => (

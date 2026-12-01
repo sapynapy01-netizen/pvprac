@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import type { DeviceCodeInfo, PublicAccount } from '@shared/types'
@@ -29,7 +30,7 @@ export function AccountDialog({ accounts, selected, onClose, onChanged }: {
   }
 
   return (
-    <Modal title="Accounts" onClose={onClose}>
+    <Modal title="Accounts" subtitle="Choose who you play as." icon={<Icon name="user" />} onClose={onClose}>
       {accounts.length > 0 && (
         <div className="list" style={{ marginBottom: 14 }}>
           {accounts.map(a => (

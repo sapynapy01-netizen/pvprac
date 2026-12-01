@@ -73,7 +73,7 @@ export function Wardrobe({ account, onPage }: { account: PublicAccount | null; o
         </div>
       </div>
       {importing && (
-        <Modal title="Import skin PNG" onClose={() => setImporting(false)} footer={<><Btn onClick={() => setImporting(false)}>Cancel</Btn><Btn v="primary" onClick={doImport}>Import</Btn></>}>
+        <Modal title="Import skin PNG" subtitle="Use a 64×64 Minecraft skin." icon={<Icon name="skin" />} onClose={() => setImporting(false)} footer={<><Btn onClick={() => setImporting(false)}>Cancel</Btn><Btn v="primary" onClick={doImport}>Import</Btn></>}>
           <p className="muted">Use a 64 × 64 Minecraft Java classic-arm texture. Preview renders the base layer.</p>
           <label>Skin file</label>
           <input type="file" accept="image/png" onChange={e => setFile(e.target.files?.[0] ?? null)} />
