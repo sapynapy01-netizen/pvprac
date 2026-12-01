@@ -318,3 +318,5 @@ small,.muted{font-size:13px}
 .homemain .hero{max-height:58vh}
 .lastlist{flex:0 0 auto}
 .lastlist .prow.big{max-height:150px;min-height:124px}
+.homemain .hero{max-height:50vh}
+.lastlist .prow.big{max-height:176px}

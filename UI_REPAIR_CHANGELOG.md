@@ -60,3 +60,6 @@
 - New version dialog: Vanilla / Fabric cards, version picker, name, copy worlds; all dialogs share the new header and footer.
 - Rail labels disappear when you press an icon (global tooltip no longer reappears).
 - Bell shows a dot when there is Minecraft news you have not opened.
+
+## 0.6.6
+- Home: character a little smaller and the hero capped at half the window height, with a taller newest-version row so the page stays filled.
