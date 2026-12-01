@@ -38,7 +38,7 @@ export function Profiles({ profiles, states, onLaunch, onOpen, onNew, onChanged 
           return (
             <div key={p.id} className={`vcard ${running ? 'live' : ''}`}>
               <div className="vbanner" onClick={() => onOpen(p.id)}>
-                <Banner mc={p.mcVersion} /> onOpen(p.id)} style={{ backgroundImage: `url(${bannerArt(p.mcVersion).src})`, backgroundPosition: bannerArt(p.mcVersion).pos }}>
+                <Banner mc={p.mcVersion} />
                 <button type="button" className="vpin" aria-label={p.pinned ? 'Unpin' : 'Pin'} onClick={e => { e.stopPropagation(); void pin(p) }}>{p.pinned ? '★' : '☆'}</button>
                 <div className="vtitle"><ProfileIcon profile={p} size={52} /><div><h2>{p.name}</h2><small>{profileSubtitle(p)}</small></div></div>
               </div>
