@@ -362,3 +362,6 @@ small,.muted{font-size:13px}
 .vhero-t b{font-size:26px;letter-spacing:-.5px}
 .vhero-t small{font-size:14px;color:#d6d4dc}
 .modal footer .spacer{flex:1}
+/* app-wide fireplace backdrop */
+.appvid{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:-2;pointer-events:none}
+.apptint{position:fixed;inset:0;z-index:-1;pointer-events:none;background:rgb(5 5 7/var(--tint,.55))}

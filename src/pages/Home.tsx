@@ -15,15 +15,17 @@ import firePoster from '../assets/fireplace.jpg'
 export const SCENES = [{ name: 'Ashen Citadel', src: scene1 }, { name: 'Silent Expanse', src: scene2 }, { name: 'Crimson Woods', src: scene3 }]
 
 /** The fireplace scene behind the character: a muted, looping video that pauses when the window is hidden or animations are off. */
-export function HeroVideo({ play = true }: { play?: boolean }) {
+export function HeroVideo({ play = true, className = 'scenevid', offset = 0 }: { play?: boolean; className?: string; offset?: number }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const v = ref.current; if (!v) return
     const sync = () => { if (play && !document.hidden) void v.play().catch(() => undefined); else v.pause() }
+    const seek = () => { if (offset && v.duration) v.currentTime = offset % v.duration }
+    v.addEventListener('loadedmetadata', seek); if (v.readyState >= 1) seek()
     sync(); document.addEventListener('visibilitychange', sync)
-    return () => document.removeEventListener('visibilitychange', sync)
-  }, [play])
-  return <video ref={ref} className="scenevid" src={fireVideo} poster={firePoster} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />
+    return () => { document.removeEventListener('visibilitychange', sync); v.removeEventListener('loadedmetadata', seek) }
+  }, [play, offset])
+  return <video ref={ref} className={className} src={fireVideo} poster={firePoster} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />
 }
 
 /** Forces a re-render every second so "X seconds ago" labels stay live instead of freezing until something else updates. */
@@ -82,7 +84,7 @@ export function Home(p: {
       <div className="homegrid fill">
         <div className="homemain">
           <div className="hero" ref={heroRef}>
-            <HeroVideo play={p.animate} />
+            <HeroVideo play={p.animate} offset={12} />
             <div className="fog" />
             <div className="particles">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 100}%`, ['--d' as string]: `${5 + (i % 7)}s`, ['--delay' as string]: `-${(i * 0.73).toFixed(2)}s` }} />)}</div>
             <NModel className="" skinUrl={skin?.dataUrl} animation="idle" cape={n.cape} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />

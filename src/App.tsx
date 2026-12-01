@@ -6,7 +6,7 @@ import type { Page } from './components/TitleBar'
 import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
 import { Icon, Logo } from './components/Icon'
-import { Home, useSkin } from './pages/Home'
+import { Home, HeroVideo, useSkin } from './pages/Home'
 import { useNews } from './lib/news'
 import { useNocturne } from './lib/prefs'
 import { toast, useToast } from './lib/toast'
@@ -98,6 +98,8 @@ export default function App() {
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
       <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
       <BigTip />
+      <HeroVideo className="appvid" play={settings.animations !== false && !gameRunning} />
+      <div className="apptint" />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <div className="app">
         <Rail page={page} onPage={go} />
