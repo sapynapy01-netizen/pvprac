@@ -112,8 +112,8 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
             {profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </NSelect>
           <div className="chips" style={{ marginTop: 10 }}>
-            <span className="chip fixed">{profile.mcVersion}</span>
-            {type === 'mod' && <span className="chip fixed" style={{ textTransform: 'capitalize' }}>{profile.loader}</span>}
+            <span className="chip tagonly">{profile.mcVersion}</span>
+            {type === 'mod' && <span className="chip tagonly" style={{ textTransform: 'capitalize' }}>{profile.loader}</span>}
           </div>
           {activeFilters.map(group => (
             <section key={group.heading}>

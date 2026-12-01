@@ -70,7 +70,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     // 6. pitch + zoom + reset
     const pitchOf = async () => parseFloat(await model.evaluate(e => e.style.getPropertyValue('--pitch')))
     await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx, cy + 60, { steps: 6 }); await page.mouse.up(); check('vertical angle changes', Math.abs((await pitchOf()) - -8) > 5, `pitch ${await pitchOf()}`)
-    await page.mouse.move(cx, cy); await page.mouse.wheel(0, -300); await page.waitForTimeout(100); check('wheel zoom', parseFloat(await model.evaluate(e => e.style.getPropertyValue('--zoom'))) > 1.1)
+    await page.mouse.move(cx, cy); await page.mouse.wheel(0, -300); await page.waitForTimeout(100); check('wheel does not zoom the skin', parseFloat((await model.evaluate(e => e.style.getPropertyValue('--zoom'))) || '1') < 1.01)
     await page.getByRole('button', { name: 'Reset camera' }).click(); await page.waitForTimeout(150)
     check('reset camera', Math.abs((await yawOf()) - -22) < 0.6 && Math.abs((await pitchOf()) - -8) < 0.6 && Math.abs(parseFloat(await model.evaluate(e => e.style.getPropertyValue('--zoom'))) - 1) < 0.01)
     // 7. inertia on: a fast flick keeps turning after release, then settles

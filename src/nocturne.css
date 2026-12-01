@@ -104,7 +104,7 @@ input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:
 .chip{border:1px solid #33333a;background:#101013;color:#c9c7ce;border-radius:999px;padding:4px 10px;font-size:12px;text-transform:capitalize;cursor:pointer;transition:all .15s}
 .chip:hover{border-color:#6a3c46;color:#fff}
 .chip.on{background:#3b1921;border-color:#e43b51;color:#fff}
-.chip.fixed{cursor:default;background:#17171b}
+.chip.tagonly{cursor:default;background:#17171b}
 .nfilters .fcount{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:#92929d}
 .nfilters>*{flex:none}
 .rail button:hover:after{opacity:0;animation:tip 2.6s .25s ease both}
@@ -152,3 +152,6 @@ input[type=checkbox]:checked::after{content:'';width:8px;height:4px;border-left:
 .sortsel+.searchbox{margin-left:0}
 .toolbar .tabs{flex:none}
 .vbanner .bannerbg{z-index:-2}
+.vnew{display:grid;place-items:center;align-content:center;gap:10px;min-height:290px;border-style:dashed;border-color:#3a3a42;background:#0d0d1180;color:#c9c7ce;cursor:pointer;font-size:14px}
+.vnew:hover{border-color:var(--red);color:#fff}
+.vnew .plus{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#e43b5122;color:#ff6479}

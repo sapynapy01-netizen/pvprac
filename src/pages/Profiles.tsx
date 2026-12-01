@@ -51,6 +51,7 @@ export function Profiles({ profiles, states, onLaunch, onOpen, onNew, onChanged 
               </div>
             </div>)
         })}
+        {shown.length > 0 && <button type="button" className="vcard vnew" onClick={onNew}><span className="plus"><Icon name="plus" size={26} /></span><b>New version</b></button>}
         {shown.length === 0 && <div className="empty" style={{ gridColumn: '1 / -1' }}>No matching versions.</div>}
       </div>
     </div>
