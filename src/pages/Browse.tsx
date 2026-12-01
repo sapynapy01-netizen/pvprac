@@ -129,12 +129,12 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
           <div className="mb-4 flex items-center gap-3"><span className="tag">Relevance</span><span className="text-xs text-mist/45">{total.toLocaleString()} results</span><div className="flex-1"/><span className="text-xs text-mist/45">{hits.length ? `Showing ${hits.length} of ${total.toLocaleString()}` : ''}</span></div>
           {noMods ? <p className="py-10 text-center text-mist/50">Mods need Fabric. Create a Fabric version, or browse modpacks, resource packs, and shaders.</p>
             : error ? <p role="alert" className="py-6 text-red-400">{error} <button className="underline" onClick={() => void run(0)}>Try again</button></p>
-            : <ul className="list">
+            : <ul className="mlist">
                 {hits.map(h => (
-                  <li key={h.id} className="listrow !gap-3">
-                    {h.icon ? <img src={h.icon} alt="" className="modicon !h-10 !w-10 object-cover" /> : <div className="modicon !h-10 !w-10" />}
-                    <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-semibold leading-tight">{h.title} <span className="font-sans text-xs font-normal text-mist/45">by {h.author}</span></div><p className="line-clamp-1 text-xs text-mist/65">{h.description}</p></div>
-                    <div className="flex shrink-0 flex-col items-end gap-2"><button disabled={working.has(h.id) || isInstalled(h)} onClick={() => void install(h.id, h.title)} aria-label={`${type === 'modpack' ? 'Download' : 'Install'} ${h.title}`} className="btn-green h-8 w-28 !px-3 text-sm"><Download size={16} />{isInstalled(h) ? 'Downloaded' : working.has(h.id) ? 'Working…' : type === 'modpack' ? 'Download' : 'Install'}</button><span className="flex items-center gap-1 text-xs text-mist/50"><Download size={12}/>{fmt(h.downloads)}</span></div>
+                  <li key={h.id} className="mrow">
+                    {h.icon ? <img src={h.icon} alt="" className="micon" /> : <div className="micon" />}
+                    <div className="mtxt"><div className="mtitle"><b>{h.title}</b><span>by {h.author}</span></div><p>{h.description}</p></div>
+                    <div className="mact"><button disabled={working.has(h.id) || isInstalled(h)} onClick={() => void install(h.id, h.title)} aria-label={`${type === 'modpack' ? 'Download' : 'Install'} ${h.title}`} className="btn-green minst"><Download size={18} />{isInstalled(h) ? 'Downloaded' : working.has(h.id) ? 'Working…' : type === 'modpack' ? 'Download' : 'Install'}</button><span className="mdl"><Download size={14}/>{fmt(h.downloads)}</span></div>
                   </li>))}
                 {!loading && hits.length === 0 && <li className="py-10 text-center text-mist/50">Nothing found for Minecraft {profile.mcVersion}.</li>}
                 {hits.length > 0 && hits.length < total && <li className="py-3 text-center"><button className="nb" onClick={() => void run(hits.length)}>Show more</button></li>}

@@ -10,7 +10,7 @@ const cube = (tex: string, w: number, h: number, d: number, uv: number[], x: num
   const face = (fw: number, fh: number, fu: number, fv: number, transform: string, style = '') => (
     <div className={`face ${style}`} style={{ width: fw, height: fh, left: (W - fw) / 2, top: (H - fh) / 2, backgroundImage: `url(${tex})`, backgroundPosition: `-${fu * 5}px -${fv * 5}px`, transform }} />)
   return (
-    <div key={cls + x + y + pad} className={`part ${cls}`} style={{ width: W, height: H, left: x - pad / 2, top: y - pad / 2 }}>
+    <div key={cls + x + y + pad} className={`part ${cls}`} style={{ width: W, height: H, left: x - pad / 2, top: y - pad / 2, transformOrigin: `50% ${pad / 2 + (cls.startsWith('arm') ? 6 : 0)}px` }}>
       {face(W, H, u + td, v + td, `translateZ(${D / 2}px)`)}
       {face(W, H, u + td + tw + td, v + td, `rotateY(180deg) translateZ(${D / 2}px)`, 'side')}
       {face(D, H, u, v + td, `rotateY(-90deg) translateZ(${W / 2}px)`, 'side')}

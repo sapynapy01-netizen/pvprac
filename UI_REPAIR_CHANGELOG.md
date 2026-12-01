@@ -63,3 +63,12 @@
 
 ## 0.6.6
 - Home: character a little smaller and the hero capped at half the window height, with a taller newest-version row so the page stays filled.
+
+## 0.6.7
+- Home: the hero scene is now the fireplace video (looped, muted, pauses when the window is hidden).
+- New version is a three-step wizard: Vanilla / Modded, version (big banner + "Other versions"), name and worlds. No plus icon, no snapshots switch.
+- Mods & Packs rows are larger (64px icons, 19px titles, 42px Install button).
+- Copy worlds list laid out properly (checkbox, name, version line, size).
+- Settings gear redrawn; Home icon redrawn; active rail icon is orange on a grey tile.
+- Default character repainted (black hair, white hoodie, black ripped pants).
+- Player model: the sleeve layer now pivots exactly like the arm, so it no longer detaches while the arm moves.

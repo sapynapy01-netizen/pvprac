@@ -125,7 +125,7 @@ export default function App() {
       <Suspense fallback={null}>
         {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
         {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
-        {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}
+        {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onBrowse={() => { setCreateDialog(false); setBrowseSeed(''); setBrowseId(selected); go('browse') }} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}
       </Suspense>
       {bell && <Notifications onClose={() => setBell(false)} onCreate={v => { setBell(false); newVersion(v) }} />}
       {(() => {

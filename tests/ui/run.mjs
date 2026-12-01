@@ -109,7 +109,8 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(300)
     for (const [label, n] of [['New version', 'dlg-create'], ['Steve_Test', 'dlg-account'], ['Notifications', 'dlg-notif']]) {
       const el = page.getByRole('button', { name: label }).first()
-      if (await el.count()) { await el.click(); await shot(n); await page.keyboard.press('Escape'); await page.waitForTimeout(300); const ov = page.locator('.overlay'); if (await ov.count()) await page.mouse.click(5, 5) }
+      if (await el.count()) { await el.click(); await shot(n);
+        if (n === 'dlg-create') { const nx = page.locator('.modal footer .primary'); await nx.click(); await page.waitForTimeout(300); await shot('dlg-create-version'); await page.locator('.nsel').first().click().catch(() => {}); await page.waitForTimeout(250); await shot('dlg-create-versions-open'); await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(150) } await page.keyboard.press('Escape'); await page.waitForTimeout(300); const ov = page.locator('.overlay'); if (await ov.count()) await page.mouse.click(5, 5) }
     }
     // instance page
     await page.goto('http://localhost:4173/'); await page.waitForTimeout(800)

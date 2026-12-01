@@ -9,8 +9,22 @@ import { useNocturne } from '../lib/prefs'
 import scene1 from '../assets/nocturne/scene1.svg'
 import scene2 from '../assets/nocturne/scene2.svg'
 import scene3 from '../assets/nocturne/scene3.svg'
+import fireVideo from '../assets/fireplace.webm'
+import firePoster from '../assets/fireplace.jpg'
 
 export const SCENES = [{ name: 'Ashen Citadel', src: scene1 }, { name: 'Silent Expanse', src: scene2 }, { name: 'Crimson Woods', src: scene3 }]
+
+/** The fireplace scene behind the character: a muted, looping video that pauses when the window is hidden or animations are off. */
+export function HeroVideo({ play = true }: { play?: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = ref.current; if (!v) return
+    const sync = () => { if (play && !document.hidden) void v.play().catch(() => undefined); else v.pause() }
+    sync(); document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [play])
+  return <video ref={ref} className="scenevid" src={fireVideo} poster={firePoster} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />
+}
 
 /** Forces a re-render every second so "X seconds ago" labels stay live instead of freezing until something else updates. */
 export function useTicker(ms = 1000) {
@@ -46,7 +60,7 @@ export function Home(p: {
   onNews: () => void; onCreateVersion: (v: string) => void
 }) {
   useTicker(1000)
-  const [n, setN] = useNocturne()
+  const [n] = useNocturne()
   const [yaw, setYaw] = useState(-22)
   const skin = useSkin(p.account)
   const { news } = useNews()
@@ -57,17 +71,10 @@ export function Home(p: {
     const set = () => el.style.setProperty('--s', String(Math.max(0.9, Math.min(1.5, (el.clientHeight - 70) / 255))))
     set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect()
   }, [])
-  useEffect(() => {
-    if (!n.auto || !p.animate) return
-    const t = setInterval(() => { if (!document.hidden) setN({ scene: (n.scene + 1) % SCENES.length }) }, 8500)
-    return () => clearInterval(t)
-  }, [n.auto, n.scene, p.animate, setN])
 
   const sel = p.profiles.find(x => x.id === p.selected) ?? p.profiles[0] ?? null
   const recent = [...p.profiles].sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).filter(x => !!x.lastPlayed).slice(0, 3)
   if (recent.length === 0 && p.profiles.length > 0) recent.push(sel ?? p.profiles[0])
-  const scene = SCENES[((n.scene % 3) + 3) % 3]
-  const go = (i: number) => setN({ scene: (i + SCENES.length) % SCENES.length })
 
   const items = news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   return (
@@ -75,13 +82,13 @@ export function Home(p: {
       <div className="homegrid fill">
         <div className="homemain">
           <div className="hero" ref={heroRef}>
-            <div className="scene" key={scene.src} style={{ backgroundImage: `url(${scene.src})` }} />
+            <HeroVideo play={p.animate} />
             <div className="fog" />
             <div className="particles">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 100}%`, ['--d' as string]: `${5 + (i % 7)}s`, ['--delay' as string]: `-${(i * 0.73).toFixed(2)}s` }} />)}</div>
             <NModel className="" skinUrl={skin?.dataUrl} animation="idle" cape={n.cape} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             {p.account && <button type="button" className="nametag" onClick={p.onWardrobe}><b>{p.account.name}</b><small>→ Wardrobe</small></button>}
             <div className="hero-bottom">
-              <div className="dots">{SCENES.map((sc, i) => <button key={sc.name} type="button" aria-label={sc.name} title={sc.name} className={`nb ${i === n.scene ? 'on' : ''}`} onClick={() => go(i)} />)}</div>
+              <span />
               <Btn v="ghost" className="sq" aria-label="Customize character" title="Customize character" onClick={p.onWardrobe}><Icon name="skin" /></Btn>
             </div>
           </div>
