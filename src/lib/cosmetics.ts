@@ -33,6 +33,7 @@ const P = {
   rose: { o: '#2e0a1c', a: '#d6457f', b: '#ff8fb8', c: '#8a1f4d', d: '#ffe08a', e: '#fff0f6' }
 }
 const c = (id: string, cat: Cat, name: string, rarity: Rarity, price: number, anim: Anim, sprite: string, pal: Pal, blurb: string): Cosmetic => ({ id, cat, name, rarity, price, anim, sprite, pal, blurb })
+const ct = (id: string, name: string, rarity: Rarity, price: number, tex: Tex, blurb: string): Cosmetic => ({ id, cat: 'cloaks', name, rarity, price, anim: 'float', sprite: 'cape', pal: P.night, blurb, tex, credit: 'Cosmetica community cape' })
 
 export const COSMETICS: Cosmetic[] = [
   ct('cloak-plain', 'Crimson Spine', 'common', 0, { url: capePlain, frames: 4, ms: 900 }, 'A dark red cape with a white spine.'),
@@ -73,5 +74,4 @@ export const COSMETICS: Cosmetic[] = [
   c('emote-gg', 'emotes', 'GG', 'rare', 1100, 'pulse', 'emote-gg', P.mint, 'Good game, every time.'),
   c('emote-fire', 'emotes', 'Fire Up', 'epic', 2600, 'sparkle', 'emote-fire', P.ember, 'Show you are on fire.')
 ]
-const ct = (id: string, name: string, rarity: Rarity, price: number, tex: Tex, blurb: string): Cosmetic => ({ id, cat: 'cloaks', name, rarity, price, anim: 'float', sprite: 'cape', pal: P.night, blurb, tex, credit: 'Cosmetica community cape' })
 export const byId = (id: string) => COSMETICS.find(x => x.id === id)
