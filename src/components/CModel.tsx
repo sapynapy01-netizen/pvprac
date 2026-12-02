@@ -87,10 +87,20 @@ export function wornModel(slot: Slot, id: string, armW = 20): ReactNode {
   return <CGroup key={id} id={id} a={[(b.minX + b.maxX) / 2, b.maxY, (b.minZ + b.maxZ) / 2]} at={`translate3d(${armW / 2}px, 0, 0)`} />
 }
 
+function boundsAll(m: CModelData): Box {
+  const b: Box = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9, minZ: 1e9, maxZ: -1e9 }
+  for (const e of m.els) {
+    b.minX = Math.min(b.minX, e.a[0], e.b[0]); b.maxX = Math.max(b.maxX, e.a[0], e.b[0])
+    b.minY = Math.min(b.minY, e.a[1], e.b[1]); b.maxY = Math.max(b.maxY, e.a[1], e.b[1])
+    b.minZ = Math.min(b.minZ, e.a[2], e.b[2]); b.maxZ = Math.max(b.maxZ, e.a[2], e.b[2])
+  }
+  return b
+}
+
 /** A small turning preview of a model for store cards. */
 export function ModelIcon({ id, size = 96, still = false }: { id: string; size?: number; still?: boolean }) {
   const m = CMODELS[id]; if (!m) return null
-  const b = bounds(m)
+  const b = boundsAll(m)
   const dim = Math.max(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ, 1)
   const k = (size * 0.66) / (dim * U)
   return (
