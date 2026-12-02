@@ -84,3 +84,6 @@
 
 ## 0.6.10
 - Home character: relaxed standing pose (arms and feet slightly apart).
+
+## 0.6.11
+- Home character: straight-on view, camera at body height (no top of head), arms and feet splayed like the reference.

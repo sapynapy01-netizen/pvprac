@@ -49,7 +49,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
   // re-render can reset it mid-drag. React state (`yaw`) is only told the final angle, for persistence and Reset.
   const stage = useRef<HTMLDivElement>(null)
   const model = useRef<HTMLDivElement>(null)
-  const cam = useRef({ yaw, pitch: -8, zoom: 1, vel: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, idleAt: performance.now(), raf: 0, last: 0 })
+  const cam = useRef({ yaw, pitch: locked ? 0 : -8, zoom: 1, vel: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, idleAt: performance.now(), raf: 0, last: 0 })
   const opts = useRef({ inertia: n.inertia, auto: n.autoRotate && !locked }); opts.current = { inertia: n.inertia, auto: n.autoRotate && !locked }
   const report = useRef(onYaw); report.current = onYaw
 
