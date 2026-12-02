@@ -70,7 +70,7 @@ function Elem({ m, el, a }: { m: CModelData; el: CEl; a: number[] }) {
 export function CGroup({ id, a, at, flip = false, scale = 1, still = false }: { id: string; a: number[]; at: string; flip?: boolean; scale?: number; still?: boolean }) {
   const m = CMODELS[id]; if (!m) return null
   return (
-    <div className={`cg ${m.frames > 1 && !still ? 'cg-anim' : ''}`} style={{ transform: `${at}${flip ? ' rotateY(180deg)' : ''}${scale !== 1 ? ` scale(${scale})` : ''}`, ['--cn' as string]: m.frames, ['--cms' as string]: `${m.ms * m.frames}ms` }}>
+    <div data-m={id} className={`cg ${m.frames > 1 && !still ? "cg-anim" : ""}`} style={{ transform: `${at}${flip ? ' rotateY(180deg)' : ''}${scale !== 1 ? ` scale(${scale})` : ''}`, ['--cn' as string]: m.frames, ['--cms' as string]: `${m.ms * m.frames}ms` }}>
       {m.els.map((el, i) => <Elem key={i} m={m} el={el} a={a} />)}
     </div>)
 }
