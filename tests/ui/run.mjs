@@ -20,7 +20,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.reload(); await page.waitForTimeout(800)
     { const hs = page.locator('.hero .stage').first(); const hb = await hs.boundingBox(); const hm = hs.locator('.model'); const hy = async () => parseFloat(await hm.evaluate(e => e.style.getPropertyValue('--yaw')))
       const h0 = await hy(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 100); await page.mouse.down(); await page.mouse.move(hb.x + 20, hb.y + 100, { steps: 8 }); const h1 = await hy(); await page.mouse.up(); await page.waitForTimeout(3200); const h2 = await hy()
-      check('Home character cannot be rotated', Math.abs(h1 - h0) < 0.5 && Math.abs(h2 - h0) < 0.5, `yaw ${h0} -> ${h1} -> ${h2}`) }
+      check('Home character rotates by drag', Math.abs(h1 - h0) > 20, `yaw ${h0} -> ${h1} -> ${h2}`) }
     await page.getByRole('button', { name: 'Wardrobe', exact: true }).first().click(); await page.waitForTimeout(500)
     const stage = page.locator('.wprev .stage').first(); const r = await stage.boundingBox(); const model = stage.locator('.model')
     const yawOf = async () => parseFloat(await model.evaluate(e => e.style.getPropertyValue('--yaw')))

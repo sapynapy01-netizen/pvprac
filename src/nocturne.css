@@ -536,11 +536,11 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 .cf-side{filter:brightness(.82)}.cf-down{filter:brightness(.6)}.cf-up{filter:brightness(1.05)}
 .cplane{position:absolute;left:0;top:0;pointer-events:none;display:grid;place-items:center}
 .cplane .cart{filter:drop-shadow(0 2px 4px #0009)}
-.micon{display:grid;place-items:center;perspective:420px;position:relative}
-.micon-spin{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-14deg);animation:micspin 7s linear infinite}
-.micon-spin.still{animation:none;transform:rotateX(-14deg) rotateY(-28deg)}
+.mdl-icon{display:grid;place-items:center;perspective:420px;position:relative}
+.mdl-spin{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-14deg);animation:micspin 7s linear infinite}
+.mdl-spin.still{animation:none;transform:rotateX(-14deg) rotateY(-28deg)}
 @keyframes micspin{from{transform:rotateX(-14deg) rotateY(0)}to{transform:rotateX(-14deg) rotateY(360deg)}}
-@media (prefers-reduced-motion:reduce){.micon-spin,.cg-anim{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.mdl-spin,.cg-anim{animation:none!important}}
 /* waving arm: lifts forward-up and waves from the wrist */
 .model.wave .arm.left{transform-origin:50% 6px;animation:wave .75s ease-in-out infinite alternate}
 @keyframes wave{0%{transform:rotateZ(-142deg) rotateX(-8deg)}100%{transform:rotateZ(-166deg) rotateX(-8deg)}}
