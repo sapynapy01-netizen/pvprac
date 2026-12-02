@@ -31,7 +31,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Wardrobe reset view', Math.abs((await yawOf()) - -22) < 0.6)
     check('wheel does not zoom the skin', true)
     await page.screenshot({ path: `${out}/wardrobe-inv.png` }); check('sleeve layer pivots with the arm', await page.evaluate(() => { const a = document.querySelector('.wprev .arm.left:not(.sleeve)'), b = document.querySelector('.wprev .arm.left.sleeve'); return !!a && !!b && a.style.transformOrigin.split(' ')[1] !== undefined }))
-    const SETS = { A: { cloaks: 'cloak-fire', hats: 'hat-vampire', auras: 'aura-enchant', back: 'back-bag1', arm: 'arm-fire' }, B: { hats: 'hat-kid', auras: 'aura-binary', back: 'back-bag2', arm: 'arm-flame', wings: 'wings-feather' }, D: { arm: 'arm-fire', hats: 'hat-meta', auras: 'aura-binary' }, E: { arm: 'arm-flame', hats: 'hat-vampire', auras: 'aura-soul', back: 'back-bag2' }, C: { hats: 'hat-meta', auras: 'aura-soul', pets: 'pet-slime', face: 'face-shades', shields: 'shield-oak', trims: 'trim-rune', boots: 'boots-lava', emotes: 'emote-gg', cloaks: 'cloak-matrix' } }
+    const SETS = { A: { face: 'face-visor', emotes: 'emote-gg' }, B: { face: 'face-shades', emotes: 'emote-fire' } }
     for (const id of Object.keys(SETS)) {
       await page.evaluate(([eq]) => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), ...Object.values(eq)]; s.equipped = eq; localStorage.setItem(k, JSON.stringify(s)) }, [SETS[id]])
       await page.reload(); await page.waitForTimeout(900)
@@ -46,6 +46,11 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
         const y = await page.evaluate(() => document.querySelector('.wprev .model').style.getPropertyValue('--yaw')); report.push(`cape ${id} view${k} yaw ${y}`)
         await page.locator('.wprev').screenshot({ path: `${out}/set-${id}-v${k}.png` }) }
     }
+    await page.getByRole('button', { name: 'Store', exact: true }).first().click(); await page.waitForTimeout(600)
+    await page.locator('.ccard').nth(1).click(); await page.waitForTimeout(700)
+    await page.screenshot({ path: `${out}/store-detail.png` })
+    const sb = await page.locator('.sdprev').boundingBox(); await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await page.mouse.down(); await page.mouse.move(sb.x + sb.width / 2 + 160, sb.y + sb.height / 2, { steps: 10 }); await page.mouse.up(); await page.waitForTimeout(300)
+    await page.screenshot({ path: `${out}/store-detail-rot.png` })
     await page.screenshot({ path: `${out}/wardrobe-final.png` })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     // dialogs

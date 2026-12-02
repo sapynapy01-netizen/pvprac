@@ -80,6 +80,8 @@ export function Home(p: {
   const recent = [...p.profiles].sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).filter(x => !!x.lastPlayed).slice(0, 3)
   if (recent.length === 0 && p.profiles.length > 0) recent.push(sel ?? p.profiles[0])
 
+  const secs = p.profiles.reduce((a, x) => a + (x.playSeconds ?? 0), 0)
+  const totalPlay = secs < 60 ? 'Not played yet' : secs < 3600 ? `${Math.floor(secs / 60)}m played` : `${Math.floor(secs / 3600)}h ${Math.floor((secs % 3600) / 60)}m played`
   const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   return (
     <div className="page home">
@@ -89,10 +91,14 @@ export function Home(p: {
             <HeroVideo play={p.animate} offset={12} />
             <div className="fog" />
             <div className="particles">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 100}%`, ['--d' as string]: `${5 + (i % 7)}s`, ['--delay' as string]: `-${(i * 0.73).toFixed(2)}s` }} />)}</div>
-            <NModel loadout={equipped} flat noAuto className="stand" skinUrl={n.skin.startsWith('data:') ? n.skin : skin?.dataUrl} animation="wave" cape={n.cape} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
+            <NModel loadout={equipped} flat noAuto className="stand" skinUrl={n.skin.startsWith('data:') ? n.skin : skin?.dataUrl} animation="wave" slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             {p.account && <button type="button" className="nametag" onClick={p.onWardrobe}><b>{p.account.name}</b><small>→ Wardrobe</small></button>}
             <div className="hero-bottom">
-              <span />
+              <div className="herowel">
+                <small>{p.account ? 'Welcome back' : 'Welcome'}</small>
+                <b>{p.account?.name ?? 'Add an account to begin'}</b>
+                <span className="herostats"><i>{p.profiles.length} {p.profiles.length === 1 ? 'version' : 'versions'}</i><i>{totalPlay}</i></span>
+              </div>
               <Btn v="ghost" className="sq" aria-label="Customize character" title="Customize character" onClick={p.onWardrobe}><Icon name="skin" /></Btn>
             </div>
           </div>

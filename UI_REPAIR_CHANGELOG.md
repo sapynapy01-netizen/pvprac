@@ -98,3 +98,6 @@
 ## 0.8.0
 - Cosmetica block models (hats, auras, bags, arms) are rendered in 3D and attached to the player; pixel cosmetics are mounted on the body too.
 - Home character waves and can be rotated; equipped cosmetics show on Home. Wardrobe preview uses the Home skin. Red ring removed.
+
+## 0.8.1
+- Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.

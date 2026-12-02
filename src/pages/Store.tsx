@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Search, ArrowRight, Sparkles, Lock } from 'lucide-react'
+import { Search, ArrowRight, ArrowLeft, Lock } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
 import { Btn, Modal } from '../components/N'
 import { CosmeticArt } from '../components/CosmeticArt'
 import { CATS, COSMETICS, RARITY, type Cat, type Cosmetic } from '../lib/cosmetics'
-import { buy, timeLeft, useStore } from '../lib/loadout'
+import { buy, saveEquipped, timeLeft, useStore } from '../lib/loadout'
+import { NModel } from '../components/NModel'
+import { useSkin } from './Home'
 import { toast } from '../lib/toast'
 import type { Page } from '../components/TitleBar'
 
@@ -28,6 +30,9 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<Cosmetic | null>(null)
   const [gate, setGate] = useState(false)
+  const [wear, setWear] = useState(true)
+  const [yaw, setYaw] = useState(0)
+  const skin = useSkin(account)
   const t = timeLeft()
   const premium = account?.type === 'msa'
   const list = useMemo(() => COSMETICS.filter(c => (cat === 'all' || c.cat === cat) && c.name.toLowerCase().includes(q.trim().toLowerCase())), [cat, q])
@@ -43,6 +48,44 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
   }
   const price = (c: Cosmetic) => owned(c.id) ? <span className="cown">Owned</span> : c.price === 0 ? <span className="cown">Free</span> : <span className="cprice"><Coin />{c.price.toLocaleString()}</span>
 
+  if (open) {
+    const rc = RARITY[open.rarity].color
+    const equippedNow = st.equipped[open.cat] === open.id
+    const catLabel = CATS.find(c => c.id === open.cat)?.label ?? ''
+    return (
+      <div className="page storepg sdet">
+        <div className="sdtop">
+          <button type="button" className="sdback" onClick={() => setOpen(null)}><ArrowLeft size={16} /> Back to Store</button>
+          <span className="sdcrumb">Store / {catLabel} / {open.name}</span>
+          <span className="spacer" /><span className="coinpill"><Coin size={22} />{st.coins.toLocaleString()}</span>
+        </div>
+        <div className="sdgrid">
+          <div className="sdprev" style={{ ['--rc' as string]: rc }}>
+            <h2>Preview</h2>
+            <NModel loadout={wear ? { [open.cat]: open.id } : {}} flat noAuto className="stand" skinUrl={premium ? skin?.dataUrl : undefined} slim={premium && !!skin?.slim} yaw={yaw} onYaw={setYaw} />
+            <span className="sdhint">Drag to rotate</span>
+            <button type="button" className="sdtoggle" onClick={() => setWear(w => !w)}>{wear ? 'Hide cosmetic' : 'Preview cosmetic'}</button>
+          </div>
+          <div className="sdinfo" style={{ ['--rc' as string]: rc }}>
+            <span className="sdtag">{catLabel}</span>
+            <h1>{open.name}</h1>
+            <p className="muted">{open.blurb}</p>
+            <div className="sdrar"><span><b>{RARITY[open.rarity].label}</b></span><span>Visible to PvpRac users only</span><span>Works on every Java Edition version</span></div>
+            {!owned(open.id) && <div className="sdprice">{open.price === 0 ? 'Free' : <><Coin size={28} />{open.price.toLocaleString()}</>}</div>}
+            {owned(open.id)
+              ? <Btn v="primary" className="big" disabled={equippedNow} onClick={() => { saveEquipped({ ...st.equipped, [open.cat]: open.id }); toast(`${open.name} equipped`) }}>{equippedNow ? 'Equipped' : 'Equip'}</Btn>
+              : <Btn v="primary" className="big" onClick={() => doBuy(open)}>{open.price === 0 ? 'Get' : 'Buy'}</Btn>}
+            {equippedNow && <Btn className="big" onClick={() => { const e = { ...st.equipped }; delete e[open.cat]; saveEquipped(e) }}>Remove</Btn>}
+            <Btn className="big" onClick={() => onPage('wardrobe')}>Open wardrobe</Btn>
+            {!premium && !owned(open.id) && <p className="warnline">Offline accounts need a linked Discord account before buying, so purchases can be saved.</p>}
+          </div>
+        </div>
+        {gate && (
+          <Modal title="Connect Discord first" subtitle="Needed for offline accounts" icon={<Lock size={20} />} onClose={() => setGate(false)} footer={<><Btn className="big" onClick={() => setGate(false)}>Close</Btn><Btn className="big" disabled>Connect Discord</Btn></>}>
+            <p className="muted">Purchases on offline accounts are saved to your Discord account, so they are not lost. Discord linking arrives with PvpRac accounts and is not available yet. Microsoft accounts can buy without it.</p>
+          </Modal>)}
+      </div>)
+  }
   return (
     <div className="page storepg">
       <div className="sthead">
@@ -69,20 +112,6 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
         {list.length === 0 && <p className="muted">Nothing matches that search.</p>}
       </div>
 
-      {open && (
-        <Modal wide title={open.name} subtitle={`${RARITY[open.rarity].label} · ${CATS.find(c => c.id === open.cat)?.label}`} icon={<Sparkles size={20} />} onClose={() => setOpen(null)}
-          footer={<>
-            <Btn className="big" onClick={() => setOpen(null)}>Close</Btn><span className="spacer" />
-            {owned(open.id)
-              ? <Btn v="primary" className="big" onClick={() => { setOpen(null); onPage('wardrobe') }}>Open wardrobe</Btn>
-              : <Btn v="primary" className="big" onClick={() => { doBuy(open); if (premium && st.coins >= open.price) setOpen(null) }}><Coin size={18} /> Buy for {open.price.toLocaleString()}</Btn>}
-          </>}>
-          <div className="citem">
-            <span className="cpool big" style={{ ['--rc' as string]: RARITY[open.rarity].color }}><CosmeticArt item={open} size={190} /></span>
-            <div className="cinfo"><p>{open.blurb}</p><ul><li>Animation: {open.anim === 'flap' ? 'flapping' : open.anim === 'pulse' ? 'glowing pulse' : open.anim === 'sparkle' ? 'sparkles' : 'gentle float'}</li><li>Visible to PvpRac users only</li><li>Java Edition</li></ul>
-              {!premium && !owned(open.id) && <p className="warnline">Offline accounts need a linked Discord account before buying, so purchases can be saved.</p>}</div>
-          </div>
-        </Modal>)}
       {gate && (
         <Modal title="Connect Discord first" subtitle="Needed for offline accounts" icon={<Lock size={20} />} onClose={() => setGate(false)} footer={<><Btn className="big" onClick={() => setGate(false)}>Close</Btn><Btn className="big" disabled>Connect Discord</Btn></>}>
           <p className="muted">Purchases on offline accounts are saved to your Discord account, so they are not lost. Discord linking arrives with PvpRac accounts and is not available yet. Microsoft accounts can buy without it.</p>

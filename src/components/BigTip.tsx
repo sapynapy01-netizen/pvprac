@@ -10,7 +10,7 @@ export function BigTip() {
     const over = (e: MouseEvent) => {
       const el = (e.target as HTMLElement | null)?.closest?.('button, [data-tip]') as HTMLElement | null
       if (hushed.current && el !== hushed.current) hushed.current = null
-      if (!el || (el as HTMLButtonElement).disabled && !el.dataset.tip) { setTip(null); return }
+      if (!el || el.closest('.rail') || (el as HTMLButtonElement).disabled && !el.dataset.tip) { setTip(null); return }
       if (el === hushed.current) { setTip(null); return }
       const title = el.getAttribute('title')
       if (title) { el.dataset.tip = el.dataset.tip || title; el.removeAttribute('title') }   // hide the small native tooltip
