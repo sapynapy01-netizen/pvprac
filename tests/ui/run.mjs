@@ -36,7 +36,9 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
       await page.evaluate(([eq]) => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), ...Object.values(eq)]; s.equipped = eq; localStorage.setItem(k, JSON.stringify(s)) }, [SETS[id]])
       await page.reload(); await page.waitForTimeout(900)
       if (id === 'A') await page.screenshot({ path: `${out}/home-set-A.png` })
+      if (id === 'A') await page.screenshot({ path: `${out}/home-set-A.png` })
       await page.getByText(/Wardrobe/).first().click(); await page.waitForTimeout(500)
+      await page.locator('.wprev').screenshot({ path: `${out}/set-${id}-front.png` })
       await page.locator('.wprev').screenshot({ path: `${out}/set-${id}-front.png` })
       await page.screenshot({ path: `${out}/set-${id}-wardrobe.png` })
       const bx = await page.locator('.wprev .stage').boundingBox(); const cx = bx.x + bx.width / 2, cy = bx.y + bx.height / 2
