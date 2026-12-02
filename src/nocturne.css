@@ -417,3 +417,8 @@ small,.muted{font-size:13px}
 .wprev .model{scale:1.35}
 .wprev-b{display:grid;gap:8px}
 .wprev-b .nb{height:44px;font-weight:650}
+/* hero character: relaxed standing pose (arms hang slightly away from the body, feet a little apart) */
+.stage.stand .arm.right{rotate:z 5deg}
+.stage.stand .arm.left{rotate:z -5deg}
+.stage.stand .leg.right{rotate:z 2.5deg}
+.stage.stand .leg.left{rotate:z -2.5deg}

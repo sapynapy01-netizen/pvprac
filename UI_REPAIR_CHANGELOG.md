@@ -81,3 +81,6 @@
 - New version: Modded now asks "Add PvpRac?" (With PvpRac recommended / Without).
 - Rail icons: one icon family, one size, one stroke weight.
 - Home character stands still (fixed pose, no rotation).
+
+## 0.6.10
+- Home character: relaxed standing pose (arms and feet slightly apart).
