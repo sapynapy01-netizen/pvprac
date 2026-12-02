@@ -104,7 +104,7 @@ export function ModelIcon({ id, size = 96, still = false }: { id: string; size?:
   const dim = Math.max(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ, 1)
   const k = (size * 0.66) / (dim * U)
   return (
-    <span className="micon" style={{ width: size, height: size }}>
+    <span className="micon" data-m={id} style={{ width: size, height: size }}>
       <span className={`micon-spin ${still ? 'still' : ''}`}>
         <CGroup id={id} a={[(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2]} at="translate3d(0,0,0)" scale={k} still={still} />
       </span>
