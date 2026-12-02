@@ -34,7 +34,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     for (const id of ['cloak-matrix', 'cloak-fire']) {
       await page.evaluate(i => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), i]; s.equipped = { ...(s.equipped || {}), cloaks: i }; localStorage.setItem(k, JSON.stringify(s)) }, id)
       await page.reload(); await page.waitForTimeout(900)
-      await page.getByText('Wardrobe', { exact: true }).first().click().catch(() => {}); await page.waitForTimeout(500)
+      await page.getByText(/Wardrobe/).first().click(); await page.waitForTimeout(500)
       await page.screenshot({ path: `${out}/cape-${id}-front.png` })
       const bx = await page.locator('.wprev .stage').boundingBox(); if (bx) { await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.mouse.down(); await page.mouse.move(bx.x + bx.width / 2 + 330, bx.y + bx.height / 2, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(300); await page.screenshot({ path: `${out}/cape-${id}-back.png` }) }
     }
