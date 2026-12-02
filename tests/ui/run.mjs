@@ -39,9 +39,6 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
       if (id === 'A') await page.screenshot({ path: `${out}/home-set-A.png` })
       await page.getByText(/Wardrobe/).first().click(); await page.waitForTimeout(500)
       await page.locator('.wprev').screenshot({ path: `${out}/set-${id}-front.png` })
-      report.push(`hit ${id}: ` + JSON.stringify(await page.evaluate(() => [[1038, 625], [1088, 625], [1138, 628]].map(([x, y]) => document.elementsFromPoint(x, y).slice(0, 6).map(e => (e.tagName + '.' + String(e.className)).slice(0, 40))))))
-      report.push(`worn ${id}: ` + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.wprev .model .cg')].map(g => { const fs = [...g.querySelectorAll('.cf')].map(f => f.getBoundingClientRect()).filter(r => r.width > 0); const x0 = Math.min(...fs.map(r => r.left)), y0 = Math.min(...fs.map(r => r.top)), x1 = Math.max(...fs.map(r => r.right)), y1 = Math.max(...fs.map(r => r.bottom)); return { id: g.dataset.m, bbox: [x0 | 0, y0 | 0, x1 | 0, y1 | 0] } }))))
-      report.push(`micons ${id}: ` + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.wprev .micon')].map(m => { const r = m.getBoundingClientRect(); const g = m.querySelector('.cg'); const rs = [...m.querySelectorAll('.cf')].map(f => f.getBoundingClientRect()); const big = rs.sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { id: m.dataset.m, box: [r.x | 0, r.y | 0, r.width | 0, r.height | 0], faces: rs.length, big: big && [big.x | 0, big.y | 0, big.width | 0, big.height | 0], tf: g && g.style.transform } }))))
       await page.locator('.wprev').screenshot({ path: `${out}/set-${id}-front.png` })
       await page.screenshot({ path: `${out}/set-${id}-wardrobe.png` })
       const bx = await page.locator('.wprev .stage').boundingBox(); const cx = bx.x + bx.width / 2, cy = bx.y + bx.height / 2
