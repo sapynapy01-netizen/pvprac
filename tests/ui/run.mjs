@@ -31,7 +31,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Wardrobe reset view', Math.abs((await yawOf()) - -22) < 0.6)
     check('wheel does not zoom the skin', true)
     await page.screenshot({ path: `${out}/wardrobe-inv.png` }); check('sleeve layer pivots with the arm', await page.evaluate(() => { const a = document.querySelector('.wprev .arm.left:not(.sleeve)'), b = document.querySelector('.wprev .arm.left.sleeve'); return !!a && !!b && a.style.transformOrigin.split(' ')[1] !== undefined }))
-    const SETS = { A: { face: 'face-visor', emotes: 'emote-gg' }, B: { face: 'face-shades', emotes: 'emote-fire' } }
+    const SETS = { A: { cloaks: 'cloak-fire', hats: 'hat-vampire', auras: 'aura-enchant', back: 'back-bag1', arm: 'arm-fire', face: 'face-visor', emotes: 'emote-gg' }, B: { hats: 'hat-kid', auras: 'aura-binary', back: 'back-bag2', arm: 'arm-flame', face: 'face-shades', cloaks: 'cloak-matrix' }, C: { hats: 'hat-meta', auras: 'aura-soul', cloaks: 'cloak-glitch', emotes: 'emote-fire' } }
     for (const id of Object.keys(SETS)) {
       await page.evaluate(([eq]) => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), ...Object.values(eq)]; s.equipped = eq; localStorage.setItem(k, JSON.stringify(s)) }, [SETS[id]])
       await page.reload(); await page.waitForTimeout(900)

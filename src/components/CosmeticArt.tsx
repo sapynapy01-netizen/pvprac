@@ -1,3 +1,4 @@
+import { ModelIcon } from './CModel'
 import { useMemo } from 'react'
 import type { Cosmetic, Pal } from '../lib/cosmetics'
 
@@ -57,13 +58,23 @@ function auraGrid(): string[] {
 const colour = (p: Pal, ch: string) => (p as unknown as Record<string, string>)[ch]
 
 /** One animated cosmetic. `anim` is chosen by the catalogue; reduced-motion users see it still (see CSS). */
-export function CosmeticArt({ item, size = 96, still = false }: { item: Pick<Cosmetic, 'sprite' | 'pal' | 'anim' | 'cat'>; size?: number; still?: boolean }) {
+/** A real cape texture shown flat (outer side), playing its animation frames. */
+function CapeArt({ tex, size, still }: { tex: NonNullable<Cosmetic['tex']>; size: number; still: boolean }) {
+  const f = tex.frames, D = f * 32 - 16, h = size * 0.92
+  return (
+    <span className={`capeart ${still ? 'still' : ''}`} style={{ width: h * 0.625, height: h, backgroundImage: `url(${tex.url})`, backgroundSize: `640% ${f * 200}%`, ['--px' as string]: `${(1 / 54) * 100}%`, ['--p0' as string]: `${(1 / D) * 100}%`, ['--p1' as string]: `${((32 * f + 1) / D) * 100}%`, ['--ms' as string]: `${tex.ms}ms`, ['--n' as string]: f }} />
+  )
+}
+
+export function CosmeticArt({ item, size = 96, still = false }: { item: Pick<Cosmetic, 'sprite' | 'pal' | 'anim' | 'cat'> & Partial<Pick<Cosmetic, 'tex' | 'model'>>; size?: number; still?: boolean }) {
   const g = useMemo(() => grid(item.sprite), [item.sprite])
   const rects = useMemo(() => {
     const out: { x: number; y: number; f: string; left: boolean }[] = []
     g.forEach((row, y) => row.split('').forEach((ch, x) => { if (ch !== '.') out.push({ x, y, f: colour(item.pal, ch), left: x < 8 }) }))
     return out
   }, [g, item.pal])
+  if (item.model) return <span className="cart capewrap" style={{ width: size, height: size }}><ModelIcon id={item.model} size={size} still={still} /></span>
+  if (item.tex) return <span className="cart capewrap" style={{ width: size, height: size }}><CapeArt tex={item.tex} size={size} still={still} /></span>
   const two = item.cat === 'wings'
   return (
     <span className={`cart ${still ? 'still' : item.anim} cat-${item.cat}`} style={{ width: size, height: size, ['--glow' as string]: item.pal.b }}>

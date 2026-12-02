@@ -585,3 +585,13 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 .herostats i{font-style:normal;font-size:12px;background:#0b0b0ecc;border:1px solid #ffffff1c;border-radius:999px;padding:3px 10px;color:#ddd8e0;backdrop-filter:blur(6px)}
 .nametag{display:none}
 .wprev .stage{padding-top:26px;box-sizing:border-box}
+
+.gtemple{position:absolute;left:0;top:0;width:20px;height:4px;margin-left:-10px;margin-top:-2px;pointer-events:none;backface-visibility:visible}
+
+.storepg .cgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.storepg .cpool{height:230px}
+.storepg .ccard .cmeta b{font-size:16px}
+.herowel{display:flex;align-items:center;gap:12px}
+.herowel b{font-size:22px}
+.herowel canvas{border-radius:8px;box-shadow:0 0 0 1px #ffffff22}
+.accrow canvas{margin-right:6px}

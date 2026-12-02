@@ -377,11 +377,21 @@ async fn live_skin(uuid: &str) -> Option<Value> {
     Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": false }))
 }
 
-/// A cracked (offline) account typing a premium player's name shows that player's skin.
+/// Backup skin source by player name (Ashcon mirrors Mojang's profile and name history), used when Mojang's own lookup fails or is rate limited.
+async fn ashcon_skin(name: &str) -> Option<Value> {
+    let d: Value = http::get_json(&format!("https://api.ashcon.app/mojang/v2/user/{name}"), 6000).await.ok()?;
+    let bytes = b64().decode(d["textures"]["skin"]["data"].as_str()?).ok()?;
+    if bytes.len() < 24 || bytes[..8] != [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] { return None; }
+    Some(json!({ "dataUrl": format!("data:image/png;base64,{}", b64().encode(&bytes)), "slim": d["textures"]["slim"].as_bool().unwrap_or(false) }))
+}
+
+/// A cracked (offline) account typing a premium player's name shows that player's skin: Mojang first, then the Ashcon mirror.
 async fn name_skin(name: &str) -> Option<Value> {
-    let p: Value = http::get_json(&format!("https://api.mojang.com/users/profiles/minecraft/{name}"), 6000).await.ok()?;
-    let id = p["id"].as_str()?;
-    skin_from_profile(id).await.and_then(|r| r.0)
+    let p: Option<Value> = http::get_json(&format!("https://api.mojang.com/users/profiles/minecraft/{name}"), 6000).await.ok();
+    if let Some(id) = p.as_ref().and_then(|p| p["id"].as_str()) {
+        if let Some(s) = skin_from_profile(id).await.and_then(|r| r.0) { return Some(s); }
+    }
+    ashcon_skin(name).await
 }
 
 /// Returns IMMEDIATELY: the saved skin if we have one, otherwise Steve. Premium skins are refreshed in the background

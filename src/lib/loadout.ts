@@ -4,7 +4,7 @@ import { COSMETICS, byId, type Cat } from './cosmetics'
 /** Coins, owned items and the equipped loadout. Stored on this device only until PvpRac has a server. */
 export interface StoreState { coins: number; owned: string[]; equipped: Partial<Record<Cat, string>> }
 const KEY = 'pvprac-store-v1'
-const START: StoreState = { coins: 2500, owned: COSMETICS.filter(c => c.price === 0).map(c => c.id), equipped: {} }
+const START: StoreState = { coins: 2500, owned: COSMETICS.map(c => c.id), equipped: {} }
 let state: StoreState = load()
 const subs = new Set<() => void>()
 

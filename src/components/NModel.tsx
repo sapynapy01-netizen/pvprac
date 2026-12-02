@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import skinDefault from '../assets/nocturne/steve.png'
 import { normaliseSkin } from './Player'
 import { useNocturne } from '../lib/prefs'
-import { wornRoot, type Loadout } from './Worn'
+import { byId } from '../lib/cosmetics'
+import { wornRoot, wornArm, type Loadout } from './Worn'
 
 /** One box of the player. `pad` inflates it for the outer (hat/jacket/sleeve/pant) layer. */
 const cube = (tex: string, w: number, h: number, d: number, uv: number[], x: number, y: number, cls: string, pad = 0, frames = 0, extra: React.ReactNode = null, capeZ = -13) => {
@@ -117,11 +118,14 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
   const aw = slim ? 15 : 20, armL = slim ? 9 : 4
   const ov = 3
   const L = loadout ?? {}
+  const capeTex = L.cloaks ? byId(L.cloaks)?.tex : undefined
+  const capeZ = L.back ? -36 : L.wings ? -23 : -13
   const parts = (t: string) => [
+    ...(capeTex ? [cube(capeTex.url, 50, 80, 5, [0, 0, 10, 16, 1], 19, 40, 'cape3d', 0, capeTex.frames, null, capeZ)] : []),
     cube(t, 40, 40, 40, [0, 0, 8, 8, 8], 24, 0, 'head'),
     cube(t, 40, 60, 20, [16, 16, 8, 12, 4], 24, 40, 'torso'),
-    cube(t, aw, 60, 20, [40, 16, slim ? 3 : 4, 12, 4], armL, 40, 'arm right'),
-    cube(t, aw, 60, 20, [32, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left'),
+    cube(t, aw, 60, 20, [40, 16, slim ? 3 : 4, 12, 4], armL, 40, 'arm right', 0, 0, wornArm(L, 'right', aw)),
+    cube(t, aw, 60, 20, [32, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left', 0, 0, wornArm(L, 'left', aw)),
     cube(t, 20, 60, 20, [0, 16, 4, 12, 4], 24, 100, 'leg left'),
     cube(t, 20, 60, 20, [16, 48, 4, 12, 4], 44, 100, 'leg right'),
     cube(t, 40, 40, 40, [32, 0, 8, 8, 8], 24, 0, 'head hat', 6),
@@ -135,7 +139,7 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
     <div ref={stage} className={`stage no-drag ${locked ? 'locked' : ''} ${className}`} aria-label={locked ? 'Player preview' : 'Drag to rotate the player preview, double-click to reset'}
       onPointerDown={locked ? undefined : onDown} onDragStart={e => e.preventDefault()} onContextMenu={e => e.preventDefault()}
       onDoubleClick={locked ? undefined : () => { const c = cam.current; c.yaw = flat ? 0 : -22; c.pitch = flat ? 0 : -8; c.zoom = 1; c.vel = 0; paint(); report.current(c.yaw) }}>
-      <div ref={model} className={`model ${shown}`} style={{ ['--yaw' as string]: `${yaw}deg`,  }}>
+      <div ref={model} className={`model ${shown}`} style={{ ['--yaw' as string]: `${yaw}deg`, ['--ms' as string]: `${(L.cloaks ? byId(L.cloaks)?.tex?.ms : 0) ?? 1000}ms` }}>
         <div className="pose">
           {cape && <div className="cape" />}
           {parts(tex)}

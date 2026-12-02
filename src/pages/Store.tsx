@@ -13,11 +13,11 @@ import type { Page } from '../components/TitleBar'
 export const Coin = ({ size = 18 }: { size?: number }) => <i className="coin" style={{ width: size, height: size }} aria-hidden="true" />
 
 /** Item card shared by the store (price / owned) and the wardrobe (equip). */
-export function CosmeticCard({ item, foot, onOpen }: { item: Cosmetic; foot: React.ReactNode; onOpen?: () => void }) {
+export function CosmeticCard({ item, foot, onOpen, art = 112 }: { item: Cosmetic; foot: React.ReactNode; onOpen?: () => void; art?: number }) {
   const r = RARITY[item.rarity]
   return (
     <div className="ccard" style={{ ['--rc' as string]: r.color }} onClick={onOpen} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined} onKeyDown={e => { if (onOpen && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}>
-      <span className="cpool"><CosmeticArt item={item} size={112} /></span>
+      <span className="cpool"><CosmeticArt item={item} size={art} /></span>
       <div className="cmeta"><b>{item.name}</b><small>{r.label}</small></div>
       {foot}
     </div>
@@ -62,7 +62,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
         <div className="sdgrid">
           <div className="sdprev" style={{ ['--rc' as string]: rc }}>
             <h2>Preview</h2>
-            <NModel loadout={wear ? { [open.cat]: open.id } : {}} flat noAuto className="stand" skinUrl={premium ? skin?.dataUrl : undefined} slim={premium && !!skin?.slim} yaw={yaw} onYaw={setYaw} />
+            <NModel loadout={wear ? { [open.cat]: open.id } : {}} flat noAuto className="stand" skinUrl={skin?.dataUrl} slim={!!skin?.slim} yaw={yaw} onYaw={setYaw} />
             <span className="sdhint">Drag to rotate</span>
             <button type="button" className="sdtoggle" onClick={() => setWear(w => !w)}>{wear ? 'Hide cosmetic' : 'Preview cosmetic'}</button>
           </div>
@@ -108,7 +108,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
 
       <h2 className="sthd">{cat === 'all' ? 'All cosmetics' : CATS.find(c => c.id === cat)?.label}<small>{list.filter(c => owned(c.id)).length} / {list.length} owned</small></h2>
       <div className="cgrid">
-        {list.map(c => <CosmeticCard key={c.id} item={c} onOpen={() => setOpen(c)} foot={<div className="cfoot">{price(c)}<span className="cview">View item <ArrowRight size={14} /></span></div>} />)}
+        {list.map(c => <CosmeticCard key={c.id} art={150} item={c} onOpen={() => setOpen(c)} foot={<div className="cfoot">{price(c)}<span className="cview">View item <ArrowRight size={14} /></span></div>} />)}
         {list.length === 0 && <p className="muted">Nothing matches that search.</p>}
       </div>
 

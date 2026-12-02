@@ -3,6 +3,11 @@ import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import type { DeviceCodeInfo, PublicAccount } from '@shared/types'
 import { Modal } from './N'
+import { Head } from './Head'
+import { useSkin } from '../pages/Home'
+
+/** One account's head, from its own skin (Steve until the skin arrives). */
+function AccHead({ a }: { a: PublicAccount }) { const sk = useSkin(a); return <Head skinUrl={sk?.dataUrl} size={28} /> }
 
 export function AccountDialog({ accounts, selected, onClose, onChanged }: {
   accounts: PublicAccount[]; selected: string | null; onClose: () => void; onChanged: () => Promise<void>
@@ -30,13 +35,13 @@ export function AccountDialog({ accounts, selected, onClose, onChanged }: {
   }
 
   return (
-    <Modal title="Accounts" subtitle="Choose who you play as." icon={<Icon name="user" />} onClose={onClose}>
+    <Modal title="Accounts" subtitle="Choose who you play as." onClose={onClose}>
       {accounts.length > 0 && (
         <div className="list" style={{ marginBottom: 14 }}>
           {accounts.map(a => (
             <div key={a.id} className="listrow" style={{ minHeight: 48 }}>
               <button className="nb ghost spacer" style={{ justifyContent: 'flex-start', textAlign: 'left' }} onClick={async () => { await window.api.accounts.select(a.id); await onChanged(); onClose() }}>
-                <span className="nflex"><b>{a.name}</b><small>{a.type === 'msa' ? 'Microsoft' : 'Offline'}</small>{a.id === selected && <span className="tag red"><span className="dot" />Selected</span>}</span>
+                <span className="nflex"><AccHead a={a} /><b>{a.name}</b><small>{a.type === 'msa' ? 'Microsoft' : 'Offline'}</small>{a.id === selected && <span className="tag red"><span className="dot" />Selected</span>}</span>
               </button>
               <button aria-label={`Remove ${a.name}`} className="nb ghost" onClick={async () => { await window.api.accounts.remove(a.id); await onChanged() }}><Trash2 size={15} /></button>
             </div>))}
