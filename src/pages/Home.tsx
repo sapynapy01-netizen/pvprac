@@ -4,7 +4,6 @@ import { Btn } from '../components/N'
 import { ProfileRow } from '../components/ProfileRow'
 import { useNews, SHOW_NEWS } from '../lib/news'
 import { useStore } from '../lib/loadout'
-import { byId } from '../lib/cosmetics'
 import { Icon } from '../components/Icon'
 import { NModel } from '../components/NModel'
 import { useNocturne } from '../lib/prefs'
@@ -67,8 +66,8 @@ export function Home(p: {
   const [n] = useNocturne()
   const skin = useSkin(p.account)
   const { news } = useNews()
-  const eqId = useStore().equipped.cloaks
-  const cape3d = eqId ? byId(eqId)?.tex : undefined
+  const equipped = useStore().equipped
+  const [yaw, setYaw] = useState(0)
   // The character scales with the hero's real height, so a tall window gets a big character instead of a small one in empty space.
   const heroRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -90,7 +89,7 @@ export function Home(p: {
             <HeroVideo play={p.animate} offset={12} />
             <div className="fog" />
             <div className="particles">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 100}%`, ['--d' as string]: `${5 + (i % 7)}s`, ['--delay' as string]: `-${(i * 0.73).toFixed(2)}s` }} />)}</div>
-            <NModel capeTex={cape3d} className="stand" skinUrl={skin?.dataUrl} animation="idle" cape={n.cape} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={0} onYaw={() => undefined} locked />
+            <NModel loadout={equipped} flat noAuto className="stand" skinUrl={n.skin.startsWith('data:') ? n.skin : skin?.dataUrl} animation="wave" cape={n.cape} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             {p.account && <button type="button" className="nametag" onClick={p.onWardrobe}><b>{p.account.name}</b><small>→ Wardrobe</small></button>}
             <div className="hero-bottom">
               <span />

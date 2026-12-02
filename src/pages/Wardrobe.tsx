@@ -71,7 +71,7 @@ export function Wardrobe({ account }: { account: PublicAccount | null }) {
     return list.filter(s => s.name.toLowerCase().includes(q.trim().toLowerCase()))
   }, [account, accountSkin, custom, q])
 
-  const draftUrl = draft === 'original' ? undefined : draft.startsWith('data:') ? draft : accountSkin?.dataUrl
+  const draftUrl = draft.startsWith('data:') ? draft : accountSkin?.dataUrl
   const changed = draft !== n.skin || !same(eq, st.equipped)
   const toggle = (id: string) => { const it = byId(id); if (!it) return; setEq(e => { const next = { ...e }; if (next[it.cat] === id) delete next[it.cat]; else next[it.cat] = id; return next }) }
 
@@ -134,7 +134,7 @@ export function Wardrobe({ account }: { account: PublicAccount | null }) {
         <aside className="wprev">
           <div className="wprev-h"><b>Preview</b><small>{equippedItems.length} applied</small></div>
           <LoadoutLayers equipped={eq}>
-            <NModel capeTex={eq.cloaks ? byId(eq.cloaks)?.tex : undefined} skinUrl={draftUrl} animation="idle" slim={n.slim === 'auto' ? !!accountSkin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} resetToken={reset} />
+            <NModel loadout={eq} skinUrl={draftUrl} animation="idle" slim={n.slim === 'auto' ? !!accountSkin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} resetToken={reset} />
           </LoadoutLayers>
           {equippedItems.length > 0 && <div className="loadchips">{equippedItems.map(i => <span key={i.id} title={i.name}><CosmeticArt item={i} size={34} still /></span>)}</div>}
           <div className="wprev-b">

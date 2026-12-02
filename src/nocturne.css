@@ -508,8 +508,8 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 /* ===== real capes (animated textures) ===== */
 @property --fy{syntax:'<length>';inherits:true;initial-value:0px}
 @keyframes capefy{to{--fy:calc(var(--n) * 160px)}}
-@keyframes capesway{from{transform:translateZ(-13px) rotateY(180deg) rotateX(5deg)}to{transform:translateZ(-13px) rotateY(180deg) rotateX(12deg)}}
-.part.cape3d{transform:translateZ(-13px) rotateY(180deg) rotateX(7deg);animation:capefy var(--ms,1000ms) steps(var(--n)) infinite,capesway 3.2s ease-in-out infinite alternate}
+@keyframes capesway{from{transform:translateZ(var(--cz,-13px)) rotateY(180deg) rotateX(5deg)}to{transform:translateZ(var(--cz,-13px)) rotateY(180deg) rotateX(12deg)}}
+.part.cape3d{transform:translateZ(var(--cz,-13px)) rotateY(180deg) rotateX(7deg);animation:capefy var(--ms,1000ms) steps(var(--n)) infinite,capesway 3.2s ease-in-out infinite alternate}
 .part.cape3d .face{backface-visibility:visible}
 @keyframes capeanim{from{background-position-y:var(--p0)}to{background-position-y:var(--p1)}}
 .capewrap{display:grid;place-items:center}
@@ -521,3 +521,27 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 /* legs: clear gap between them, as in the reference */
 .stage.stand .leg.right{rotate:z 3deg;translate:-3px 0}
 .stage.stand .leg.left{rotate:z -3deg;translate:3px 0}
+
+/* ===== 0.8.0: worn cosmetics (block models + planes), no ring, rotatable waving player ===== */
+.stage:before,.hero .stage:before{display:none!important;content:none!important}
+.stage{overflow:visible}
+@property --f{syntax:'<number>';inherits:true;initial-value:0}
+@keyframes cmf{from{--f:0}to{--f:var(--cn)}}
+.cg{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;pointer-events:none}
+.cg-anim{animation:cmf var(--cms,400ms) steps(var(--cn)) infinite}
+.cw,.ce{position:absolute;transform-style:preserve-3d}
+.cw{left:0;top:0;width:0;height:0}
+.cf{position:absolute;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cf i{position:absolute;image-rendering:pixelated;background-repeat:no-repeat;transform-origin:50% 50%}
+.cf-side{filter:brightness(.82)}.cf-down{filter:brightness(.6)}.cf-up{filter:brightness(1.05)}
+.cplane{position:absolute;left:0;top:0;pointer-events:none;display:grid;place-items:center}
+.cplane .cart{filter:drop-shadow(0 2px 4px #0009)}
+.micon{display:grid;place-items:center;perspective:420px;position:relative}
+.micon-spin{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-14deg);animation:micspin 7s linear infinite}
+.micon-spin.still{animation:none;transform:rotateX(-14deg) rotateY(-28deg)}
+@keyframes micspin{from{transform:rotateX(-14deg) rotateY(0)}to{transform:rotateX(-14deg) rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.micon-spin,.cg-anim{animation:none!important}}
+/* waving arm: lifts forward-up and waves from the wrist */
+.model.wave .arm.left{transform-origin:50% 6px;animation:wave .75s ease-in-out infinite alternate}
+@keyframes wave{0%{transform:rotateZ(-142deg) rotateX(-8deg)}100%{transform:rotateZ(-166deg) rotateX(-8deg)}}
+.stage.stand .arm.left{rotate:z 0deg}

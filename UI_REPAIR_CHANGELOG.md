@@ -94,3 +94,7 @@
 
 ## 0.7.1
 - Real animated capes (4 textures) rendered in 3D on the player and as animated store cards; legs have a clear gap.
+
+## 0.8.0
+- Cosmetica block models (hats, auras, bags, arms) are rendered in 3D and attached to the player; pixel cosmetics are mounted on the body too.
+- Home character waves and can be rotated; equipped cosmetics show on Home. Wardrobe preview uses the Home skin. Red ring removed.

@@ -1,3 +1,4 @@
+import { ModelIcon } from './CModel'
 import { useMemo } from 'react'
 import type { Cosmetic, Pal } from '../lib/cosmetics'
 
@@ -65,13 +66,14 @@ function CapeArt({ tex, size, still }: { tex: NonNullable<Cosmetic['tex']>; size
   )
 }
 
-export function CosmeticArt({ item, size = 96, still = false }: { item: Pick<Cosmetic, 'sprite' | 'pal' | 'anim' | 'cat' | 'tex'>; size?: number; still?: boolean }) {
+export function CosmeticArt({ item, size = 96, still = false }: { item: Pick<Cosmetic, 'sprite' | 'pal' | 'anim' | 'cat'> & Partial<Pick<Cosmetic, 'tex' | 'model'>>; size?: number; still?: boolean }) {
   const g = useMemo(() => grid(item.sprite), [item.sprite])
   const rects = useMemo(() => {
     const out: { x: number; y: number; f: string; left: boolean }[] = []
     g.forEach((row, y) => row.split('').forEach((ch, x) => { if (ch !== '.') out.push({ x, y, f: colour(item.pal, ch), left: x < 8 }) }))
     return out
   }, [g, item.pal])
+  if (item.model) return <span className="cart capewrap" style={{ width: size, height: size }}><ModelIcon id={item.model} size={size} still={still} /></span>
   if (item.tex) return <span className="cart capewrap" style={{ width: size, height: size }}><CapeArt tex={item.tex} size={size} still={still} /></span>
   const two = item.cat === 'wings'
   return (
