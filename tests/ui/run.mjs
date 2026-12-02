@@ -36,7 +36,10 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
       await page.reload(); await page.waitForTimeout(900)
       await page.getByText(/Wardrobe/).first().click(); await page.waitForTimeout(500)
       await page.screenshot({ path: `${out}/cape-${id}-front.png` })
-      const bx = await page.locator('.wprev .stage').boundingBox(); if (bx) { await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.mouse.down(); await page.mouse.move(bx.x + bx.width / 2 + 330, bx.y + bx.height / 2, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(400); const info = await page.evaluate(() => { const c = document.querySelector('.wprev .cape3d'); const m = document.querySelector('.wprev .model'); if (!c) return 'NO .cape3d element'; const r = c.getBoundingClientRect(), f = c.querySelector('.face'); return JSON.stringify({ rect: [r.x | 0, r.y | 0, r.width | 0, r.height | 0], tf: getComputedStyle(c).transform, anim: getComputedStyle(c).animationName, faces: c.querySelectorAll('.face').length, bg: f && getComputedStyle(f).backgroundSize, img: f && getComputedStyle(f).backgroundImage.slice(0, 50), yaw: m && m.style.getPropertyValue('--yaw') }) }); report.push(`cape ${id}: ${info}`); await page.screenshot({ path: `${out}/cape-${id}-back.png` }) }
+      const bx = await page.locator('.wprev .stage').boundingBox(); const cx = bx.x + bx.width / 2, cy = bx.y + bx.height / 2
+      for (let k = 1; k <= 4; k++) { await page.mouse.move(cx - 90, cy); await page.mouse.down(); await page.mouse.move(cx + 90, cy, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(350)
+        const y = await page.evaluate(() => document.querySelector('.wprev .model').style.getPropertyValue('--yaw')); report.push(`cape ${id} view${k} yaw ${y}`)
+        await page.locator('.wprev').screenshot({ path: `${out}/cape-${id}-v${k}.png` }) }
     }
     await page.screenshot({ path: `${out}/wardrobe-final.png` })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
