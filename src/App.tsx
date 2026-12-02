@@ -7,7 +7,7 @@ import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
 import { Icon, Logo } from './components/Icon'
 import { Home, HeroVideo, useSkin } from './pages/Home'
-import { useNews } from './lib/news'
+import { useNews, SHOW_NEWS } from './lib/news'
 import { useNocturne } from './lib/prefs'
 import { toast, useToast } from './lib/toast'
 import { BigTip } from './components/BigTip'
@@ -19,6 +19,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ defaul
 const Browse = lazy(() => import('./pages/Browse').then(m => ({ default: m.Browse })))
 const CrashHelper = lazy(() => import('./components/CrashHelper').then(m => ({ default: m.CrashHelper })))
 const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })))
+const Store = lazy(() => import('./pages/Store').then(m => ({ default: m.Store })))
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then(m => ({ default: m.Wardrobe })))
 const Practice = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Practice })))
 const Quests = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Quests })))
@@ -70,7 +71,7 @@ export default function App() {
   }, [settings?.uiScale, settings?.animations, settings?.backgroundFps, gameRunning])
 
   const { news: newsList } = useNews()
-  const latestNews = newsList[0]?.version ?? ''
+  const latestNews = SHOW_NEWS ? (newsList[0]?.version ?? '') : ''
   const [seenNews, setSeenNews] = useState(() => { try { return localStorage.getItem('pvprac-news-seen') ?? '' } catch { return '' } })
   const openBell = () => { setBell(true); setSeenNews(latestNews); try { localStorage.setItem('pvprac-news-seen', latestNews) } catch { /* ignore */ } }
   const accountSkin = useSkin(accounts.find(a => a.id === settings?.selectedAccount) ?? null)
@@ -98,8 +99,6 @@ export default function App() {
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
       <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
       <BigTip />
-      <HeroVideo className="appvid" play={settings.animations !== false && !gameRunning} />
-      <div className="apptint" />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <div className="app">
         <Rail page={page} onPage={go} />
@@ -110,7 +109,8 @@ export default function App() {
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
                 onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
-              {page === 'wardrobe' && <Wardrobe account={account} onPage={go} />}
+              {page === 'wardrobe' && <Wardrobe account={account} />}
+              {page === 'store' && <Store account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
               {page === 'quests' && <Quests />}
               {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}

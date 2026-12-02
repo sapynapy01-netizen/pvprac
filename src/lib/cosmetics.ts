@@ -1,0 +1,69 @@
+/** The cosmetics catalogue: 12 categories x 3 items, each drawn as animated pixel art (see CosmeticArt). */
+export type Cat = 'cloaks' | 'wings' | 'auras' | 'shields' | 'pets' | 'back' | 'hats' | 'face' | 'arm' | 'boots' | 'trims' | 'emotes'
+export type Rarity = 'common' | 'rare' | 'epic'
+export type Anim = 'float' | 'pulse' | 'sparkle' | 'flap'
+export interface Pal { o: string; a: string; b: string; c: string; d: string; e: string }
+export interface Cosmetic { id: string; cat: Cat; name: string; rarity: Rarity; price: number; anim: Anim; sprite: string; pal: Pal; blurb: string }
+
+export const CATS: { id: Cat; label: string }[] = [
+  { id: 'cloaks', label: 'Cloaks' }, { id: 'wings', label: 'Wings' }, { id: 'auras', label: 'Auras' }, { id: 'shields', label: 'Shields' },
+  { id: 'pets', label: 'Pets' }, { id: 'back', label: 'Back' }, { id: 'hats', label: 'Hats' }, { id: 'face', label: 'Face' },
+  { id: 'arm', label: 'Arm' }, { id: 'boots', label: 'Boots' }, { id: 'trims', label: 'Trims' }, { id: 'emotes', label: 'Emotes' }
+]
+export const RARITY: Record<Rarity, { label: string; color: string }> = {
+  common: { label: 'Starter', color: '#5b8bd9' }, rare: { label: 'Rare', color: '#9a6bd8' }, epic: { label: 'Epic', color: '#e0508f' }
+}
+
+const P = {
+  ember: { o: '#2a0d0d', a: '#c0392b', b: '#ff6b4a', c: '#7d1f1a', d: '#ffd166', e: '#fff1c9' },
+  frost: { o: '#0c2233', a: '#2e86c1', b: '#7fd8ff', c: '#1b4f72', d: '#e8fbff', e: '#ffffff' },
+  void: { o: '#150a26', a: '#6c3bd1', b: '#a77bff', c: '#3a1a7a', d: '#ff5fd2', e: '#f3e6ff' },
+  gold: { o: '#3a2a07', a: '#d4a017', b: '#ffd75e', c: '#8a6410', d: '#ff7a1a', e: '#fff7d6' },
+  slime: { o: '#0f2a12', a: '#3fae49', b: '#8be08f', c: '#23662b', d: '#ffe28a', e: '#ffffff' },
+  snow: { o: '#2b2f3a', a: '#d9dde8', b: '#ffffff', c: '#9aa3b8', d: '#ffd166', e: '#ffffff' },
+  night: { o: '#08080c', a: '#2b2b36', b: '#4b4b5e', c: '#15151c', d: '#ff4d63', e: '#d9d9e6' },
+  wood: { o: '#2b1a0c', a: '#8a5a2b', b: '#b9833f', c: '#5a3a1a', d: '#d9b26a', e: '#f3dcae' },
+  mint: { o: '#0b2b25', a: '#1fa88a', b: '#6af0cf', c: '#0f6654', d: '#fff27a', e: '#ffffff' },
+  rose: { o: '#2e0a1c', a: '#d6457f', b: '#ff8fb8', c: '#8a1f4d', d: '#ffe08a', e: '#fff0f6' }
+}
+const c = (id: string, cat: Cat, name: string, rarity: Rarity, price: number, anim: Anim, sprite: string, pal: Pal, blurb: string): Cosmetic => ({ id, cat, name, rarity, price, anim, sprite, pal, blurb })
+
+export const COSMETICS: Cosmetic[] = [
+  c('cloak-ember', 'cloaks', 'Ember Cloak', 'common', 0, 'float', 'cloak', P.ember, 'A warm red cloak that sways as you stand.'),
+  c('cloak-frost', 'cloaks', 'Frostbite Cloak', 'rare', 1575, 'pulse', 'cloak', P.frost, 'Pulses with a cold blue glow.'),
+  c('cloak-void', 'cloaks', 'Voidwalker Cloak', 'epic', 3600, 'sparkle', 'cloak', P.void, 'Stars drift through the fabric.'),
+  c('wings-feather', 'wings', 'Feather Wings', 'common', 0, 'flap', 'wing-angel', P.snow, 'Soft white feathers that slowly flap.'),
+  c('wings-inferno', 'wings', 'Inferno Wings', 'rare', 3000, 'flap', 'wing-bat', P.ember, 'Spiked wings lit from within.'),
+  c('wings-prism', 'wings', 'Prism Fairy Wings', 'epic', 7500, 'sparkle', 'wing-fairy', P.mint, 'Glass-bright wings that throw sparkles.'),
+  c('aura-ember', 'auras', 'Ember Ring', 'common', 0, 'sparkle', 'aura', P.ember, 'Sparks circle around you.'),
+  c('aura-frost', 'auras', 'Frost Orbit', 'rare', 1800, 'pulse', 'aura', P.frost, 'A slow ring of ice crystals.'),
+  c('aura-void', 'auras', 'Void Halo', 'epic', 4200, 'sparkle', 'aura', P.void, 'A halo of dark energy.'),
+  c('shield-oak', 'shields', 'Oak Round Shield', 'common', 0, 'float', 'shield', P.wood, 'A sturdy training shield.'),
+  c('shield-obsidian', 'shields', 'Obsidian Aegis', 'rare', 1450, 'pulse', 'shield', P.night, 'Dark glass with a red core.'),
+  c('shield-gilded', 'shields', 'Gilded Bulwark', 'epic', 3300, 'sparkle', 'shield', P.gold, 'Polished gold that glitters.'),
+  c('pet-slime', 'pets', 'Slime Pal', 'common', 0, 'float', 'pet', P.slime, 'A bouncy little slime.'),
+  c('pet-shadow', 'pets', 'Shadow Cub', 'rare', 2250, 'pulse', 'pet', P.night, 'Follows you with glowing eyes.'),
+  c('pet-sunny', 'pets', 'Sunny Cub', 'epic', 4800, 'sparkle', 'pet', P.gold, 'A golden cub that shimmers.'),
+  c('back-leather', 'back', 'Leather Pack', 'common', 0, 'float', 'pack', P.wood, 'Every adventurer starts here.'),
+  c('back-ranger', 'back', 'Ranger Pack', 'rare', 1250, 'pulse', 'pack', P.mint, 'Light, green and ready.'),
+  c('back-star', 'back', 'Starforge Pack', 'epic', 3000, 'sparkle', 'pack', P.void, 'Packed with tiny stars.'),
+  c('hat-top', 'hats', 'Top Hat', 'common', 0, 'float', 'hat-top', P.night, 'Classic and clean.'),
+  c('hat-wizard', 'hats', 'Wizard Hat', 'rare', 1500, 'pulse', 'hat-wiz', P.void, 'Glows when you stand still.'),
+  c('hat-crown', 'hats', 'Royal Crown', 'epic', 4500, 'sparkle', 'hat-crown', P.gold, 'Fit for the top of the ladder.'),
+  c('face-shades', 'face', 'Pixel Shades', 'common', 0, 'float', 'glasses', P.night, 'Sunglasses, 8-bit style.'),
+  c('face-visor', 'face', 'Cyber Visor', 'rare', 1700, 'pulse', 'glasses', P.frost, 'A scanning blue visor.'),
+  c('face-neon', 'face', 'Neon Mask', 'epic', 3900, 'sparkle', 'glasses', P.rose, 'Glows in the dark.'),
+  c('arm-glove', 'arm', 'Leather Glove', 'common', 0, 'float', 'gaunt', P.wood, 'Simple and tough.'),
+  c('arm-iron', 'arm', 'Iron Gauntlet', 'rare', 1600, 'pulse', 'gaunt', P.snow, 'Heavy plating.'),
+  c('arm-magma', 'arm', 'Magma Gauntlet', 'epic', 4100, 'sparkle', 'gaunt', P.ember, 'Cracks of lava in the metal.'),
+  c('boots-trail', 'boots', 'Trail Boots', 'common', 0, 'float', 'boots', P.wood, 'Made for walking.'),
+  c('boots-frost', 'boots', 'Frost Boots', 'rare', 1350, 'pulse', 'boots', P.frost, 'Leave a faint chill behind.'),
+  c('boots-lava', 'boots', 'Lava Treads', 'epic', 3400, 'sparkle', 'boots', P.ember, 'Every step flickers.'),
+  c('trim-stripe', 'trims', 'Stripe Trim', 'common', 0, 'float', 'trim', P.snow, 'Clean parallel stripes.'),
+  c('trim-rune', 'trims', 'Gold Rune Trim', 'rare', 1900, 'pulse', 'trim', P.gold, 'Runes that glow softly.'),
+  c('trim-weave', 'trims', 'Void Weave Trim', 'epic', 4400, 'sparkle', 'trim', P.void, 'Woven from dark thread.'),
+  c('emote-smile', 'emotes', 'Smile', 'common', 0, 'float', 'emote-smile', P.gold, 'A friendly bubble.'),
+  c('emote-gg', 'emotes', 'GG', 'rare', 1100, 'pulse', 'emote-gg', P.mint, 'Good game, every time.'),
+  c('emote-fire', 'emotes', 'Fire Up', 'epic', 2600, 'sparkle', 'emote-fire', P.ember, 'Show you are on fire.')
+]
+export const byId = (id: string) => COSMETICS.find(x => x.id === id)

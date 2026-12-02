@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Plus, Shirt, Flag, Check } from 'lucide-react'
+import { Search, Plus, Shirt, Flag, Check, Package } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
 import { Btn, Modal } from '../components/N'
 import { Icon } from '../components/Icon'
 import { NModel } from '../components/NModel'
+import { LoadoutLayers } from '../components/LoadoutLayers'
+import { CosmeticArt } from '../components/CosmeticArt'
 import { normaliseSkin } from '../components/Player'
 import { useNocturne } from '../lib/prefs'
 import { toast } from '../lib/toast'
+import { CATS, COSMETICS, byId, type Cat } from '../lib/cosmetics'
+import { saveEquipped, useStore } from '../lib/loadout'
 import { useSkin } from './Home'
+import { CosmeticCard } from './Store'
 import steve from '../assets/nocturne/steve.png'
 
 /** A flat front view of a skin (head, body, arms, legs and the outer layer), drawn on a tiny canvas and scaled up. */
@@ -35,12 +40,16 @@ function SkinFront({ src }: { src?: string }) {
   return <canvas ref={ref} width={16} height={32} className="skinfront" />
 }
 
-type Tab = 'skins' | 'capes'
+type Tab = 'inv' | 'skins' | 'capes'
+type Eq = Partial<Record<Cat, string>>
+const same = (a: Eq, b: Eq) => CATS.every(c => a[c.id] === b[c.id])
 
-/** Wardrobe: pick a skin, preview it on the player, apply it. Capes only exist for Microsoft accounts. */
-export function Wardrobe({ account }: { account: PublicAccount | null; onPage?: (p: never) => void }) {
+/** Wardrobe: Inventory (equip what you own), Skins, Capes (Microsoft accounts only). One preview, one Save. */
+export function Wardrobe({ account }: { account: PublicAccount | null }) {
   const [n, setN] = useNocturne()
-  const [tab, setTab] = useState<Tab>('skins')
+  const st = useStore()
+  const [tab, setTab] = useState<Tab>('inv')
+  const [cat, setCat] = useState<Cat | 'all'>('all')
   const [q, setQ] = useState('')
   const [reset, setReset] = useState(0)
   const [yaw, setYaw] = useState(-22)
@@ -49,22 +58,25 @@ export function Wardrobe({ account }: { account: PublicAccount | null; onPage?: 
   const accountSkin = useSkin(account)
   const premium = account?.type === 'msa'
   const custom = n.skin.startsWith('data:') ? n.skin : ''
-  // The skin being looked at; "Apply skin" makes it the one the launcher shows.
   const [draft, setDraft] = useState(n.skin)
+  const [eq, setEq] = useState<Eq>(st.equipped)
   useEffect(() => { setDraft(n.skin) }, [n.skin])
-  useEffect(() => { if (!premium && tab === 'capes') setTab('skins') }, [premium, tab])
+  useEffect(() => { if (!premium && tab === 'capes') setTab('inv') }, [premium, tab])
 
+  const owned = useMemo(() => COSMETICS.filter(c => st.owned.includes(c.id) && (cat === 'all' || c.cat === cat) && c.name.toLowerCase().includes(q.trim().toLowerCase())), [st.owned, cat, q])
   const skins = useMemo(() => {
     const list: { key: string; name: string; src?: string }[] = []
     if (account) list.push({ key: '', name: account.name, src: accountSkin?.dataUrl })
-    list.push({ key: 'original', name: 'Steve' })
     if (custom) list.push({ key: custom, name: 'Imported skin', src: custom })
     return list.filter(s => s.name.toLowerCase().includes(q.trim().toLowerCase()))
   }, [account, accountSkin, custom, q])
 
   const draftUrl = draft === 'original' ? undefined : draft.startsWith('data:') ? draft : accountSkin?.dataUrl
-  const changed = draft !== n.skin
+  const changed = draft !== n.skin || !same(eq, st.equipped)
+  const toggle = (id: string) => { const it = byId(id); if (!it) return; setEq(e => { const next = { ...e }; if (next[it.cat] === id) delete next[it.cat]; else next[it.cat] = id; return next }) }
 
+  const save = () => { setN({ skin: draft }); saveEquipped(eq); toast('Saved') }
+  const cancel = () => { setDraft(n.skin); setEq(st.equipped) }
   const doImport = () => {
     if (!file) { toast('Choose a PNG'); return }
     const r = new FileReader()
@@ -79,48 +91,56 @@ export function Wardrobe({ account }: { account: PublicAccount | null; onPage?: 
     }
     r.readAsDataURL(file)
   }
+  const tabBtn = (id: Tab, icon: React.ReactNode, title: string, sub: string) => (
+    <button type="button" className={`wtab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{icon}<div><b>{title}</b><small>{sub}</small></div>{tab === id && <Check size={16} className="wtick" />}</button>)
+  const equippedItems = CATS.map(c => eq[c.id]).filter(Boolean).map(id => byId(id as string)!).filter(Boolean)
 
   return (
     <div className="page ward2">
       <h1 className="wtitle">Wardrobe</h1>
       <div className="wtabs">
-        <button type="button" className={`wtab ${tab === 'skins' ? 'on' : ''}`} onClick={() => setTab('skins')}>
-          <Shirt size={26} /><div><b>Skins</b><small>Update and manage your Minecraft skin</small></div>{tab === 'skins' && <Check size={16} className="wtick" />}
-        </button>
-        {premium && (
-          <button type="button" className={`wtab ${tab === 'capes' ? 'on' : ''}`} onClick={() => setTab('capes')}>
-            <Flag size={26} /><div><b>Capes</b><small>Capes from your Minecraft account</small></div>{tab === 'capes' && <Check size={16} className="wtick" />}
-          </button>)}
+        {tabBtn('inv', <Package size={26} />, 'Inventory', 'Manage your cosmetics and active loadout')}
+        {tabBtn('skins', <Shirt size={26} />, 'Skins', 'Update and manage your Minecraft skin')}
+        {premium && tabBtn('capes', <Flag size={26} />, 'Capes', 'Equip your Minecraft capes')}
       </div>
 
       <div className="wgrid">
         <div className="wmain">
-          {tab === 'skins' && (<>
-            <div className="wbar">
-              <span className="wcount">All <i>{skins.length}</i></span>
-              <label className="wsearch"><Search size={16} /><input placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} /></label>
+          {tab === 'inv' && (<>
+            <div className="chips">
+              <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>All</button>
+              {CATS.map(c => <button key={c.id} type="button" className={`chip ${cat === c.id ? 'on' : ''}`} onClick={() => setCat(c.id)}>{c.label}</button>)}
             </div>
-            <div className="skingrid">
-              <button type="button" className="skincard add" onClick={() => setImporting(true)}>
-                <span className="addfig"><Plus size={26} /></span><b>Add skin</b>
-              </button>
-              {skins.map(s => (
-                <button key={s.key || 'account'} type="button" className={`skincard ${draft === s.key ? 'on' : ''}`} onClick={() => setDraft(s.key)}>
-                  <SkinFront src={s.src} /><b>{s.name}</b>
-                </button>))}
+            <label className="wsearch big"><Search size={16} /><input placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} /></label>
+            <div className="cgrid">
+              {owned.map(c => {
+                const on = eq[c.cat] === c.id
+                return <CosmeticCard key={c.id} item={c} foot={<button type="button" className={`equip ${on ? 'on' : ''}`} onClick={() => toggle(c.id)}>{on ? 'Equipped' : 'Equip'}<Check size={15} /></button>} />
+              })}
+              {owned.length === 0 && <p className="muted">Nothing here yet. Find more in the Store.</p>}
             </div>
           </>)}
-          {tab === 'capes' && (
-            <div className="wempty"><Flag size={34} /><b>No capes to show yet</b><small>Capes owned by your Microsoft account will be listed here.</small></div>)}
+          {tab === 'skins' && (<>
+            <label className="wsearch big"><Search size={16} /><input placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} /></label>
+            <div className="skingrid">
+              <button type="button" className="skincard add" onClick={() => setImporting(true)}><span className="addfig"><Plus size={26} /></span><b>Add skin</b></button>
+              {skins.map(s => (
+                <button key={s.key || 'account'} type="button" className={`skincard ${draft === s.key ? 'on' : ''}`} onClick={() => setDraft(s.key)}><SkinFront src={s.src} /><b>{s.name}</b></button>))}
+            </div>
+          </>)}
+          {tab === 'capes' && <div className="wempty"><Flag size={34} /><b>No capes to show yet</b><small>Capes owned by your Microsoft account will be listed here.</small></div>}
         </div>
 
         <aside className="wprev">
-          <div className="wprev-h"><b>Preview</b></div>
-          <NModel skinUrl={draftUrl} animation="idle" slim={n.slim === 'auto' ? !!accountSkin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} resetToken={reset} />
+          <div className="wprev-h"><b>Preview</b><small>{equippedItems.length} applied</small></div>
+          <LoadoutLayers equipped={eq}>
+            <NModel skinUrl={draftUrl} animation="idle" slim={n.slim === 'auto' ? !!accountSkin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} resetToken={reset} />
+          </LoadoutLayers>
+          {equippedItems.length > 0 && <div className="loadchips">{equippedItems.map(i => <span key={i.id} title={i.name}><CosmeticArt item={i} size={34} still /></span>)}</div>}
           <div className="wprev-b">
             <Btn onClick={() => { setYaw(-22); setReset(r => r + 1) }}>Reset view</Btn>
-            <Btn disabled={!changed} onClick={() => setDraft(n.skin)}>Cancel</Btn>
-            <Btn v="primary" disabled={!changed} onClick={() => { setN({ skin: draft }); toast('Skin applied') }}>Apply skin</Btn>
+            <Btn disabled={!changed} onClick={cancel}>Cancel</Btn>
+            <Btn v="primary" disabled={!changed} onClick={save}>Save loadout</Btn>
           </div>
         </aside>
       </div>

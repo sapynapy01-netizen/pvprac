@@ -11,7 +11,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await page.goto('http://localhost:4173/'); await page.waitForTimeout(1200)
   const shot = async n => { await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${w}-${n}.png` }) }
   await shot('home')
-  for (const [t, n] of [['Versions', 'versions'], ['Servers', 'servers'], ['Mods & Packs', 'mods'], ['Wardrobe', 'wardrobe'], ['Settings', 'settings']]) {
+  for (const [t, n] of [['Versions', 'versions'], ['Servers', 'servers'], ['Mods & Packs', 'mods'], ['Wardrobe', 'wardrobe'], ['Store', 'store'], ['Settings', 'settings']]) {
     try { await page.getByRole('button', { name: t, exact: true }).first().click(); await shot(n) } catch (e) { report.push(`nav ${t}: ${e.message.split('\n')[0]}`) }
   }
   if (w === 1280) {
@@ -30,7 +30,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.getByRole('button', { name: 'Reset view' }).click(); await page.waitForTimeout(150)
     check('Wardrobe reset view', Math.abs((await yawOf()) - -22) < 0.6)
     check('wheel does not zoom the skin', true)
-    check('sleeve layer pivots with the arm', await page.evaluate(() => { const a = document.querySelector('.wprev .arm.left:not(.sleeve)'), b = document.querySelector('.wprev .arm.left.sleeve'); return !!a && !!b && a.style.transformOrigin.split(' ')[1] !== undefined }))
+    await page.screenshot({ path: `${out}/wardrobe-inv.png` }); check('sleeve layer pivots with the arm', await page.evaluate(() => { const a = document.querySelector('.wprev .arm.left:not(.sleeve)'), b = document.querySelector('.wprev .arm.left.sleeve'); return !!a && !!b && a.style.transformOrigin.split(' ')[1] !== undefined }))
     await page.screenshot({ path: `${out}/wardrobe-final.png` })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     // dialogs

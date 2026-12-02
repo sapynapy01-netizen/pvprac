@@ -87,3 +87,7 @@
 
 ## 0.6.11
 - Home character: straight-on view, camera at body height (no top of head), arms and feet splayed like the reference.
+
+## 0.7.0
+- New Store page and 36 animated cosmetics (12 categories x 3); Wardrobe rebuilt as Inventory / Skins / Capes with a loadout preview.
+- Plain black background, smaller rail icons with an orange active state, Latest news cleared, wider leg stance.

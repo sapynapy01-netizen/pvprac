@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/types'
 import { Btn } from '../components/N'
 import { ProfileRow } from '../components/ProfileRow'
-import { useNews } from '../lib/news'
+import { useNews, SHOW_NEWS } from '../lib/news'
 import { Icon } from '../components/Icon'
 import { NModel } from '../components/NModel'
 import { useNocturne } from '../lib/prefs'
@@ -77,7 +77,7 @@ export function Home(p: {
   const recent = [...p.profiles].sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).filter(x => !!x.lastPlayed).slice(0, 3)
   if (recent.length === 0 && p.profiles.length > 0) recent.push(sel ?? p.profiles[0])
 
-  const items = news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
+  const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   return (
     <div className="page home">
       <div className="homegrid fill">
@@ -106,7 +106,7 @@ export function Home(p: {
 
         <aside className="newscol">
           <div className="spread sectionhead"><h2><i className="dot" style={{ background: 'var(--red)', marginRight: 8 }} />Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></div>
-          {items.length === 0 && <div className="empty">News from Minecraft shows up here when you are online.</div>}
+          {items.length === 0 && <div className="empty">Nothing new right now. Announcements will appear here.</div>}
           {items.map(x => (
             <button key={x.version} type="button" className="newscard" onClick={() => x.type === 'release' ? p.onCreateVersion(x.version) : p.onNews()}>
               {x.image && <div className="newsbg" style={{ backgroundImage: `url(${x.image})` }} />}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { House, LayoutGrid, Server, Box, Shirt, Settings } from 'lucide-react'
+import { House, LayoutGrid, Server, Box, Shirt, Settings, ShoppingBag } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Page } from './TitleBar'
 
@@ -7,7 +7,7 @@ type Ico = ComponentType<{ size?: number; strokeWidth?: number }>
 // One icon family, one size, one stroke weight: the rail reads as a balanced set.
 const ITEMS: [Page, string, Ico][] = [
   ['home', 'Home', House], ['profiles', 'Versions', LayoutGrid], ['servers', 'Servers', Server], ['browse', 'Mods & Packs', Box],
-  ['wardrobe', 'Wardrobe', Shirt]
+  ['wardrobe', 'Wardrobe', Shirt], ['store', 'Store', ShoppingBag]
 ]
 
 export function Rail({ page, onPage }: { page: Page; onPage: (p: Page) => void }) {
@@ -22,9 +22,9 @@ export function Rail({ page, onPage }: { page: Page; onPage: (p: Page) => void }
   })
   return (
     <nav className="rail" aria-label="Main">
-      {ITEMS.map(([id, label, Ico]) => <button key={id} type="button" {...props(id, label)}><Ico size={24} strokeWidth={1.6} /></button>)}
+      {ITEMS.map(([id, label, Ico]) => <button key={id} type="button" {...props(id, label)}><Ico size={21} strokeWidth={1.6} /></button>)}
       <div className="spacer" />
-      <button type="button" {...props('settings', 'Settings')}><Settings size={24} strokeWidth={1.6} /></button>
+      <button type="button" {...props('settings', 'Settings')}><Settings size={21} strokeWidth={1.6} /></button>
     </nav>
   )
 }

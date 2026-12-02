@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { NewsEntry } from '@shared/types'
 
+/** Owner-managed news will replace Mojang's feed later; until then the Latest news column stays empty. */
+export const SHOW_NEWS = false
+
 // Mojang's own art for each Minecraft version, plus the latest news. Loaded once, shared by every component.
 let entries: NewsEntry[] | null = null
 let byVersion = new Map<string, NewsEntry>()
