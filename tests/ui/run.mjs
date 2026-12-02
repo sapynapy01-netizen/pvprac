@@ -37,7 +37,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
       await page.reload(); await page.waitForTimeout(900)
       if (id === 'A') await page.screenshot({ path: `${out}/home-set-A.png` })
       if (id === 'A') await page.screenshot({ path: `${out}/home-set-A.png` })
-      await page.getByText(/Wardrobe/).first().click(); await page.waitForTimeout(500)
+      await page.getByRole('button', { name: 'Wardrobe', exact: true }).first().click(); await page.waitForTimeout(500)
       await page.locator('.wprev').screenshot({ path: `${out}/set-${id}-front.png` })
       await page.locator('.wprev').screenshot({ path: `${out}/set-${id}-front.png` })
       await page.screenshot({ path: `${out}/set-${id}-wardrobe.png` })
