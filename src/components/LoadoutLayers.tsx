@@ -10,7 +10,7 @@ export function LoadoutLayers({ equipped, children }: { equipped: Partial<Record
     <div className="pv">
       {aura && <div className="pv-l pv-aura"><CosmeticArt item={aura} size={300} /></div>}
       {wings && <div className="pv-l pv-wings"><CosmeticArt item={wings} size={270} /></div>}
-      {!wings && cloak && <div className="pv-l pv-cloak"><CosmeticArt item={cloak} size={170} /></div>}
+      {false && !wings && cloak && <div className="pv-l pv-cloak"><CosmeticArt item={cloak} size={170} /></div>}
       <div className="pv-model">{children}</div>
       {hat && <div className="pv-l pv-hat"><CosmeticArt item={hat} size={92} /></div>}
       {pet && <div className="pv-l pv-pet"><CosmeticArt item={pet} size={70} /></div>}

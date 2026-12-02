@@ -1,9 +1,15 @@
+import capePlain from '../assets/cosmetics/cape-plain.png'
+import capeSharp from '../assets/cosmetics/cape-sharp.png'
+import capeGlitch from '../assets/cosmetics/cape-glitch.png'
+import capeFire from '../assets/cosmetics/cape-fire.png'
 /** The cosmetics catalogue: 12 categories x 3 items, each drawn as animated pixel art (see CosmeticArt). */
 export type Cat = 'cloaks' | 'wings' | 'auras' | 'shields' | 'pets' | 'back' | 'hats' | 'face' | 'arm' | 'boots' | 'trims' | 'emotes'
 export type Rarity = 'common' | 'rare' | 'epic'
 export type Anim = 'float' | 'pulse' | 'sparkle' | 'flap'
 export interface Pal { o: string; a: string; b: string; c: string; d: string; e: string }
-export interface Cosmetic { id: string; cat: Cat; name: string; rarity: Rarity; price: number; anim: Anim; sprite: string; pal: Pal; blurb: string }
+/** Animated texture sheet: frames are stacked vertically, each frame is a 64x32 cape layout. */
+export interface Tex { url: string; frames: number; ms: number }
+export interface Cosmetic { id: string; cat: Cat; name: string; rarity: Rarity; price: number; anim: Anim; sprite: string; pal: Pal; blurb: string; tex?: Tex; credit?: string }
 
 export const CATS: { id: Cat; label: string }[] = [
   { id: 'cloaks', label: 'Cloaks' }, { id: 'wings', label: 'Wings' }, { id: 'auras', label: 'Auras' }, { id: 'shields', label: 'Shields' },
@@ -29,9 +35,10 @@ const P = {
 const c = (id: string, cat: Cat, name: string, rarity: Rarity, price: number, anim: Anim, sprite: string, pal: Pal, blurb: string): Cosmetic => ({ id, cat, name, rarity, price, anim, sprite, pal, blurb })
 
 export const COSMETICS: Cosmetic[] = [
-  c('cloak-ember', 'cloaks', 'Ember Cloak', 'common', 0, 'float', 'cloak', P.ember, 'A warm red cloak that sways as you stand.'),
-  c('cloak-frost', 'cloaks', 'Frostbite Cloak', 'rare', 1575, 'pulse', 'cloak', P.frost, 'Pulses with a cold blue glow.'),
-  c('cloak-void', 'cloaks', 'Voidwalker Cloak', 'epic', 3600, 'sparkle', 'cloak', P.void, 'Stars drift through the fabric.'),
+  ct('cloak-plain', 'Crimson Spine', 'common', 0, { url: capePlain, frames: 4, ms: 900 }, 'A dark red cape with a white spine.'),
+  ct('cloak-matrix', 'Sharpness Cape (Green)', 'rare', 1575, { url: capeSharp, frames: 15, ms: 1500 }, 'Green code rains down the cape.'),
+  ct('cloak-glitch', 'Lightning Glitch', 'epic', 3600, { url: capeGlitch, frames: 15, ms: 1500 }, 'A bolt that glitches and tears.'),
+  ct('cloak-fire', 'Fire Cape', 'epic', 4200, { url: capeFire, frames: 10, ms: 1000 }, 'A real flame burning on your back.'),
   c('wings-feather', 'wings', 'Feather Wings', 'common', 0, 'flap', 'wing-angel', P.snow, 'Soft white feathers that slowly flap.'),
   c('wings-inferno', 'wings', 'Inferno Wings', 'rare', 3000, 'flap', 'wing-bat', P.ember, 'Spiked wings lit from within.'),
   c('wings-prism', 'wings', 'Prism Fairy Wings', 'epic', 7500, 'sparkle', 'wing-fairy', P.mint, 'Glass-bright wings that throw sparkles.'),
@@ -66,4 +73,5 @@ export const COSMETICS: Cosmetic[] = [
   c('emote-gg', 'emotes', 'GG', 'rare', 1100, 'pulse', 'emote-gg', P.mint, 'Good game, every time.'),
   c('emote-fire', 'emotes', 'Fire Up', 'epic', 2600, 'sparkle', 'emote-fire', P.ember, 'Show you are on fire.')
 ]
+const ct = (id: string, name: string, rarity: Rarity, price: number, tex: Tex, blurb: string): Cosmetic => ({ id, cat: 'cloaks', name, rarity, price, anim: 'float', sprite: 'cape', pal: P.night, blurb, tex, credit: 'Cosmetica community cape' })
 export const byId = (id: string) => COSMETICS.find(x => x.id === id)

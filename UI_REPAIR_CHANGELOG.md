@@ -91,3 +91,6 @@
 ## 0.7.0
 - New Store page and 36 animated cosmetics (12 categories x 3); Wardrobe rebuilt as Inventory / Skins / Capes with a loadout preview.
 - Plain black background, smaller rail icons with an orange active state, Latest news cleared, wider leg stance.
+
+## 0.7.1
+- Real animated capes (4 textures) rendered in 3D on the player and as animated store cards; legs have a clear gap.
