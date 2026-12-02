@@ -24,8 +24,8 @@ export function wornRoot(L: Loadout): ReactNode[] {
   if (wings) out.push(<Plane key="wings" item={wings} size={170} at={`translate3d(44px, 64px, ${back ? -42 : -17}px) rotateY(180deg)`} cls="cwings" />)
   if (pet) out.push(<Plane key="pet" item={pet} size={58} at="translate3d(122px, 46px, 12px)" />)
   if (face) out.push(<Plane key="face" item={face} size={46} at="translate3d(44px, 22px, 23px)" />)
-  if (trim) out.push(<Plane key="trim" item={trim} size={58} at="translate3d(44px, 70px, 11.5px)" />)
-  if (boots) out.push(<Plane key="boots" item={boots} size={86} at="translate3d(44px, 142px, 11.5px)" />)
+  if (trim) out.push(<Plane key="trim" item={trim} size={44} at="translate3d(44px, 72px, 11.5px)" />)
+  if (boots) out.push(<Plane key="boots" item={boots} size={62} at="translate3d(44px, 146px, 11.5px)" />)
   if (emote) out.push(<Plane key="emote" item={emote} size={56} at="translate3d(44px, -34px, 0)" />)
   return out
 }
