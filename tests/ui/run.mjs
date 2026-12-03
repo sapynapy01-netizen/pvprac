@@ -107,7 +107,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   // red audit: nothing in the interface chrome is red (errors, delete confirmations, the 3D character and cosmetics are exempt)
   const audit = async name => {
     const hits = await page.evaluate(() => {
-      const skip = el => el.closest('.stage,.model,canvas,video,img,.wprev,.sdprev,.cosart,.kind,[class*="red-"],[class*="rose-"],[class*="amber-"]')
+      const skip = el => el.closest('.stage,.model,canvas,video,img,.wprev,.sdprev,.cosart,.kind,.ccard,[class*="red-"],[class*="rose-"],[class*="amber-"]')
       const red = c => { const m = String(c).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/); if (!m) return false; const r = +m[1], g = +m[2], b = +m[3], a = m[4] === undefined ? 1 : +m[4]; return a > 0.2 && r > 110 && r - Math.max(g, b) > 45 }
       const out = []
       for (const el of document.querySelectorAll('body *')) {

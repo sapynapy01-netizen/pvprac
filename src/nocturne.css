@@ -889,3 +889,12 @@ input::placeholder{color:var(--tx3)}
 .coin:after{background:#8a5a0a}
 .tab.on .count,.nb.on .count{background:#404040;color:#fff}
 .mico{background:#262626;border:1px solid #404040;color:#e5e5e5}
+
+/* ---- 0.9.2: remaining one-off buttons use the standard grey; notes are grey, not pink ---- */
+.sdback{background:var(--btn);border:1px solid var(--btn-bd);color:#fff;border-radius:var(--r2);height:40px;padding:0 16px;font-size:13.5px}
+.sdback:hover{background:var(--btn-h);border-color:var(--btn-hbd);transform:none}
+.sdtoggle{background:var(--btn);color:#fff;border:1px solid var(--btn-bd);border-radius:var(--r2);height:40px;padding:0 18px;font-size:13.5px;font-weight:600;transition:background .15s,border-color .15s}
+.sdtoggle:hover{background:var(--btn-h);border-color:var(--btn-hbd)}
+.stnote{color:var(--tx2)}
+.chd .mbody{padding:16px 24px 8px}
+.chd-prev{margin-bottom:16px}
