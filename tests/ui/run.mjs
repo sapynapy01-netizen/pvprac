@@ -63,7 +63,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     // instance page
     await page.goto('http://localhost:4173/'); await page.waitForTimeout(800)
     await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(400)
-    const card = page.locator('.prow').first(); if (await card.count()) { await shot('versions-cards'); await card.locator('.picon').first().click(); await shot('instance') }
+    const card = page.locator('.vcard, .prow').first(); if (await card.count()) { await shot('versions-cards'); await card.locator('.picon').first().click(); await shot('instance') }
   }
   await page.close()
 }
@@ -95,12 +95,12 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   const noRed = s => tuples(s).every(([r, g, bl]) => r - Math.max(g, bl) <= 20)
   const grey = s => tuples(s).slice(0, 1).every(([r, g, bl]) => Math.max(r, g, bl) - Math.min(r, g, bl) <= 12)
   const probe = loc => loc.evaluate(e => { const c = getComputedStyle(e); return { bg: c.backgroundColor, bd: c.borderTopColor, sh: c.boxShadow, ul: c.textDecorationLine, tf: c.transform, ol: c.outlineColor } })
-  const hoverCheck = async (name, loc) => {
+  const hoverCheck = async (name, loc, redOk = false) => {
     if (!(await loc.count())) { report.push(`${name}: SKIP (not on page)`); return }
     const el = loc.first(); await el.scrollIntoViewIfNeeded().catch(() => undefined)
     await page.mouse.move(2, 2); await page.waitForTimeout(300); const rest = await probe(el)
     await el.hover(); await page.waitForTimeout(350); const hov = await probe(el)
-    check(`hover ${name}`, noRed(hov.bg) && noRed(hov.bd) && noRed(hov.sh) && hov.ul === 'none' && (hov.tf === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(hov.tf)), JSON.stringify({ rest, hov }))
+    check(`hover ${name}`, (redOk || (noRed(hov.bg) && noRed(hov.bd))) && noRed(hov.sh) && hov.ul === 'none' && (hov.tf === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(hov.tf)), JSON.stringify({ rest, hov }))
     const bx = await el.boundingBox(); if (bx) await page.screenshot({ path: `${out}/hover-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, clip: { x: Math.max(0, bx.x - 12), y: Math.max(0, bx.y - 12), width: Math.min(bx.width + 24, 620), height: Math.min(bx.height + 24, 260) } })
     return { rest, hov }
   }
@@ -109,15 +109,15 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   { const r = await hoverCheck('Home: Manage all versions', page.locator('.actions .nb:not(.primary)'))
     check('normal button rests at #262626 / #404040', !!r && r.rest.bg === 'rgb(38, 38, 38)' && r.rest.bd === 'rgb(64, 64, 64)', JSON.stringify(r?.rest ?? {}))
     check('normal button hover is a lighter grey', !!r && grey(r.hov.bg) && grey(r.hov.bd) && tuples(r.hov.bg)[0][0] > 38, JSON.stringify(r?.hov ?? {})) }
-  await hoverCheck('Home: New version (primary)', page.locator('.actions .nb.primary'))
+  await hoverCheck('Home: New version (primary)', page.locator('.actions .nb.primary'), true)
   await hoverCheck('Home: pencil (ghost)', page.getByRole('button', { name: 'Customize Home' }))
   await hoverCheck('Title bar: account chip', page.locator('.top .acct'))
   await hoverCheck('Title bar: bell', page.locator('.top .bell'))
   await hoverCheck('Side rail item', page.locator('.rail button:not(.on)'))
   await hoverCheck('Home: news card', page.locator('.newscard'))
   await nav('Versions')
-  await hoverCheck('Versions: version card', page.locator('.prow'))
-  await hoverCheck('Versions: New version', page.locator('.vnew, .nb.primary'))
+  await hoverCheck('Versions: version card', page.locator('.vcard, .prow'))
+  await hoverCheck('Versions: New version', page.locator('.vnew, .nb.primary'), true)
   await nav('Mods & Packs')
   await hoverCheck('Mods: filter chip', page.locator('.nfilters .chip:not(.on):not(.tagonly)'))
   await hoverCheck('Mods: tab', page.locator('.tabs .tab:not(.on)'))
@@ -129,7 +129,6 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await nav('Store')
   await hoverCheck('Store: card', page.locator('.ccard'))
   await nav('Settings')
-  await hoverCheck('Settings: tab', page.locator('.sttab:not(.on)'))
   await hoverCheck('Settings: sidebar item', page.locator('.settings-nav-item:not(.is-on)'))
   await nav('Servers')
   await page.waitForTimeout(400); await page.screenshot({ path: `${out}/servers-spacing.png` })

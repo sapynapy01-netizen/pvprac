@@ -220,7 +220,7 @@ export function Servers() {
   const state: ServerState = cur ? states[cur.id] ?? 'stopped' : 'stopped'
   const prep = cur ? setup[cur.id] : undefined
   const act = (f: () => Promise<unknown>) => { setErr(''); void f().catch(e => setErr(clean(e))) }
-  const tabBtn = (id: typeof tab, label: string) => <button key={id} onClick={() => setTab(id)} className={`px-4 py-2 text-sm ${tab === id ? 'border-b-2 border-accent text-mist' : 'border-b-2 border-transparent text-mist/50 hover:text-mist'}`}>{label}</button>
+  const tabBtn = (id: typeof tab, label: string) => <button key={id} type="button" onClick={() => setTab(id)} className={`nb tab ${tab === id ? 'on' : ''}`}>{label}</button>
   const b = 'flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium disabled:opacity-35'
 
   return (
@@ -262,7 +262,7 @@ export function Servers() {
             <MetricCard icon={HardDrive} label="Server storage" value={metrics ? fmt(metrics.storageBytes) : '—'} detail={metrics ? `${fmt(metrics.diskFreeBytes)} free on drive` : 'Measuring server folder'} />
             <MetricCard icon={RotateCw} label="Uptime" value={metrics ? uptime(metrics.uptimeSeconds) : '—'} detail={state === 'running' ? 'Current session' : 'Starts when server is online'} />
           </div>
-          <div className="mt-3 flex border-b border-reed">{tabBtn('console', 'Console')}{tabBtn('files', 'Files')}{tabBtn('backups', 'Backups')}{tabBtn('settings', 'Settings')}</div>
+          <div className="tabs mt-4">{tabBtn('console', 'Console')}{tabBtn('files', 'Files')}{tabBtn('backups', 'Backups')}{tabBtn('settings', 'Settings')}</div>
           <div className="min-h-0 flex-1 pt-3" key={cur.id + tab}>
             {tab === 'console' && <Console s={cur} state={state} />}
             {tab === 'files' && <Files s={cur} state={state} />}

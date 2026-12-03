@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Modal, Btn } from './N'
 import { Icon } from './Icon'
 import { NModel } from './NModel'
@@ -137,8 +137,7 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
                       <span className="btxt"><b>{title}</b><small>{r.label}, up to {r.maxMb} MB</small></span>
                       <span className="pbadge"><Icon name="check" /></span>
                     </button>
-                    <Drop kind={kind} url={url[kind]} onFile={f => void pick(kind, f)} />
-                    {err[kind] && <p className="berr" role="alert">{err[kind]}</p>}
+                    <Drop kind={kind} url={url[kind]} error={err[kind]} onFile={f => void pick(kind, f)} />
                     <div className="bact">
                       <Btn onClick={() => document.getElementById(`bgfile-${kind}`)?.click()} aria-label={`Upload ${kind === 'image' ? 'image' : 'animated background'}`}><Icon name="upload" /> {has[kind] ? 'Replace' : 'Upload'}</Btn>
                       {has[kind] && <Btn v="ghost" onClick={() => remove(kind)} aria-label={`Remove ${kind === 'image' ? 'image' : 'animated background'}`}><Icon name="trash" /> Remove</Btn>}
@@ -154,24 +153,27 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
     </Modal>)
 }
 
-/** An object URL for a picked file, revoked when the file changes or the dialog closes. */
+/** An object URL for a picked file; the old one is released a moment after the new one replaces it. */
 function useObjectUrl(f: File | null): string | null {
   const [u, setU] = useState<string | null>(null)
+  const last = useRef<string | null>(null)
   useEffect(() => {
-    if (!f) { setU(null); return }
-    const made = URL.createObjectURL(f); setU(made)
-    return () => URL.revokeObjectURL(made)
+    const old = last.current
+    if (!f) { last.current = null; setU(null) } else { const made = URL.createObjectURL(f); last.current = made; setU(made) }
+    if (old) setTimeout(() => URL.revokeObjectURL(old), 1500)
   }, [f])
+  useEffect(() => () => { if (last.current) URL.revokeObjectURL(last.current) }, [])
   return u
 }
 
 /** A picture well that also accepts a dropped file. */
-function Drop({ kind, url, onFile }: { kind: BgKind; url: string | null; onFile: (f: File) => void }) {
+function Drop({ kind, url, error, onFile }: { kind: BgKind; url: string | null; error: string; onFile: (f: File) => void }) {
   const [over, setOver] = useState(false)
   return (
     <div className={`bdrop ${over ? 'over' : ''} ${url ? 'has' : ''}`} data-testid={`drop-${kind}`}
       onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
       onDrop={e => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files?.[0]; if (f) onFile(f) }}>
       {url ? <i style={{ backgroundImage: `url(${url})` }} /> : <span><Icon name={kind === 'image' ? 'image' : 'film'} />Drop a file here</span>}
+      {error && <p className="berr" role="alert">{error}</p>}
     </div>)
 }

@@ -795,12 +795,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,.nb:focus-visible{
 .settings-nav-item.is-on svg{color:var(--acc-bd)!important}
 
 /* ---- inputs ---- */
-input:not([type=checkbox]):not([type=range]):not([type=radio]):not([type=file]),select,textarea,.nsel{background:var(--s1);border:1px solid #2e2e2e;border-radius:var(--r2);color:var(--tx);min-height:40px;padding:0 12px}
+input:where(:not([type=checkbox],[type=range],[type=radio],[type=file])),select,textarea,.nsel{background:var(--s1);border:1px solid #2e2e2e;border-radius:var(--r2);color:var(--tx);min-height:40px;padding:0 12px}
 textarea{padding:10px 12px}
-input:not([type=checkbox]):not([type=range]):not([type=radio]):hover,select:hover,.nsel:hover{border-color:var(--bd2)}
-input:not([type=checkbox]):not([type=range]):not([type=radio]):focus,select:focus,textarea:focus{border-color:#8a8a8a;outline:none}
+input:where(:not([type=checkbox],[type=range],[type=radio])):hover,select:hover,.nsel:hover,.searchbox:hover,.wsearch:hover{border-color:var(--bd2)}
+input:where(:not([type=checkbox],[type=range],[type=radio])):focus,select:focus,textarea:focus,.searchbox:focus-within,.wsearch:focus-within{border-color:#8a8a8a;outline:none}
+.searchbox,.wsearch{background:var(--s1);border:1px solid #2e2e2e;border-radius:var(--r2);transition:border-color .15s}
+.searchbox input,.wsearch input{border:0!important;background:transparent!important;padding:0!important;min-height:0;outline:none!important}
+.searchbox input{padding:0 0 0 2px!important}
 input::placeholder{color:var(--tx3)}
-.searchbox input{padding-left:36px}
 
 /* ---- cards: same surface, same border, same hover (grey) ---- */
 .vcard,.prow,.mrow,.profile,.newscard,.panel,.stat,.srvcard,.field,.fcard{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r3)}
@@ -903,3 +905,30 @@ input::placeholder{color:var(--tx3)}
 .chd footer .rst{margin-right:0}
 .chd-err{flex:1;text-align:right;font-size:12.5px;color:#ff8d9b;padding-right:8px}
 .hero.still .fog,.hero.still .particles i{animation-play-state:paused!important}
+
+/* ---- 0.9.1 polish: Customize Home fits an 800 px window without scrolling and keeps one height on both tabs ---- */
+.chd{width:min(980px,96vw)}
+.chd-prev{height:clamp(168px,25vh,236px)}
+.chd-tabs{margin:14px 0 14px}
+.chd-grid.poses{height:236px}
+.chd-grid.poses .pcard{min-height:0;height:100%}
+.chd-grid.bgmodes{height:236px;gap:14px}
+.bmode{gap:10px;padding:14px;min-height:0}
+.bico{width:36px;height:36px}
+.bico .icon{width:18px;height:18px}
+.btxt b{font-size:14px}
+.bscenes{gap:6px}
+.bscene{height:46px}
+.bscene span{padding:10px 8px 4px;font-size:10.5px}
+.bdrop{height:auto;flex:1;min-height:0}
+.brow,.bact{min-height:0;padding-top:0;border-top:0;margin-top:0}
+.bact .nb{min-height:36px;height:36px;font-size:13px}
+.brow .toggle,.brow button[role=switch]{flex:none}
+.brow small{display:none}
+.berr{position:absolute;left:0;right:0;bottom:0;margin:0;padding:6px 10px;background:#2a1218f2;color:#ffb3bd;font-size:11.5px;line-height:1.3;text-align:left}
+.chd-hint{margin:10px 2px 2px}
+
+/* ---- pages: breathing room between the Home hero and the next section; cards never lift on hover; coin has a red gem, not orange ---- */
+.homemain .sectionhead{margin:22px 0 12px}
+.ccard:hover,.wcard:hover,.scard:hover,.bcard:hover,.bmode:hover{transform:none}
+.coin:after{background:#e43b51}

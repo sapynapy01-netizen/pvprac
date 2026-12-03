@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** Uploaded Home backgrounds live in IndexedDB on this PC (they can be 16-32 MB, far more than localStorage holds). */
 export type BgKind = 'image' | 'animated'
@@ -45,11 +45,17 @@ export async function deleteBg(kind: BgKind): Promise<void> {
 /** An object URL for the stored background of a kind (null while loading or when none is stored). `rev` forces a reload after a save. */
 export function useStoredBg(kind: BgKind, present: boolean, rev = 0): string | null {
   const [url, setUrl] = useState<string | null>(null)
+  const last = useRef<string | null>(null)
   useEffect(() => {
     if (!present) { setUrl(null); return }
-    let live = true; let made: string | null = null
-    void loadBg(kind).then(b => { if (!live || !b) return; made = URL.createObjectURL(b); setUrl(made) })
-    return () => { live = false; if (made) URL.revokeObjectURL(made) }
+    let live = true
+    void loadBg(kind).then(b => {
+      if (!live || !b) return
+      const made = URL.createObjectURL(b); const old = last.current; last.current = made; setUrl(made)
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 1500) // the picture may still be on screen for a moment
+    })
+    return () => { live = false }
   }, [kind, present, rev])
+  useEffect(() => () => { if (last.current) URL.revokeObjectURL(last.current) }, [])
   return url
 }
