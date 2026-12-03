@@ -102,6 +102,13 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.7 - confirmations, calmer Home, faster start
+- Unlinking Discord and removing an account now ask first: a centred dialog with a red cross "No, keep it" (focused first, so Enter never destroys anything) and a green tick "Yes, ...". Escape, a click outside, and Tab (kept inside the dialog) all behave.
+- Home: the greeting and tagline are gone. Coins sit in the hero, a "This week" card shows real per-day play time, the quest list is the same one as the Quests page, and the right column hides rows by window height instead of clipping.
+- Narrow windows (under 1180px wide) stack the Home columns instead of squeezing them.
+- Launch: the jar scan is cached per file (size + time), the Microsoft login is warmed in the background when an account is selected, and a background asset download can no longer overwrite the "Running" state. The launch quest is counted when the game really runs, not when Play is pressed.
+- The Home clock ticks every second only while "x seconds ago" is visible, otherwise every 20 seconds.
+
 ## 0.9.6 - Discord id owns the data, Home redesign, full-width pages
 - Coins, cosmetics, quests and the daily streak are saved by Discord id whenever a Discord account is linked, for Microsoft and offline accounts alike. Linking a Microsoft account moves what it had to its Discord id; unlinking takes everything off the account (an offline account is locked again, a Microsoft account starts empty) and it all comes back when that Discord account is linked again. One Discord account can be linked to one account on this PC.
 - Pages fill the window: the centred 1250px column that left a gap beside the rail is gone; every page starts next to the rail and reaches the right edge (capped at 1880px on very wide screens).

@@ -63,3 +63,7 @@ Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guide
 - Home answers three questions in order: who am I (name tag, stat chips), what can I do now (Play, last played), what is waiting for me (daily reward, nearest quests, news). The right column used to hold news only and was mostly empty; the reward and the closest quests are worth more there.
 - Data follows one key: the Discord id once linked. The player never has to know which account made the coins; moving to another account only changes the label.
 - Pages use the full width so the content edge lines up with the rail on every page.
+
+## 0.9.7 - Asking before a destructive step
+- A confirmation should make the safe answer the easy one: the red "keep it" button takes focus first, the destructive one is named by its verb ("Yes, unlink"), and the dialog says what will happen to the data (unlinking empties this account of its coins and cosmetics; relinking brings them back).
+- Home stays one screen. Content that does not fit is dropped by priority (news, then the third quest) rather than scrolled or clipped.
