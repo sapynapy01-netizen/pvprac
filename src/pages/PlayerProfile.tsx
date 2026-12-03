@@ -5,6 +5,7 @@ import { Btn } from '../components/N'
 import { Banner } from '../components/Banner'
 import { Coin } from '../components/Coin'
 import { CosmeticArt } from '../components/CosmeticArt'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { LinkButton } from '../components/LinkGate'
 import { NModel } from '../components/NModel'
 import type { Page } from '../components/TitleBar'
@@ -170,9 +171,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
             <div><dt>Discord</dt>
               <dd>{idn.discord
                 ? <span className="pp-dd">{idn.discord.globalName ?? idn.discord.username} <small>@{idn.discord.username}</small>
-                  {sure
-                    ? <><Btn v="ghost" className="pp-sm" onClick={() => setSure(false)}>Keep</Btn><Btn className="pp-sm" onClick={() => { unlinkDiscord(account.id); setSure(false); toast('Discord unlinked') }}><Check size={14} /> Unlink</Btn></>
-                    : <Btn className="pp-sm" onClick={() => setSure(true)}>Unlink</Btn>}</span>
+                  <Btn className="pp-sm" onClick={() => setSure(true)}>Unlink</Btn></span>
                 : <span className="pp-dd">Not linked <LinkButton account={account} className="pp-sm" /></span>}</dd></div>
           </dl>
           <p className="pp-note"><Lock size={13} /> {offline
@@ -180,6 +179,12 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
             : (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and quests off this account; they stay with the Discord account.' : 'Linking Discord moves this account’s coins, cosmetics and quests to your Discord id, so they follow that Discord account.')}</p>
         </section>
       </div>
+      {sure && account && (
+        <ConfirmDialog title="Are you sure you want to unlink?" icon={<Globe size={26} />} confirmLabel="Yes, unlink" cancelLabel="No, keep it" onCancel={() => setSure(false)}
+          onConfirm={() => { unlinkDiscord(account.id); setSure(false); toast('Discord unlinked') }}
+          subject={<><Globe size={16} /><b>{idn.discord?.globalName ?? idn.discord?.username}</b><small>@{idn.discord?.username}</small></>}>
+          <p>{account.name} will lose its coins, cosmetics and quest progress. They stay saved under this Discord account and come back as soon as it is linked again.</p>
+        </ConfirmDialog>)}
       <p className="pp-fine">Launch and session numbers count from when this account first used PvpRac 0.9.5 or newer. Play time comes from the launcher’s own per-version record. Everything is stored on this PC until PvpRac servers launch.</p>
     </div>
   )

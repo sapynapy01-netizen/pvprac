@@ -6,7 +6,7 @@ export const isBusy = (s?: LaunchState) => !!s && !['idle', 'error'].includes(s.
 export function PlayButton({ state, onClick, className = 'h-14 w-48 text-lg', label = 'Play', idleText = 'Play' }: { state?: LaunchState; onClick: () => void; className?: string; label?: string; idleText?: string }) {
   const busy = isBusy(state)
   const pct = state?.progress == null ? null : Math.round(state.progress * 100)
-  const text = state?.stage === 'running' ? 'Playing' : busy ? (pct === null ? 'Starting' : `${pct}%`) : idleText
+  const text = state?.stage === 'running' ? 'Playing' : busy ? (pct === null || state?.stage === 'starting' ? 'Starting' : `${pct}%`) : idleText
   return (
     <button onClick={onClick} disabled={busy} data-tip={busy ? undefined : `${label}|Launch this version`} aria-label={`${label} ${busy ? '(busy)' : ''}`.trim()}
       className={`btn-green relative shrink-0 disabled:cursor-default ${className}`}>

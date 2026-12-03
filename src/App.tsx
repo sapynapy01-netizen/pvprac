@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
 import { TopBar } from './components/TopBar'
 import { Rail } from './components/Rail'
@@ -31,6 +31,8 @@ const InGame = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.
 const ClientMods = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.ClientMods })))
 const HudEditor = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.HudEditor })))
 
+const LAUNCHING = ['account', 'java', 'mods', 'game', 'starting']
+
 export default function App() {
   const [page, setPage] = useState<Page>('home')
   const [openId, setOpenId] = useState<string>('')
@@ -56,10 +58,17 @@ export default function App() {
     setSettings(s); setAccounts(a); setProfiles(p)
   }, [])
 
+  const lastStage = useRef<Record<string, string>>({})
   useEffect(() => {
     void refresh()
     return window.api.onGameState(st => {
+      const prev = lastStage.current[st.profileId]
+      // Sounds and textures keep downloading after the game is already up (or closed): that is not a new launch, so it must not
+      // turn "Playing" back into a percentage or stop the launcher's own "game is running" mode.
+      if (st.stage === 'assets' && !(prev && LAUNCHING.includes(prev))) return
+      lastStage.current[st.profileId] = st.stage
       setStates(m => ({ ...m, [st.profileId]: st }))
+      if (st.stage === 'running' && prev !== 'running') track('launch')   // counts a launch when the game really opened, not when Play was pressed
       if (st.stage === 'running' || st.stage === 'idle') void refresh()
     })
   }, [refresh])
@@ -88,14 +97,14 @@ export default function App() {
   if (!settings) return null
   const account = accounts.find(a => a.id === settings.selectedAccount) ?? null
   const selected = profiles.find(p => p.id === settings.profile)?.id ?? profiles[0]?.id ?? ''
-  const update = (patch: Partial<S>) => { setSettings({ ...settings, ...patch }); void window.api.settings.set(patch) }
+  const update = (patch: Partial<S>) => { setSettings(cur => cur ? { ...cur, ...patch } : cur); void window.api.settings.set(patch) }
 
   const play = (id: string) => {
     if (!account) { setAccountDialog(true); toast('Sign in to play'); return }
     if (isBusy(states[id])) return
     setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
     setHidden('')
-    track('launch'); markPlay(id, account.id)
+    lastStage.current[id] = 'account'; markPlay(id, account.id)
     void window.api.game.launch(id)
   }
   const openProfile = (id: string, tab: 'content' | 'worlds' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
@@ -143,7 +152,7 @@ export default function App() {
       </Suspense>
       {bell && <Notifications onClose={() => setBell(false)} onCreate={v => { setBell(false); newVersion(v) }} />}
       {(() => {
-        const st = Object.values(states).find(x => ['account', 'java', 'mods', 'game', 'starting'].includes(x.stage))
+        const st = Object.values(states).find(x => LAUNCHING.includes(x.stage))
         if (!st || hidden === st.profileId) return null
         const name = profiles.find(p => p.id === st.profileId)?.name ?? ''
         return (

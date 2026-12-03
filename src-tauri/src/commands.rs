@@ -36,7 +36,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
 
         // ---- accounts
         "accounts:list" => ok(auth::list().iter().map(auth::to_public).collect::<Vec<_>>()),
-        "accounts:select" => ok(store::patch_settings(&json!({ "selectedAccount": s(a, 0) }))),
+        "accounts:select" => { let r = store::patch_settings(&json!({ "selectedAccount": s(a, 0) })); tauri::async_runtime::spawn(launcher::warm_account()); ok(r) }
         "accounts:remove" => { auth::remove(&s(a, 0)); ok(auth::list().iter().map(auth::to_public).collect::<Vec<_>>()) }
         "accounts:addOffline" => { let acc = auth::create_offline(s(a, 0).trim())?; auth::upsert(acc.clone()); ok(auth::to_public(&acc)) }
         "accounts:loginMicrosoft" => {

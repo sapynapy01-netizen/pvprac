@@ -740,6 +740,9 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
 }
 
 async fn resolve_account() -> Result<auth::StoredAccount, String> {
+    // One refresh at a time: the start-up warm-up and a Play press must not both spend the same refresh token.
+    static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _guard = LOCK.lock().await;
     let sel = store::s_str("selectedAccount");
     let acc = auth::get(&sel).ok_or("Add an account to play.")?;
     if acc.kind == "offline" { return Ok(acc); }
@@ -747,6 +750,11 @@ async fn resolve_account() -> Result<auth::StoredAccount, String> {
     if fresh.mc_token != acc.mc_token { auth::upsert(fresh.clone()); }
     Ok(fresh)
 }
+
+/// Renews the selected Microsoft login in the background (at start-up and when the account changes), so pressing Play does not
+/// have to wait for the sign-in round trips. Does nothing for offline accounts or a login that is still valid, and any error is
+/// ignored here: Play reports it if it still applies.
+pub async fn warm_account() { let _ = resolve_account().await; }
 
 /// Writes Fabric's version profile into <root>/versions. Returns the version id.
 pub async fn ensure_fabric(root: &std::path::Path, mc: &str, loader: &str) -> Result<String, String> {

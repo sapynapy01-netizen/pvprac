@@ -1295,11 +1295,8 @@ button.coinpill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* version row: a real gear, a clear subtitle */
 .prow .nb.sq .icon{stroke:currentColor;stroke-width:1.8;fill:none}
 
-/* top row of Home: greeting on the left, coins on the right */
-.homebar{justify-content:space-between;gap:16px;margin:0 0 14px}
-.hgreet{min-width:0}
-.hgreet h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.4px}
-.hgreet p{margin:2px 0 0;font-size:13.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the coin button sits in the top right corner of the hero */
+.hero .homebar{position:absolute;z-index:5;top:16px;right:16px;margin:0;display:flex;justify-content:flex-end}
 
 /* hero: numbers on the left, who you are at the bottom */
 .hstats{position:absolute;z-index:4;left:16px;top:16px;display:grid;gap:8px}
@@ -1346,3 +1343,38 @@ button.coinpill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-height:779px){.tcard.tquests .hq:nth-child(3){display:none}}
 @media(max-height:759px){.tnews{display:none}}
 @media(max-height:679px){.tcard.tquests{display:none}}
+
+/* ---- confirmation dialog: red cross = keep, green tick = go ahead ---- */
+.cfm-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#000000b8;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:cfmfade .14s ease both}
+.cfm{display:grid;justify-items:center;gap:12px;width:min(440px,100%);padding:30px 28px 26px;border-radius:var(--r4);background:#171717;border:1px solid #2e2e2e;box-shadow:0 24px 80px #000000d0;text-align:center;animation:cfmpop .16s ease both}
+@keyframes cfmfade{from{opacity:0}to{opacity:1}}
+@keyframes cfmpop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.cfm-ico{display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:var(--btn);border:1px solid var(--btn-bd);color:#fff}
+.cfm h2{margin:6px 0 0;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.2px}
+.cfm-subject{display:inline-flex;align-items:center;gap:9px;max-width:100%;padding:7px 14px;border-radius:99px;background:var(--s3);border:1px solid var(--bd2);font-size:13.5px}
+.cfm-subject b{font-weight:650;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfm-subject small{color:var(--tx2);font-size:12px;white-space:nowrap}
+.cfm-subject svg{flex:none;color:#d4d4d4}
+.cfm-body p{margin:0;color:#c4c4c4;font-size:13.5px;line-height:1.55}
+.cfm-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:10px}
+.cfm-btn{display:flex;align-items:center;justify-content:center;gap:11px;min-height:54px;padding:0 14px;border-radius:14px;background:#1d1d1d;border:1.5px solid var(--c);color:#fff;font-size:14.5px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.cfm-btn.no{--c:#e5484d}
+.cfm-btn.yes{--c:#2fbf71}
+.cfm-btn:hover:not(:disabled){background:color-mix(in srgb,var(--c) 16%,#1d1d1d)}
+.cfm-btn:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent)}
+.cfm-btn:disabled{opacity:.55;cursor:default}
+.cfm-badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff}
+@media(prefers-reduced-motion:reduce){.cfm-overlay,.cfm{animation:none}}
+
+/* this week: seven bars of play time */
+.tweek{gap:10px}
+.hw-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end}
+.hw{display:grid;gap:5px;justify-items:center}
+.hw i{display:flex;align-items:flex-end;width:100%;height:58px;border-radius:7px;background:var(--s3);border:1px solid var(--bd);overflow:hidden}
+.hw u{display:block;width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#9a9a9a,#5a5a5a);text-decoration:none;transition:filter .15s}
+.hw.now u{background:linear-gradient(180deg,#f1f1f1,#a3a3a3)}
+.hw:hover u{filter:brightness(1.2)}
+.hw small{font-size:11px;color:var(--tx3)}
+.hw.now small{color:#fff;font-weight:700}
+.lockcard{order:-1}
+@media(max-height:799px){.tweek{display:none}}

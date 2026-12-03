@@ -216,7 +216,6 @@ pub struct JarMod { pub id: String, pub name: String, pub version: String, pub f
 /// Reads fabric.mod.json out of every jar in `mods/` (enabled or switched off). Used to recognise mods by their
 /// real mod id, so a hand-added jar still counts as "already installed" and crash reports can be mapped to files.
 pub fn scan_jars(dir: &Path) -> Vec<JarMod> {
-    use std::io::Read;
     let mut out = Vec::new();
     let Ok(rd) = fs::read_dir(dir.join("mods")) else { return out };
     for e in rd.flatten() {
@@ -224,19 +223,43 @@ pub fn scan_jars(dir: &Path) -> Vec<JarMod> {
         let enabled = !name.ends_with(".disabled");
         let base = name.strip_suffix(".disabled").unwrap_or(&name).to_string();
         if !base.to_lowercase().ends_with(".jar") { continue; }
-        let Ok(f) = fs::File::open(e.path()) else { continue };
-        let Ok(mut zip) = zip::ZipArchive::new(f) else { continue };
-        let Ok(mut entry) = zip.by_name("fabric.mod.json") else { continue };
-        let mut text = String::new();
-        if entry.read_to_string(&mut text).is_err() { continue; }
-        let Ok(j) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { continue };
-        let Some(id) = j["id"].as_str() else { continue };
-        let display = j["name"].as_str().unwrap_or(id).to_string();
-        let version = j["version"].as_str().unwrap_or("").to_string();
-        out.push(JarMod { id: id.to_string(), name: display.clone(), version: version.clone(), file: base.clone(), enabled });
-        for extra in j["provides"].as_array().cloned().unwrap_or_default() {
-            if let Some(x) = extra.as_str() { out.push(JarMod { id: x.to_string(), name: display.clone(), version: version.clone(), file: base.clone(), enabled }); }
+        for (id, display, version) in jar_ids(&e.path()) {
+            out.push(JarMod { id, name: display, version, file: base.clone(), enabled });
         }
+    }
+    out
+}
+
+/// (mod id or provided id, display name, version) for one jar. Opening and parsing a jar is the slow part of `scan_jars`, and a launch
+/// scans the whole mods folder, so the result is remembered per file and only read again when the file's size or time changes.
+fn jar_ids(path: &Path) -> Vec<(String, String, String)> {
+    type Key = (u64, Option<std::time::SystemTime>);
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, (Key, Vec<(String, String, String)>)>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    let key: Option<Key> = fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()));
+    if let Some(k) = key {
+        if let Some((ck, v)) = cache.lock().unwrap().get(path) { if *ck == k { return v.clone(); } }
+    }
+    let v = read_jar_ids(path);
+    if let Some(k) = key { cache.lock().unwrap().insert(path.to_path_buf(), (k, v.clone())); }
+    v
+}
+
+fn read_jar_ids(path: &Path) -> Vec<(String, String, String)> {
+    use std::io::Read;
+    let mut out = Vec::new();
+    let Ok(f) = fs::File::open(path) else { return out };
+    let Ok(mut zip) = zip::ZipArchive::new(f) else { return out };
+    let Ok(mut entry) = zip.by_name("fabric.mod.json") else { return out };
+    let mut text = String::new();
+    if entry.read_to_string(&mut text).is_err() { return out; }
+    let Ok(j) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { return out };
+    let Some(id) = j["id"].as_str() else { return out };
+    let display = j["name"].as_str().unwrap_or(id).to_string();
+    let version = j["version"].as_str().unwrap_or("").to_string();
+    out.push((id.to_string(), display.clone(), version.clone()));
+    for extra in j["provides"].as_array().cloned().unwrap_or_default() {
+        if let Some(x) = extra.as_str() { out.push((x.to_string(), display.clone(), version.clone())); }
     }
     out
 }

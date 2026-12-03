@@ -16,10 +16,12 @@ export interface Stats {
   lastLaunch: number
   /** Launches per Minecraft version. */
   byVersion: Record<string, number>
+  /** Seconds played per local day (YYYY-MM-DD), the last 21 days that had a session. */
+  days: Record<string, number>
 }
 
 const keyFor = (accountId: string) => `pvprac-stats-v1:${accountId}`
-const fresh = (): Stats => ({ since: Date.now(), launches: 0, launchMs: [], fastest: null, sessions: 0, sessionSec: 0, longestSec: 0, lastLaunch: 0, byVersion: {} })
+const fresh = (): Stats => ({ since: Date.now(), launches: 0, launchMs: [], fastest: null, sessions: 0, sessionSec: 0, longestSec: 0, lastLaunch: 0, byVersion: {}, days: {} })
 const EMPTY: Stats = fresh()
 const cache = new Map<string, Stats>()
 const subs = new Set<() => void>()
@@ -30,7 +32,7 @@ export function getStats(accountId: string | null): Stats {
   let s: Stats | null = null
   try {
     const raw = localStorage.getItem(keyFor(accountId))
-    if (raw) { const p = JSON.parse(raw) as Partial<Stats>; s = { ...fresh(), ...p, launchMs: Array.isArray(p.launchMs) ? p.launchMs : [], byVersion: p.byVersion ?? {} } }
+    if (raw) { const p = JSON.parse(raw) as Partial<Stats>; s = { ...fresh(), ...p, launchMs: Array.isArray(p.launchMs) ? p.launchMs : [], byVersion: p.byVersion ?? {}, days: p.days && typeof p.days === 'object' ? p.days : {} } }
   } catch { /* unreadable: start again */ }
   const out = s ?? fresh()
   cache.set(accountId, out)
@@ -55,7 +57,23 @@ export function recordLaunch(accountId: string, ms: number, mc: string) {
 export function recordSession(accountId: string, sec: number) {
   if (sec < 10) return   // a window that closed straight away is a failed start, not a session
   const s = getStats(accountId)
-  put(accountId, { ...s, sessions: s.sessions + 1, sessionSec: s.sessionSec + sec, longestSec: Math.max(s.longestSec, sec) })
+  const k = dayKey(new Date())
+  const days = { ...s.days, [k]: (s.days[k] ?? 0) + Math.round(sec) }
+  for (const old of Object.keys(days).sort().slice(0, -21)) delete days[old]
+  put(accountId, { ...s, sessions: s.sessions + 1, sessionSec: s.sessionSec + sec, longestSec: Math.max(s.longestSec, sec), days })
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const DAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+/** The last seven days, oldest first, with the seconds played on each. */
+export function weekActivity(s: Stats): { key: string; label: string; sec: number; today: boolean }[] {
+  const out = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i)
+    const key = dayKey(d)
+    out.push({ key, label: DAY_NAMES[d.getDay()], sec: s.days[key] ?? 0, today: i === 0 })
+  }
+  return out
 }
 
 export const averageMs = (s: Stats) => s.launchMs.length ? s.launchMs.reduce((a, b) => a + b, 0) / s.launchMs.length : null
