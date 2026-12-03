@@ -898,3 +898,6 @@ input::placeholder{color:var(--tx3)}
 .stnote{color:var(--tx2)}
 .chd .mbody{padding:16px 24px 8px}
 .chd-prev{margin-bottom:16px}
+.chd-prev{height:clamp(180px,28vh,260px)}
+.chd-grid.poses{height:clamp(200px,30vh,260px)}
+.page>h1.wtitle{margin:6px 0 20px}

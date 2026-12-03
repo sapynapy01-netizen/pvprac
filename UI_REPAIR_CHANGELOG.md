@@ -102,6 +102,14 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.2 - grey chrome, fireplace-only Home background
+- **No red accent in the interface.** Every button is one grey (fill #303030, border #525252), primary buttons (Play, New version, Save, Install...) included. Hover is a lighter grey. Selected tabs/chips/cards are marked with a lighter border and white text; the active side-rail icon is white; toggles, check badges, the pencil button and the dialog icon are grey. Red is kept only for errors, delete confirmations and the "Not included" marks.
+- **Customize Home** now only chooses the character pose. The Background tab is gone: no Animate switch, no Animated or Image upload, no other scenes. The Home background is the fireplace, as before. (Anything stored by the 0.9.1 upload feature is cleared on start.)
+- **Removed the rising particles** from the Home hero.
+- **Removed the page-name label** (HOME, VERSIONS ...) from the title bar.
+- Store: the "Back to Store" and "Hide cosmetic" buttons use the same grey; the preview-store note is grey.
+- Test: a "no red" scan runs on every page and the Customize Home dialog; button, tab and hover colours are checked against the reference greys.
+
 ## 0.9.1 - one design system, bigger Customize Home, upload your own Home background
 - **Design system for the whole launcher.** Neutral greys (#0a0a0a app, #141414 cards, #171717 dialogs, #262626 buttons) instead of tinted blacks; one 8-px spacing grid; 40 px controls, 48 px main actions; radii 10 / 14 / 16.
 - **Buttons.** Normal buttons use the reference greys (fill #262626, border #404040). Hover = a lighter grey (#303030 / #525252). No red border, red underline, lift or glow on hover anywhere (buttons, tabs, chips, cards, inputs, selects, rail, Settings sidebar, Wardrobe tabs, Servers, Mods, profile page). Red is used for the primary action and for the *selected* state only. Focus ring is neutral.

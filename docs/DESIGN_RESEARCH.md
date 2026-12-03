@@ -34,3 +34,9 @@ Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guide
 **Reference launcher samples** (pixel samples, rounded): dialog #171717, button fill #262626 + border #404040, cards #222-#2a2a2a, tab-group border #262626. PvpRac uses the same neutral greys but keeps its own red accent, radii and layout.
 
 **What the owner likes most** - the Versions cards and the New Version dialog - so cards everywhere now copy their surface, border and hover.
+
+## 0.9.2 - the owner's direction: grey interface
+- Buttons: fill #303030, border #525252 (sampled from the owner's screenshot), hover #3a3a3a / #6b6b6b, pressed #2a2a2a. One button colour for everything; hierarchy comes from position, size and label, not from colour.
+- Selected state: lighter border (#a3a3a3), brighter fill and white text. Active navigation icon: white. Inactive icons stay mid grey.
+- Red is reserved for errors and destructive confirmations. Item-rarity colours (blue / purple / pink) and the 3D character are content, not interface chrome, and are unchanged.
+- Fewer moving parts: no rising particles on Home, no page-name label in the title bar (the page heading and the highlighted side-rail icon already say where you are).
