@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { Clapperboard, FolderOpen, Pause, Play, Scissors, Share2, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import type { Clip } from '@shared/types'
@@ -133,7 +134,8 @@ function ClipPlayer({ clip, onClose, onChanged }: { clip: Clip; onClose: () => v
   }
   const pct = (s: number) => dur ? `${Math.max(0, Math.min(100, (s / dur) * 100))}%` : '0%'
 
-  return (
+  // Rendered on <body>: the page animates, and an animated ancestor would confine a fixed overlay to the page's own box.
+  return createPortal(
     <div className="cp-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <section className="cp" role="dialog" aria-label={`Clip ${clip.title}`}>
         <header><div><h2>{clip.title}</h2><small>{fmtDate(clip.modified)} · {fmtSize(clip.size)}</small></div>
@@ -173,6 +175,7 @@ function ClipPlayer({ clip, onClose, onChanged }: { clip: Clip; onClose: () => v
       </section>
       {ask && <ConfirmDialog title="Delete this clip?" icon={<Trash2 />} subject={clip.title} confirmLabel="Yes, delete" cancelLabel="No, keep it" onCancel={() => setAsk(false)} onConfirm={() => void remove()}>
         The video file is deleted from this PC. This cannot be undone.</ConfirmDialog>}
-    </div>
+    </div>,
+    document.body,
   )
 }

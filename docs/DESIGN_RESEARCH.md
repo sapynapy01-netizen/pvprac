@@ -67,3 +67,9 @@ Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guide
 ## 0.9.7 - Asking before a destructive step
 - A confirmation should make the safe answer the easy one: the red "keep it" button takes focus first, the destructive one is named by its verb ("Yes, unlink"), and the dialog says what will happen to the data (unlinking empties this account of its coins and cosmetics; relinking brings them back).
 - Home stays one screen. Content that does not fit is dropped by priority (news, then the third quest) rather than scrolled or clipped.
+
+## 0.9.8 - Rewards, Clips, sharing
+- A daily reward that resets at midnight punishes people for playing at night; a timer from the last claim is fairer. The streak keeps a grace of 48 hours so one late day does not erase it, and the amount is capped so it cannot inflate the store.
+- A launch cover that hides the launcher hides the thing the person is waiting for. Progress belongs on the button that was pressed.
+- A button that is disabled while the game runs hides a useful action; turning Play into "Launch another" keeps it one press away.
+- Sharing without a server: the honest model is a lock and a manifest in a folder the players already sync. The launcher shows whose PC runs the server and says plainly that permissions are enforced by the launcher, not by the files.

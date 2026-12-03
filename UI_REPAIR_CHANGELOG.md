@@ -102,6 +102,17 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.8 - one launcher, Rewards, Clips, shared servers
+- Only one PvpRac launcher can be open. Pressing "Allow" on the browser's "open PvpRac" prompt (or starting it again) brings the open window to the front instead of starting a second one.
+- The "Launching ..." cover is gone. Starting the game no longer hides the launcher; the Play button shows the progress.
+- While a game is running, the Play button becomes "Launch another" and starts one more copy (Stop stays next to it).
+- Home: removed the stat chips (Played, Launches, Avg launch, Day streak), the This-week card and the quests card.
+- Profile stats (launches, sessions, average launch, playtime) are now recorded by the launcher itself at the moment the game is really running and at exit, and pushed to the page live. Playtime no longer counts the time a hidden pre-launch waited.
+- Mod and pack cards change colour when hovered instead of getting a border or underline.
+- Quests are removed. The page is now **Rewards** with one daily reward on a 24-hour timer counted from the last claim (not midnight). The streak survives up to 48 hours. 20 coins on day 1, rising to 40 on day 15, and never more than 40 after.
+- New **Clips** page: lists the videos in the game's clips folder; the player has play/pause, seek, volume (remembered), mute, non-destructive trim, delete (asks first) and a share link (`pvprac://clip/...`, placeholder until the mod is linked).
+- Servers can be shared: the owner picks a synced folder (OneDrive, Dropbox, ...), accepts join requests and sets seven permissions per player (start, stop, restart, console, commands, files, backups). Whoever starts the server runs it on their own PC; stop/restart from another PC is sent to the PC that runs it. Names are unique inside a share.
+
 ## 0.9.7 - confirmations, calmer Home, faster start
 - Unlinking Discord and removing an account now ask first: a centred dialog with a red cross "No, keep it" (focused first, so Enter never destroys anything) and a green tick "Yes, ...". Escape, a click outside, and Tab (kept inside the dialog) all behave.
 - Home: the greeting and tagline are gone. Coins sit in the hero, a "This week" card shows real per-day play time, the quest list is the same one as the Quests page, and the right column hides rows by window height instead of clipping.

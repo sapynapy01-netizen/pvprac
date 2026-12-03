@@ -1442,15 +1442,15 @@ button.coinpill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .clip-meta{display:grid;gap:2px;padding:10px 12px 12px;min-width:0}
 .clip-meta b{font-size:13.5px;font-weight:650;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .clip-meta small{color:var(--tx2);font-size:12px}
-.cp-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:#000c;backdrop-filter:blur(4px)}
-.cp{display:flex;flex-direction:column;gap:12px;width:min(980px,100%);max-height:calc(100vh - 48px);padding:16px 18px 18px;border-radius:var(--r3);background:var(--s1);border:1px solid var(--bd2);box-shadow:0 24px 70px #000b;overflow:auto}
+.cp-overlay{position:fixed;inset:52px 0 0 0;z-index:60;display:grid;place-items:center;padding:24px;background:#000c;backdrop-filter:blur(4px)}
+.cp{display:flex;flex-direction:column;gap:12px;width:min(980px,100%);max-height:calc(100vh - 100px);padding:16px 18px 18px;border-radius:var(--r3);background:var(--s1);border:1px solid var(--bd2);box-shadow:0 24px 70px #000b;overflow:auto}
 .cp>*{flex:none}
 .cp header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .cp header h2{margin:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cp header small{color:var(--tx2);font-size:12.5px}
 .cp-x{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--bd2);background:var(--s3);color:#ddd;cursor:pointer}
 .cp-x:hover{background:#2c2c2c}
-.cp-video{position:relative;aspect-ratio:16/9;max-height:50vh;margin:0 auto;width:min(100%,calc(50vh * 16 / 9));background:#000;border-radius:var(--r2);overflow:hidden;cursor:pointer}
+.cp-video{position:relative;aspect-ratio:16/9;max-height:48vh;margin:0 auto;width:min(100%,calc(48vh * 16 / 9));background:#000;border-radius:var(--r2);overflow:hidden;cursor:pointer}
 .cp-video video{width:100%;height:100%;object-fit:contain;display:block}
 .cp-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#000a;color:#fff;pointer-events:none}
 .cp-bad{position:absolute;inset:0;display:grid;place-items:center;color:#cfcfcf;font-size:14px;background:#000}
@@ -1465,7 +1465,7 @@ button.coinpill:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .cp-h{position:absolute;top:50%;width:12px;height:24px;margin:-12px 0 0 -6px;padding:0;border-radius:4px;border:1px solid #111;background:#e8e8e8;cursor:ew-resize}
 .cp-h.e{background:#f6d15b}
 .cp-h:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.cp-vol{flex:none;width:96px;accent-color:#d4d4d4}
+input.cp-vol{flex:none;width:96px}
 .cp-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .cp-trim{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#cfcfcf;font-size:13px}
 .cp-trim b{color:#fff;font-variant-numeric:tabular-nums}
