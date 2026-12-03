@@ -1152,3 +1152,13 @@ html.game-running .stage,html.game-running .stage *{animation-play-state:paused!
 .setcard .setgo{position:absolute;right:14px;top:14px;align-self:auto}
 .setcard .setinfo{padding-top:46px;width:100%}
 .setinfo em{border-radius:10px;max-width:100%}
+/* second pass: the character bobs while it waves, so the name tag sits higher; the Settings overview fits one 800px screen */
+.nametag{top:max(8px,calc(50% - 60px*var(--s) - 78px))}
+@media(max-height:699px){.nametag{top:max(8px,calc(50% - 60px*var(--s) - 52px))}}
+.btxt small{text-wrap:balance}
+.setgrp{margin:14px 2px 8px}
+.setrest .setgrp{margin-top:14px}
+.setcard{min-height:134px}
+.setcard .setinfo{padding-top:40px}
+.setinfo em{margin-top:3px}
+.setfoot{margin-top:14px}

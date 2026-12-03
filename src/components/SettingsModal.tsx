@@ -15,7 +15,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { id: 'performance', label: 'Performance', icon: Gauge, art: 18, desc: 'How the launcher draws, and how fast the game starts.', keys: 'fast play instant launch renderer gpu fps smooth graphics card updates automatic' }] },
   { group: 'GAME', items: [
     { id: 'java', label: 'Java & Memory', icon: MemoryStick, art: 13, desc: 'Memory, Java runtimes and launch commands.', keys: 'ram memory java runtime arguments jvm flags hook prelaunch wrapper environment variables' },
-    { id: 'window', label: 'Game Window', icon: Monitor, art: 3, desc: 'How the game window opens, and what the launcher does while you play.', keys: 'fullscreen resolution width height console log minimize close hide launcher' }] },
+    { id: 'window', label: 'Game Window', icon: Monitor, art: 3, desc: 'Window size, console and launcher behaviour.', keys: 'fullscreen resolution width height console log minimize close hide launcher' }] },
   { group: 'INFORMATION', items: [
     { id: 'about', label: 'About PvpRac', icon: Info, art: 20, desc: 'Versions, file locations and support tools.', keys: 'version operating system logs debug export support folder' },
     { id: 'legal', label: 'Legal & Data', icon: Scale, art: 15, desc: 'Licenses and launcher data disclosures.', keys: 'licenses open source data privacy mojang' }] },
