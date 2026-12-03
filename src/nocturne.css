@@ -708,10 +708,10 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 .chd-grid{display:grid;gap:8px}
 .chd-grid.poses{grid-template-columns:repeat(7,minmax(0,1fr))}
 .chd-grid.bgs{grid-template-columns:repeat(4,minmax(0,1fr))}
-.pcard{position:relative;display:grid;grid-template-rows:1fr auto;justify-items:center;padding:6px 4px 8px;min-height:122px;border-radius:10px;background:#16161a;border:1px solid #2a2a30;color:#c9c6cf;cursor:pointer;overflow:hidden;transition:border-color .16s,background .16s,transform .16s}
+.pcard{position:relative;display:grid;grid-template-rows:1fr auto;justify-items:center;padding:6px 4px 8px;min-height:134px;border-radius:10px;background:#16161a;border:1px solid #2a2a30;color:#c9c6cf;cursor:pointer;overflow:hidden;transition:border-color .16s,background .16s,transform .16s}
 .pcard:hover{background:#1c1c21;border-color:#42424a;transform:translateY(-1px)}
 .pcard.on{border-color:#ff4d63;background:#241218;color:#fff;box-shadow:0 0 0 1px #ff4d6340}
-.pcard .stage{width:100%;height:92px;display:grid;place-items:center;pointer-events:none}
+.pcard .stage{width:100%;height:100px;display:grid;place-items:center;align-content:center;justify-content:center;pointer-events:none;overflow:visible}
 .pcard .model{scale:.5}
 .pcard b{font-size:11px;font-weight:650;letter-spacing:.2px}
 .pcard .pbadge{position:absolute;right:5px;top:5px;width:16px;height:16px;border-radius:50%;background:#ff4d63;color:#fff;display:grid;place-items:center}
