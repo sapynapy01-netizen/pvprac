@@ -99,7 +99,7 @@ pub fn scan_jar(path: &Path) -> Option<Finding> {
     let toks: Vec<&str> = TOKENS.iter().copied().filter(|t| bases.iter().any(|b| b.contains(t))).collect();
     if toks.len() >= 3 { add(60, format!("It contains combat cheat modules ({}).", toks.iter().take(5).copied().collect::<Vec<_>>().join(", "))); }
     else if toks.len() == 2 { add(40, format!("It contains combat cheat modules ({}).", toks.join(", "))); }
-    if bases.iter().any(|b| b == "clickgui") { add(10, "It has a cheat-client menu (ClickGUI).".into()); }
+    if bases.iter().any(|b| b == "clickgui") { add(if toks.is_empty() { 10 } else { 20 }, "It has a cheat-client menu (ClickGUI).".into()); }
     if bases.iter().any(|b| matches!(b.as_str(), "modmanager" | "modulemanager" | "hacklist" | "hackmanager")) { add(10, "It has a module manager like a cheat client.".into()); }
     if fm["custom"]["modmenu"]["hidden"].as_bool() == Some(true) { add(15, "It hides itself from the mod list.".into()); }
 
