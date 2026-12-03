@@ -125,18 +125,21 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
   const L = loadout ?? {}
   const capeTex = L.cloaks ? byId(L.cloaks)?.tex : undefined
   const capeZ = L.back ? -36 : L.wings ? -23 : -13
-  const parts = (t: string) => [
+  // Everything above the hips lives in `.upper` so the Wave pose can sway the whole upper body from the hips while the legs stay planted.
+  const upper = (t: string) => [
     ...(capeTex ? [cube(capeTex.url, 50, 80, 5, [0, 0, 10, 16, 1], 19, 40, 'cape3d', 0, capeTex.frames, null, capeZ)] : []),
     cube(t, 40, 40, 40, [0, 0, 8, 8, 8], 24, 0, 'head'),
     cube(t, 40, 60, 20, [16, 16, 8, 12, 4], 24, 40, 'torso'),
     cube(t, aw, 60, 20, [40, 16, slim ? 3 : 4, 12, 4], armL, 40, 'arm right', 0, 0, wornArm(L, 'right', aw)),
     cube(t, aw, 60, 20, [32, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left', 0, 0, wornArm(L, 'left', aw)),
-    cube(t, 20, 60, 20, [0, 16, 4, 12, 4], 24, 100, 'leg left'),
-    cube(t, 20, 60, 20, [16, 48, 4, 12, 4], 44, 100, 'leg right'),
     cube(t, 40, 40, 40, [32, 0, 8, 8, 8], 24, 0, 'head hat', 6),
     cube(t, 40, 60, 20, [16, 32, 8, 12, 4], 24, 40, 'torso jacket', ov),
     cube(t, aw, 60, 20, [40, 32, slim ? 3 : 4, 12, 4], armL, 40, 'arm right sleeve', ov),
-    cube(t, aw, 60, 20, [48, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left sleeve', ov),
+    cube(t, aw, 60, 20, [48, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left sleeve', ov)
+  ]
+  const legs = (t: string) => [
+    cube(t, 20, 60, 20, [0, 16, 4, 12, 4], 24, 100, 'leg left'),
+    cube(t, 20, 60, 20, [16, 48, 4, 12, 4], 44, 100, 'leg right'),
     cube(t, 20, 60, 20, [0, 32, 4, 12, 4], 24, 100, 'leg left pant', ov),
     cube(t, 20, 60, 20, [0, 48, 4, 12, 4], 44, 100, 'leg right pant', ov)
   ]
@@ -147,8 +150,11 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
       <div ref={model} className={`model ${shown}`} style={{ ['--yaw' as string]: `${yaw}deg`, ['--ms' as string]: `${(L.cloaks ? byId(L.cloaks)?.tex?.ms : 0) ?? 1000}ms` }}>
         <div className="pose">
           {cape && <div className="cape" />}
-          {parts(tex)}
-          {wornRoot(L)}
+          {legs(tex)}
+          <div className="upper">
+            {upper(tex)}
+            {wornRoot(L)}
+          </div>
         </div>
       </div>
     </div>)

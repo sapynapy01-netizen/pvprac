@@ -102,6 +102,11 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.8.5
+- Wave pose reworked from a reference clip: the whole upper body (head, torso, arms, worn cosmetics, cape) now sways from the hips about 12 degrees
+  end to end, one cycle per second, while the legs stay in place. The raised arm swings against the lean so the hand moves less than the head.
+  Model split into a legs group and an `.upper` group to make this possible.
+
 ## 0.8.4
 - Legs now match the reference pose: they hang from the hips angled 4 degrees outward, with a small gap at the hips that widens towards the feet. The old
   pose rotated the legs the wrong way (towards each other) so they crossed and looked broken. Applies to every 3D player when it is not walking or running.

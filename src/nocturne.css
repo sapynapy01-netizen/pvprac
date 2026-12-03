@@ -598,3 +598,12 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 .herowel b{font-size:22px}
 .herowel canvas{border-radius:8px;box-shadow:0 0 0 1px #ffffff22}
 .accrow canvas{margin-right:6px}
+
+/* 0.8.5 Wave pose: the whole upper body (head, torso, arms, worn items) sways from the hips about 12 degrees end to end, one cycle per second,
+   while the legs stay planted - measured from the reference clip (head travels ~2x the torso, legs ~0). */
+.upper{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:44px 100px}
+.model.wave .upper{animation:upsway 1s ease-in-out infinite}
+@keyframes upsway{0%,100%{transform:rotateZ(-8.5deg)}50%{transform:rotateZ(3.5deg)}}
+/* the raised arm swings against the lean (same 1s cycle, same phase as .upper), so the hand travels less than the head - as in the reference */
+.model.wave .arm.left{animation:wave2 1s ease-in-out infinite!important}
+@keyframes wave2{0%,100%{transform:rotateZ(-146deg) rotateX(-8deg)}50%{transform:rotateZ(-160deg) rotateX(-8deg)}}
