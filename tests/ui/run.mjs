@@ -86,6 +86,25 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await page.screenshot({ path: `${out}/steve-wardrobe.png` })
   await page.close()
 }
+// Traveller Pack bag (Cosmetica model.json): only the bag equipped, 2x pixels, exact turning angles
+{
+  const page = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' })
+  page.on('pageerror', e => errors.push(`bag: ${e.message}`))
+  await page.addInitScript({ path: 'tests/ui/mock.js' })
+  await page.goto('http://localhost:4173/'); await page.waitForTimeout(1200)
+  try {
+    await page.evaluate(() => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), 'back-bag2']; s.equipped = { back: 'back-bag2' }; localStorage.setItem(k, JSON.stringify(s)) })
+    await page.reload(); await page.waitForTimeout(900)
+    await page.getByRole('button', { name: 'Wardrobe', exact: true }).first().click(); await page.waitForTimeout(700)
+    const bx = await page.locator('.wprev .stage').boundingBox(); const clip = { x: bx.x + bx.width / 2 - 150, y: bx.y + 20, width: 300, height: Math.min(bx.height - 20, 360) }
+    for (const [n, yaw] of [['front', 0], ['side', 90], ['back', 180], ['back3q', 150], ['back3q2', 210], ['side2', 270]]) {
+      await page.evaluate(y => document.querySelector('.wprev .model').style.setProperty('--yaw', y + 'deg'), yaw); await page.waitForTimeout(450)
+      await page.screenshot({ path: `${out}/bag-${n}.png`, clip })
+    }
+    report.push('bag views: PASS ' + (await page.locator('.wprev [data-m="back-bag2"]').count()) + ' bag group(s) rendered')
+  } catch (e) { report.push('bag views: FAIL ' + e.message.split('\n')[0]) }
+  await page.close()
+}
 // Hover colours: every kind of button / card / tab goes grey on hover (never red, no red underline), and normal buttons are the reference greys
 {
   const page = await b.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' })
