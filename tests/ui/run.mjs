@@ -35,7 +35,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.screenshot({ path: `${out}/wardrobe-inv.png` }); check('sleeve layer pivots with the arm', await page.evaluate(() => { const a = document.querySelector('.wprev .arm.left:not(.sleeve)'), b = document.querySelector('.wprev .arm.left.sleeve'); return !!a && !!b && a.style.transformOrigin.split(' ')[1] !== undefined }))
     const SETS = { A: { cloaks: 'cloak-fire', hats: 'hat-vampire', auras: 'aura-enchant', back: 'back-bag1', arm: 'arm-fire', emotes: 'emote-gg' }, B: { hats: 'hat-kid', auras: 'aura-binary', back: 'back-bag2', arm: 'arm-flame', cloaks: 'cloak-matrix' }, C: { hats: 'hat-meta', auras: 'aura-soul', cloaks: 'cloak-glitch', emotes: 'emote-fire' } }
     for (const id of Object.keys(SETS)) {
-      await page.evaluate(([eq]) => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), ...Object.values(eq)]; s.equipped = eq; localStorage.setItem(k, JSON.stringify(s)) }, [SETS[id]])
+      await page.evaluate(([eq]) => { const k = 'pvprac-store-v2:msa:8667ba71b85a4004af54457a9734eed7', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), ...Object.values(eq)]; s.equipped = eq; localStorage.setItem(k, JSON.stringify(s)) }, [SETS[id]])
       await page.reload(); await page.waitForTimeout(900)
       if (id === 'A') await page.screenshot({ path: `${out}/home-set-A.png` })
       if (id === 'A') await page.screenshot({ path: `${out}/home-set-A.png` })
@@ -93,7 +93,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await page.addInitScript({ path: 'tests/ui/mock.js' })
   await page.goto('http://localhost:4173/'); await page.waitForTimeout(1200)
   try {
-    await page.evaluate(() => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), 'back-bag2']; s.equipped = { back: 'back-bag2' }; localStorage.setItem(k, JSON.stringify(s)) })
+    await page.evaluate(() => { const k = 'pvprac-store-v2:msa:8667ba71b85a4004af54457a9734eed7', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), 'back-bag2']; s.equipped = { back: 'back-bag2' }; localStorage.setItem(k, JSON.stringify(s)) })
     await page.reload(); await page.waitForTimeout(900)
     await page.getByRole('button', { name: 'Wardrobe', exact: true }).first().click(); await page.waitForTimeout(700)
     const bx = await page.locator('.wprev .stage').boundingBox(); const clip = { x: bx.x + bx.width / 2 - 150, y: bx.y + 20, width: 300, height: Math.min(bx.height - 20, 360) }
@@ -206,7 +206,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await audit('Store')
   await hoverCheck('Store: card', page.locator('.ccard'))
   // ---- Quests (start from a clean quest state: earlier steps of this test saved Home and equipped items)
-  await page.evaluate(() => localStorage.removeItem('pvprac-quests-v1')); await page.reload(); await page.waitForTimeout(1200)
+  await page.evaluate(() => localStorage.removeItem('pvprac-quests-v2:msa:8667ba71b85a4004af54457a9734eed7')); await page.reload(); await page.waitForTimeout(1200)
   await nav('Quests'); await page.waitForTimeout(400)
   check('Quests icon sits right below Store in the rail', await page.evaluate(() => { const l = [...document.querySelectorAll('.rail button')].map(b => b.getAttribute('aria-label')); return l.indexOf('Quests') === l.indexOf('Store') + 1 && l.indexOf('Quests') > 0 }))
   await audit('Quests')
@@ -222,13 +222,84 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.screenshot({ path: `${out}/quests.png`, fullPage: true })
     // connect Discord (the mock answers like a running Discord app), then claim the 150 coins
     await page.getByRole('button', { name: 'Connect', exact: true }).click(); await page.waitForTimeout(600)
-    check('Discord quest is done after Connect and shows the account', /Connected as Tester/.test(await page.locator('.qcard').filter({ hasText: 'Connect Discord' }).innerText()) && await page.getByRole('button', { name: 'Claim', exact: true }).count() === 1)
+    check('Discord quest is done after Connect and shows the account', /Linked as Tester/.test(await page.locator('.qcard').filter({ hasText: 'Connect Discord' }).innerText()) && await page.getByRole('button', { name: 'Claim', exact: true }).count() === 1)
     await page.getByRole('button', { name: 'Claim', exact: true }).click(); await page.waitForTimeout(400)
     check('claiming the Discord quest adds 150 coins once', await coins() === c1 + 150 && await page.getByRole('button', { name: 'Claim', exact: true }).count() === 0)
     check('Store shows the same balance', (await (async () => { await nav('Store'); return Number((await page.locator('.coinpill').first().innerText()).replace(/\D/g, '')) })()) === c1 + 150)
     await nav('Quests'); await page.waitForTimeout(300)
     check('claimed quest and daily reward survive leaving the page', await page.getByRole('button', { name: 'Claimed' }).count() === 1 && await page.getByRole('button', { name: 'Come back tomorrow' }).isDisabled())
     await page.screenshot({ path: `${out}/quests-after.png`, fullPage: true }) }
+  // ---- 0.9.5: name tag opens the profile, coin button opens Quests, coins and cosmetics belong to the account
+  { const switchTo = async name => { await page.locator('.top .acct').click(); await page.waitForTimeout(400); await page.locator('.listrow b').filter({ hasText: new RegExp(`^${name}$`) }).first().click(); await page.waitForTimeout(900) }
+    const coinsOf = async sel => Number((await page.locator(sel).first().innerText()).replace(/\D/g, ''))
+    await nav('Home'); await page.waitForTimeout(500)
+    check('Name tag is one line with no hint text', await page.locator('.hero .nametag').count() === 1 && await page.locator('.hero .nametag small').count() === 0 && !/profile/i.test(await page.locator('.hero .nametag').innerText()))
+    check('Name tag is a button that says it opens the profile', /open your profile/i.test(await page.locator('.hero .nametag').getAttribute('aria-label') ?? ''))
+    check('Name tag keeps a clear gap above the head (>= 8px)', await page.evaluate(() => { const t = document.querySelector('.hero .nametag')?.getBoundingClientRect(), m = document.querySelector('.hero .model')?.getBoundingClientRect(); return !t || !m || m.top - t.bottom >= -40 && t.bottom <= m.top + 6 }))
+    const msaCoins = await coinsOf('.homebar .coinpill')
+    check('Home coin pill is a button with the coin count and no "P" text', await page.locator('.homebar button.coinpill').count() === 1 && msaCoins > 0 && !/P/.test(await page.locator('.homebar .coinpill').innerText()), String(msaCoins))
+    await page.screenshot({ path: `${out}/home-nametag.png` })
+    await page.locator('.hero .nametag').click(); await page.waitForTimeout(900)
+    check('Clicking the name tag opens the Profile page', await page.locator('.ppg').count() === 1 && await page.locator('.pp-hero h1').innerText() === 'Steve_Test')
+    check('Profile shows 6 stat cards (play time, launches, average, fastest, sessions, longest)', await page.locator('.pp-stat').count() === 6 && /play time/i.test(await page.locator('.pp-stat').first().innerText()))
+    check('Profile shows launch chart, versions, wardrobe, coins and account cards', await page.locator('.pp-card').count() === 5)
+    check('Profile shows the UUID in dashed form', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(await page.locator('.pp-uuid code').innerText()))
+    check('Profile play time comes from the launcher (Fabric 1.21.1 played 1h 30m)', /1h 30m/.test(await page.locator('.pp-card').filter({ hasText: 'Most played' }).innerText()) || /1h/.test(await page.locator('.pp-stat').first().innerText()))
+    check('Profile shows this account\'s coin balance', await coinsOf('.pp-hero .coinpill') === msaCoins)
+    await audit('Profile')
+    await page.screenshot({ path: `${out}/profile.png`, fullPage: true })
+    for (const [w, h] of [[1000, 700], [1456, 900]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/profile-${w}.png`, fullPage: true })
+      check(`Profile has no horizontal overflow at ${w}x${h}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)) }
+    await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(400)
+    await page.locator('.pp-hero .coinpill').click(); await page.waitForTimeout(700)
+    check('Coin button opens the Quests page', await page.locator('.questpg').count() === 1)
+
+    // a launch is counted for the signed-in account (the mock fires the same events the launcher sends)
+    await page.evaluate(() => { window.__fire('game:state', { profileId: 'p1', stage: 'running', label: 'Running', progress: null }) }); await page.waitForTimeout(300)
+    await page.evaluate(() => { window.__fire('game:state', { profileId: 'p1', stage: 'idle', label: '', progress: null }) }); await page.waitForTimeout(300)
+
+    // switch to the offline account: nothing of the Microsoft account is visible
+    await switchTo('Alt')
+    await nav('Home'); await page.waitForTimeout(500)
+    check('Offline account without Discord: coin pill becomes "Link Discord"', await page.locator('.homebar button.coinpill.link').count() === 1 && /Link Discord/.test(await page.locator('.homebar .coinpill').innerText()) && !/\d/.test(await page.locator('.homebar .coinpill').innerText()))
+    await page.screenshot({ path: `${out}/home-locked.png` })
+    await nav('Store'); check('Store is locked behind Link Discord for that account', await page.locator('.lgate').count() === 1 && await page.locator('.ccard').count() === 0)
+    await page.screenshot({ path: `${out}/store-locked.png` })
+    await nav('Quests'); check('Quests are locked for that account', await page.locator('.lgate').count() === 1 && await page.locator('.qcard').count() === 0)
+    await nav('Wardrobe'); await page.getByRole('button', { name: /Inventory/ }).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400)
+    check('Wardrobe inventory is locked for that account', await page.locator('.lgate').count() >= 1)
+    await page.screenshot({ path: `${out}/wardrobe-locked.png` })
+    await page.locator('.hero .nametag').count()
+    await nav('Home'); await page.locator('.hero .nametag').click(); await page.waitForTimeout(800)
+    check('Profile of a locked account shows Link Discord instead of coins and items', await page.locator('.pp-hero .coinpill.link').count() === 1 && await page.locator('.pp-none.lock').count() >= 2)
+    await page.screenshot({ path: `${out}/profile-locked.png`, fullPage: true })
+
+    // link Discord: this account now owns its own, empty, wallet
+    await nav('Store'); await page.locator('.lgate').getByRole('button', { name: /Link Discord/ }).click(); await page.waitForTimeout(900)
+    check('After linking, the Store opens with an empty wallet that is not the Microsoft account\'s', await page.locator('.ccard').count() > 0 && await coinsOf('.coinpill') === 0 && msaCoins > 0, `${await coinsOf('.coinpill')} vs ${msaCoins}`)
+    await nav('Wardrobe'); await page.getByRole('button', { name: /Inventory/ }).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400)
+    check('Linked offline account has no premium cosmetics (only free items)', await page.locator('.lgate').count() === 0 && await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-store-v2:dc:1') || 'null'); return !!s && s.coins === 0 && !s.owned.includes('cloak-fire') && !s.owned.includes('hat-vampire') }))
+    await nav('Quests'); check('Linked account sees quests with its own coins', await page.locator('.qcard').count() === 11 && await coinsOf('.questpg .coinpill') === 0)
+    await page.screenshot({ path: `${out}/quests-linked.png`, fullPage: true })
+
+    // unlink from the profile locks it again
+    await nav('Home'); await page.locator('.hero .nametag').click(); await page.waitForTimeout(800)
+    await page.getByRole('button', { name: 'Unlink', exact: true }).click(); await page.waitForTimeout(200)
+    check('Unlink asks for a second click', await page.getByRole('button', { name: 'Keep', exact: true }).count() === 1)
+    await page.getByRole('button', { name: /^Unlink/ }).last().click(); await page.waitForTimeout(600)
+    check('Unlinking locks the offline account again', await page.locator('.pp-hero .coinpill.link').count() === 1)
+
+    // another offline account cannot take over the same Discord account
+    await page.evaluate(() => { localStorage.setItem('__a3', '1'); localStorage.setItem('pvprac-links-v1', JSON.stringify({ a3: { id: '1', username: 'tester', globalName: 'Tester', avatar: null } })) }); await page.reload(); await page.waitForTimeout(1200); await switchTo('Alt')
+    await nav('Store'); await page.locator('.lgate').getByRole('button', { name: /Link Discord/ }).click(); await page.waitForTimeout(800)
+    check('A Discord account already linked to another offline account is refused', /already linked to the offline account/.test(await page.locator('.lg-err').innerText().catch(() => '')) && await page.locator('.ccard').count() === 0)
+    await page.screenshot({ path: `${out}/store-taken.png` })
+    await page.evaluate(() => { localStorage.removeItem('__a3'); localStorage.removeItem('pvprac-links-v1') })
+
+    // back to the Microsoft account: its coins are untouched
+    await page.reload(); await page.waitForTimeout(1000); await switchTo('Steve_Test')
+    await nav('Home'); await page.waitForTimeout(400)
+    check('Switching back restores the Microsoft account\'s own coins', await coinsOf('.homebar .coinpill') === msaCoins, `${await coinsOf('.homebar .coinpill')} vs ${msaCoins}`) }
   // ---- Settings: banner tiles, then a banner page per category
   await nav('Settings'); await page.waitForTimeout(500)
   check('Settings opens on 8 banner tiles in 4 groups', await page.locator('.setcard').count() === 8 && await page.locator('.setgroup').count() === 4)

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import type { DiscordUser } from '@shared/types'
+import { useSyncExternalStore } from 'react'
 import { addCoins } from './loadout'
+import { claimLegacy, getActive, subscribeIdentity } from './identity'
 
-/** Quests and the daily reward. Everything is counted from what actually happens in the launcher (launching, play time, mods, versions,
- *  cosmetics, Home), and coins are added on this device only, like the rest of the store, until PvpRac has a server. */
-export type Ev = 'launch' | 'minute' | 'mod' | 'version' | 'equip' | 'buy' | 'home' | 'discord'
+/** Quests and the daily reward of ONE identity (a Microsoft account, or the Discord account linked to an offline account), so every account
+ *  has its own progress. Everything is counted from what actually happens in the launcher (launching, play time, mods, versions, cosmetics, Home),
+ *  and coins are added on this device only, like the rest of the store, until PvpRac has a server. */
+export type Ev = 'launch' | 'minute' | 'mod' | 'version' | 'equip' | 'buy' | 'home' | 'discord'   // 'discord' is true while a Discord account is linked
 
 export interface Quest {
   id: string
@@ -44,13 +45,13 @@ interface QState {
   claimed: string[]
   streak: number
   lastDaily: string
-  discord: DiscordUser | null
 }
 
-const KEY = 'pvprac-quests-v1'
+const keyFor = (id: string) => `pvprac-quests-v2:${id}`
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d) }
-const fresh = (): QState => ({ day: dayKey(), today: {}, total: {}, claimed: [], streak: 0, lastDaily: '', discord: null })
+const fresh = (): QState => ({ day: dayKey(), today: {}, total: {}, claimed: [], streak: 0, lastDaily: '' })
+const LOCKED: QState = fresh()
 
 function roll(s: QState): QState {
   const k = dayKey()
@@ -58,40 +59,53 @@ function roll(s: QState): QState {
   // A new day: the daily quests start over, starter quests that were claimed stay claimed.
   return { ...s, day: k, today: {}, claimed: s.claimed.filter(id => QUESTS.find(q => q.id === id)?.kind !== 'daily') }
 }
-function load(): QState {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as QState | null
-    if (s && typeof s.day === 'string') return roll({ ...fresh(), ...s })
-  } catch { /* ignore */ }
-  return fresh()
-}
-let state: QState = load()
+const cache = new Map<string, QState>()
 const subs = new Set<() => void>()
-function commit(next: QState) { state = next; try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* storage unavailable */ } subs.forEach(f => f()) }
-
-export function useQuests(): QState {
-  const [, tick] = useState(0)
-  useEffect(() => { const f = () => tick(n => n + 1); subs.add(f); return () => { subs.delete(f) } }, [])
-  // The page can stay open past midnight: show the new day right away and store it.
-  useEffect(() => { if (state.day !== dayKey()) commit(roll(state)) })
-  return state.day === dayKey() ? state : roll(state)
+function load(id: string): QState {
+  const hit = cache.get(id); if (hit) return hit
+  let s: QState | null = null
+  try {
+    const raw = localStorage.getItem(keyFor(id))
+    const old = raw ? null : claimLegacy(id) ? localStorage.getItem('pvprac-quests-v1') : null
+    const parsed = JSON.parse(raw ?? old ?? 'null') as QState | null
+    if (parsed && typeof parsed.day === 'string') s = { ...fresh(), ...parsed, claimed: Array.isArray(parsed.claimed) ? parsed.claimed : [] }
+  } catch { /* unreadable: start fresh */ }
+  const out = s ?? fresh(); cache.set(id, out); return out
 }
+function put(next: QState) {
+  const id = getActive().key; if (!id) return
+  cache.set(id, next)
+  try { localStorage.setItem(keyFor(id), JSON.stringify(next)) } catch { /* storage unavailable */ }
+  subs.forEach(f => f())
+}
+/** The state of the signed-in identity, moved on to today when midnight has passed. Always the same object until something changes. */
+function cur(): QState {
+  const id = getActive().key; if (!id) return LOCKED
+  const s = load(id)
+  if (s.day === dayKey()) return s
+  const r = roll(s); cache.set(id, r); return r
+}
+function subscribe(f: () => void) { subs.add(f); const off = subscribeIdentity(f); return () => { subs.delete(f); off() } }
+export const useQuests = (): QState => useSyncExternalStore(subscribe, cur)
+export const getQuests = cur
 
-/** Something happened in the launcher. Counts towards today's quests and the starter quests. */
+/** Something happened in the launcher. Counts towards today's quests and the starter quests of the signed-in identity. */
 export function track(ev: Ev, n = 1) {
-  const s = roll(state)
-  commit({ ...s, today: { ...s.today, [ev]: (s.today[ev] ?? 0) + n }, total: { ...s.total, [ev]: (s.total[ev] ?? 0) + n } })
+  if (!getActive().key) return
+  const s = cur()
+  put({ ...s, today: { ...s.today, [ev]: (s.today[ev] ?? 0) + n }, total: { ...s.total, [ev]: (s.total[ev] ?? 0) + n } })
 }
 
-export const progress = (q: Quest, s: QState) => Math.min(q.goal, (q.kind === 'daily' ? s.today[q.ev] : s.total[q.ev]) ?? 0)
-export const isDone = (q: Quest, s: QState) => progress(q, s) >= q.goal
+const linked = () => !!getActive().discord
+export const progress = (q: Quest, s: QState, isLinked = linked()) => q.ev === 'discord' ? (isLinked ? 1 : 0) : Math.min(q.goal, (q.kind === 'daily' ? s.today[q.ev] : s.total[q.ev]) ?? 0)
+export const isDone = (q: Quest, s: QState, isLinked = linked()) => progress(q, s, isLinked) >= q.goal
 export const isClaimed = (q: Quest, s: QState) => s.claimed.includes(q.id)
 
 /** Pays out a finished quest once. Returns the coins that were added (0 when it is not finished or was already claimed). */
 export function claim(id: string): number {
-  const q = QUESTS.find(x => x.id === id); const s = roll(state)
-  if (!q || !isDone(q, s) || s.claimed.includes(id)) return 0
-  commit({ ...s, claimed: [...s.claimed, id] }); addCoins(q.coins)
+  const q = QUESTS.find(x => x.id === id); const s = cur()
+  if (!q || !getActive().key || !isDone(q, s) || s.claimed.includes(id)) return 0
+  put({ ...s, claimed: [...s.claimed, id] }); addCoins(q.coins)
   return q.coins
 }
 
@@ -103,21 +117,13 @@ export function streakInfo(s: QState): { next: number; taken: boolean; count: nu
   return { next: taken ? (count - 1) % STREAK.length : count % STREAK.length, taken, count }
 }
 export function claimDaily(): number {
-  const s = roll(state); const info = streakInfo(s)
+  if (!getActive().key) return 0
+  const s = cur(); const info = streakInfo(s)
   if (info.taken) return 0
   const coins = STREAK[info.next]
-  commit({ ...s, streak: info.count + 1, lastDaily: dayKey() }); addCoins(coins)
+  put({ ...s, streak: info.count + 1, lastDaily: dayKey() }); addCoins(coins)
   return coins
 }
-
-/** Links the Discord account that is signed in to the Discord app on this PC. Returns null when Discord is not running. */
-export async function connectDiscord(): Promise<DiscordUser | null> {
-  let u: DiscordUser | null = null
-  try { u = await window.api.discord.user() } catch { u = null }
-  if (u) { const s = roll(state); commit({ ...s, discord: u, total: { ...s.total, discord: 1 }, today: { ...s.today, discord: 1 } }) }
-  return u
-}
-export function disconnectDiscord() { const s = roll(state); commit({ ...s, discord: null, total: { ...s.total, discord: 0 } }) }
 
 /** Time until the daily quests reset (local midnight). */
 export function resetsIn() {

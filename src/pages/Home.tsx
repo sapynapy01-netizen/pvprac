@@ -4,7 +4,9 @@ import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/type
 import { Btn } from '../components/N'
 import { ProfileRow } from '../components/ProfileRow'
 import { useNews, SHOW_NEWS } from '../lib/news'
+import { Lock } from 'lucide-react'
 import { useStore } from '../lib/loadout'
+import { useIdentity } from '../lib/identity'
 import { Icon } from '../components/Icon'
 import { Coin } from '../components/Coin'
 import { HomeBg } from '../components/HomeBg'
@@ -65,7 +67,7 @@ export function useSkin(account: PublicAccount | null) {
 export function Home(p: {
   states: Record<string, LaunchState>; profiles: Profile[]; selected: string; account: PublicAccount | null; animate: boolean; gameRunning?: boolean
   onLaunch: (id: string) => void; onAddAccount: () => void; onOpenProfile: (id: string) => void; onNew: () => void; onSelect: (id: string) => void
-  onAll: () => void; onServers: () => void; onMods: () => void; onWardrobe: () => void; onIngame: () => void
+  onAll: () => void; onServers: () => void; onMods: () => void; onProfile: () => void; onQuests: () => void; onIngame: () => void
   onNews: () => void; onCreateVersion: (v: string) => void
 }) {
   useTicker(1000)
@@ -75,6 +77,7 @@ export function Home(p: {
   const skin = useSkin(p.account)
   const { news } = useNews()
   const store = useStore()
+  const idn = useIdentity()
   const equipped = store.equipped
   const [yaw, setYaw] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -95,14 +98,17 @@ export function Home(p: {
   const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   return (
     <div className="page home">
-      <div className="homebar"><span className="coinpill" title="Your coins" aria-label={`${store.coins.toLocaleString()} coins`}><Coin size={28} /><span>{store.coins.toLocaleString()}</span></span></div>
+      <div className="homebar">
+        {idn.access === 'locked' && <button type="button" className="coinpill link" title="Link Discord to unlock coins and cosmetics" aria-label="Link Discord to unlock coins" onClick={p.onQuests}><Lock size={18} /><span>Link Discord</span></button>}
+        {(idn.access === 'premium' || idn.access === 'linked') && <button type="button" className="coinpill" title="Open Quests" aria-label={`${store.coins.toLocaleString()} coins, open Quests`} onClick={p.onQuests}><Coin size={28} /><span>{store.coins.toLocaleString()}</span></button>}
+      </div>
       <div className="homegrid fill">
         <div className="homemain">
           <div className="hero" ref={heroRef}>
             <HomeBg mode={n.bgMode} imageUrl={imageUrl} animatedUrl={animatedUrl} play={p.animate && !p.gameRunning} animate={n.bgAnimate} offset={12} />
             <div className="fog" />
             <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation={poseAnimation(n.pose)} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
-            {p.account && <button type="button" className="nametag" onClick={p.onWardrobe}><b>{p.account.name}</b><small>→ Go to Wardrobe</small></button>}
+            {p.account && <button type="button" className="nametag" title="Open your profile" aria-label={`${p.account.name}, open your profile`} onClick={p.onProfile}><b>{p.account.name}</b></button>}
             <div className="hero-bottom">
               <div className="herowel">
                 {p.account && <Head skinUrl={skin?.dataUrl} size={38} />}

@@ -13,9 +13,11 @@
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
   const f = (c, a) => {
     switch (c) {
-      case 'settings:get': case 'settings:set': return settings
+      case 'settings:set': if (a && a[0]) Object.assign(settings, a[0]); return settings
+      case 'settings:get': return settings
+      case 'accounts:select': { if (a && a[0]) settings.selectedAccount = a[0]; return settings }
       case 'discord:user': return { id: '1', username: 'tester', globalName: 'Tester', avatar: null }
-      case 'accounts:list': return [{ id: 'a1', type: 'msa', name: 'Steve_Test', uuid: '8667ba71b85a4004af54457a9734eed7' }, { id: 'a2', type: 'offline', name: 'Alt', uuid: 'x' }]
+      case 'accounts:list': return [{ id: 'a1', type: 'msa', name: 'Steve_Test', uuid: '8667ba71b85a4004af54457a9734eed7' }, { id: 'a2', type: 'offline', name: 'Alt', uuid: 'x' }, ...(localStorage.getItem('__a3') ? [{ id: 'a3', type: 'offline', name: 'Alt2', uuid: 'y' }] : [])]
       case 'profiles:list': return profiles
       case 'versions:list': return { versions: vers, latestLoader: '0.16.9' }
       case 'news:list': return { entries: [] }
@@ -37,6 +39,8 @@
       default: return /list|all$/.test(c) ? [] : null
     }
   }
+  window.__listen = {}
+  window.__fire = (event, payload) => { for (const h of window.__listen[event] || []) { const fn = window['_' + h]; if (fn) fn({ event, id: h, payload }) } }
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} }
   let cb = 1
   window.__TAURI_INTERNALS__ = {
@@ -44,6 +48,6 @@
     transformCallback(fn) { const id = cb++; window['_' + id] = fn; return id },
     unregisterCallback() {},
     convertFileSrc: p => p,
-    invoke: async (cmd, args) => { if (cmd === 'call') { window.__calls = (window.__calls || []).concat(args.channel); return f(args.channel, args.args) } return cmd.startsWith('plugin:event|listen') ? 1 : null }
+    invoke: async (cmd, args) => { if (cmd === 'call') { window.__calls = (window.__calls || []).concat(args.channel); return f(args.channel, args.args) } if (cmd.startsWith('plugin:event|listen')) { const e = args && args.event; if (e) (window.__listen[e] = window.__listen[e] || []).push(args.handler); return 1 } return null }
   }
 })()

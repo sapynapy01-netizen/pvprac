@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { Check, Clock, Globe, House, Layers, Lock, Package, Play, ShoppingBag, Shirt, Star, ArrowRight } from 'lucide-react'
+import type { PublicAccount } from '@shared/types'
 import { Btn } from '../components/N'
 import { Banner } from '../components/Banner'
 import { Coin } from '../components/Coin'
+import { LinkGate } from '../components/LinkGate'
 import type { Page } from '../components/TitleBar'
 import { useStore } from '../lib/loadout'
+import { useIdentity, linkDiscord } from '../lib/identity'
 import { toast } from '../lib/toast'
-import { QUESTS, STREAK, claim, claimDaily, connectDiscord, disconnectDiscord, isClaimed, isDone, progress, resetsIn, streakInfo, useQuests, type Quest } from '../lib/quests'
+import { QUESTS, STREAK, claim, claimDaily, isClaimed, isDone, progress, resetsIn, streakInfo, useQuests, type Quest } from '../lib/quests'
 
 const ICONS: Record<Quest['icon'], React.ReactNode> = {
   play: <Play size={20} />, clock: <Clock size={20} />, mod: <Package size={20} />, version: <Layers size={20} />, shirt: <Shirt size={20} />,
@@ -14,9 +17,11 @@ const ICONS: Record<Quest['icon'], React.ReactNode> = {
 }
 
 /** Quests: a daily reward with a streak, and quests that finish by themselves when the player does the thing in the launcher. */
-export function Quests({ onPage }: { onPage: (p: Page) => void }) {
+export function Quests({ account, onPage }: { account: PublicAccount | null; onPage: (p: Page) => void }) {
   const st = useStore()
   const q = useQuests()
+  const idn = useIdentity()
+  const linked = !!idn.discord
   const [busy, setBusy] = useState(false)
   const info = streakInfo(q)
   const left = resetsIn()
@@ -27,28 +32,29 @@ export function Quests({ onPage }: { onPage: (p: Page) => void }) {
   const takeDaily = () => { const c = claimDaily(); if (c) toast(`Daily reward: +${c} coins`) }
   const take = (x: Quest) => { const c = claim(x.id); if (c) toast(`${x.title}: +${c} coins`) }
   const link = async () => {
+    if (!account) return
     setBusy(true)
-    const u = await connectDiscord()
+    const r = await linkDiscord(account.id)
     setBusy(false)
-    toast(u ? `Discord connected: ${u.globalName ?? u.username}` : 'Open the Discord app on this PC, then try again')
+    toast(r.ok ? `Discord linked: ${r.user.globalName ?? r.user.username}` : r.reason === 'closed' ? 'Open the Discord app on this PC, then try again' : 'Could not link that Discord account')
   }
 
   const action = (x: Quest) => {
     if (isClaimed(x, q)) return <Btn disabled className="qbtn"><Check size={15} /> Claimed</Btn>
-    if (isDone(x, q)) return <Btn v="primary" className="qbtn" onClick={() => take(x)}>Claim</Btn>
+    if (isDone(x, q, linked)) return <Btn v="primary" className="qbtn" onClick={() => take(x)}>Claim</Btn>
     if (x.id === 's-discord') return <Btn className="qbtn" disabled={busy} onClick={() => void link()}>{busy ? 'Looking…' : 'Connect'}</Btn>
     return x.go ? <Btn className="qbtn" onClick={() => onPage(x.go as Page)}>Go <ArrowRight size={14} /></Btn> : null
   }
 
   const card = (x: Quest) => {
-    const p = progress(x, q)
-    const done = isDone(x, q), got = isClaimed(x, q)
+    const p = progress(x, q, linked)
+    const done = isDone(x, q, linked), got = isClaimed(x, q)
     return (
       <div key={x.id} className={`qcard${done ? ' done' : ''}${got ? ' got' : ''}`}>
         <span className="qico">{ICONS[x.icon]}</span>
         <div className="qtxt">
           <b>{x.title}</b>
-          <small>{x.id === 's-discord' && q.discord ? `Connected as ${q.discord.globalName ?? q.discord.username}` : x.desc}</small>
+          <small>{x.id === 's-discord' && idn.discord ? `Linked as ${idn.discord.globalName ?? idn.discord.username}` : x.desc}</small>
           <div className="qbar"><i style={{ width: `${(p / x.goal) * 100}%` }} /></div>
           <em>{p.toLocaleString()} / {x.goal.toLocaleString()}</em>
         </div>
@@ -58,6 +64,17 @@ export function Quests({ onPage }: { onPage: (p: Page) => void }) {
         </div>
       </div>
     )
+  }
+
+  if (idn.access === 'locked' || idn.access === 'none') {
+    return (
+      <div className="page questpg">
+        <div className="qhead">
+          <Banner mc="1.21.1" />
+          <div className="qht"><h1 className="wtitle">Quests</h1><p>Do things in the launcher and earn coins. Quests finish on their own.</p></div>
+        </div>
+        <LinkGate account={account} what="coins, quests and cosmetics" />
+      </div>)
   }
 
   return (
@@ -97,8 +114,7 @@ export function Quests({ onPage }: { onPage: (p: Page) => void }) {
       <div className="qsec"><h2>Getting started</h2><small>{doneCount} of {QUESTS.length} quests claimed</small></div>
       <div className="qgrid">{starter.map(card)}</div>
 
-      {q.discord && <p className="qnote">Discord account: {q.discord.globalName ?? q.discord.username} <button type="button" onClick={disconnectDiscord}>Disconnect</button></p>}
-      <p className="qnote"><Lock size={13} /> Coins and quest progress stay on this device until PvpRac servers launch.</p>
+            <p className="qnote"><Lock size={13} /> Coins and quest progress belong to {idn.access === 'premium' ? 'your Microsoft account' : 'the linked Discord account'} and stay on this device until PvpRac servers launch.</p>
     </div>
   )
 }

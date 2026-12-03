@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Search, ArrowRight, ArrowLeft, Lock } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
-import { Btn, Modal } from '../components/N'
+import { Btn } from '../components/N'
+import { LinkGate } from '../components/LinkGate'
 import { CosmeticArt } from '../components/CosmeticArt'
 import { Coin } from '../components/Coin'
 import { CATS, COSMETICS, RARITY, type Cat, type Cosmetic } from '../lib/cosmetics'
 import { buy, saveEquipped, timeLeft, useStore } from '../lib/loadout'
 import { NModel } from '../components/NModel'
 import { useSkin } from './Home'
+import { useIdentity } from '../lib/identity'
 import { toast } from '../lib/toast'
 import { track } from '../lib/quests'
 import type { Page } from '../components/TitleBar'
@@ -31,26 +33,31 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
   const [cat, setCat] = useState<Cat | 'all'>('all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<Cosmetic | null>(null)
-  const [gate, setGate] = useState(false)
   const [wear, setWear] = useState(true)
   const [yaw, setYaw] = useState(0)
   const skin = useSkin(account)
   const t = timeLeft()
-  const premium = account?.type === 'msa'
+  const idn = useIdentity()
   const list = useMemo(() => COSMETICS.filter(c => (cat === 'all' || c.cat === cat) && c.name.toLowerCase().includes(q.trim().toLowerCase())), [cat, q])
   const owned = (id: string) => st.owned.includes(id)
   // The Aurora Nights banner shows three items that read clearly at a glance (the Binary Aura is only a few small pixels).
   const featured = COSMETICS.filter(c => ['cloak-glitch', 'cloak-fire', 'hat-vampire'].includes(c.id))
 
   const doBuy = (c: Cosmetic) => {
-    // Offline (cracked) accounts must link Discord first so purchases can be saved; Microsoft accounts need nothing extra.
-    if (!premium) { setGate(true); return }
     const r = buy(c.id)
     if (r === 'ok') { track('buy'); toast(`${c.name} added to your wardrobe`) }
     else if (r === 'coins') toast('Not enough coins')
+    else if (r === 'locked') toast('Link Discord to buy items')
   }
   const price = (c: Cosmetic) => owned(c.id) ? <span className="cown">Owned</span> : c.price === 0 ? <span className="cown">Free</span> : <span className="cprice"><Coin />{c.price.toLocaleString()}</span>
 
+  if (idn.access === 'locked' || idn.access === 'none') {
+    return (
+      <div className="page storepg">
+        <div className="sthead"><h1 className="wtitle">Store</h1></div>
+        <LinkGate account={account} what="coins and cosmetics" />
+      </div>)
+  }
   if (open) {
     const rc = RARITY[open.rarity].color
     const equippedNow = st.equipped[open.cat] === open.id
@@ -80,13 +87,8 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
               : <Btn v="primary" className="big" onClick={() => doBuy(open)}>{open.price === 0 ? 'Get' : 'Buy'}</Btn>}
             {equippedNow && <Btn className="big" onClick={() => { const e = { ...st.equipped }; delete e[open.cat]; saveEquipped(e) }}>Remove</Btn>}
             <Btn className="big" onClick={() => onPage('wardrobe')}>Open wardrobe</Btn>
-            {!premium && !owned(open.id) && <p className="warnline">Offline accounts need a linked Discord account before buying, so purchases can be saved.</p>}
           </div>
         </div>
-        {gate && (
-          <Modal title="Connect Discord first" subtitle="Needed for offline accounts" icon={<Lock size={20} />} onClose={() => setGate(false)} footer={<><Btn className="big" onClick={() => setGate(false)}>Close</Btn><Btn className="big" disabled>Connect Discord</Btn></>}>
-            <p className="muted">Purchases on offline accounts are saved to your Discord account, so they are not lost. Discord linking arrives with PvpRac accounts and is not available yet. Microsoft accounts can buy without it.</p>
-          </Modal>)}
       </div>)
   }
   return (
@@ -115,10 +117,6 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
         {list.length === 0 && <p className="muted">Nothing matches that search.</p>}
       </div>
 
-      {gate && (
-        <Modal title="Connect Discord first" subtitle="Needed for offline accounts" icon={<Lock size={20} />} onClose={() => setGate(false)} footer={<><Btn className="big" onClick={() => setGate(false)}>Close</Btn><Btn className="big" disabled>Connect Discord</Btn></>}>
-          <p className="muted">Purchases on offline accounts are saved to your Discord account, so they are not lost. Discord linking arrives with PvpRac accounts and is not available yet. Microsoft accounts can buy without it.</p>
-        </Modal>)}
     </div>
   )
 }

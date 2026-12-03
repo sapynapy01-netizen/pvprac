@@ -11,7 +11,7 @@ const ITEMS: [Page, string, Ico][] = [
 ]
 
 export function Rail({ page, onPage }: { page: Page; onPage: (p: Page) => void }) {
-  const active: Page = page === 'profile' ? 'profiles' : page === 'gamemods' || page === 'hud' ? 'ingame' : page
+  const active: Page = page === 'profile' ? 'profiles' : page === 'player' ? 'home' : page === 'gamemods' || page === 'hud' ? 'ingame' : page
   // The label shows on hover, and disappears the moment the icon is pressed (until the pointer leaves and comes back).
   const [off, setOff] = useState<string | null>(null)
   const props = (id: Page, label: string) => ({

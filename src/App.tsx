@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import type { CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
 import { TopBar } from './components/TopBar'
 import { Rail } from './components/Rail'
@@ -12,6 +12,8 @@ import { useNocturne } from './lib/prefs'
 import { toast, useToast } from './lib/toast'
 import { BigTip } from './components/BigTip'
 import { track } from './lib/quests'
+import { setActiveAccount } from './lib/identity'
+import { markPlay, useLaunchTracking } from './lib/stats'
 const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
 const AccountDialog = lazy(() => import('./components/AccountDialog').then(m => ({ default: m.AccountDialog })))
 const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => ({ default: m.CreateProfile })))
@@ -23,6 +25,7 @@ const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => 
 const Store = lazy(() => import('./pages/Store').then(m => ({ default: m.Store })))
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then(m => ({ default: m.Wardrobe })))
 const Practice = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Practice })))
+const PlayerProfile = lazy(() => import('./pages/PlayerProfile').then(m => ({ default: m.PlayerProfile })))
 const Quests = lazy(() => import('./pages/Quests').then(m => ({ default: m.Quests })))
 const InGame = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.InGame })))
 const ClientMods = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.ClientMods })))
@@ -77,7 +80,11 @@ export default function App() {
   const latestNews = SHOW_NEWS ? (newsList[0]?.version ?? '') : ''
   const [seenNews, setSeenNews] = useState(() => { try { return localStorage.getItem('pvprac-news-seen') ?? '' } catch { return '' } })
   const openBell = () => { setBell(true); setSeenNews(latestNews); try { localStorage.setItem('pvprac-news-seen', latestNews) } catch { /* ignore */ } }
-  const accountSkin = useSkin(accounts.find(a => a.id === settings?.selectedAccount) ?? null)
+  const activeAccount = accounts.find(a => a.id === settings?.selectedAccount) ?? null
+  const accountSkin = useSkin(activeAccount)
+  // Coins, cosmetics and quest progress belong to the signed-in identity: a Microsoft account, or the Discord account linked to an offline one.
+  useLayoutEffect(() => { setActiveAccount(activeAccount, accounts) }, [activeAccount, accounts])
+  useLaunchTracking(states, profiles, activeAccount?.id ?? null)
   if (!settings) return null
   const account = accounts.find(a => a.id === settings.selectedAccount) ?? null
   const selected = profiles.find(p => p.id === settings.profile)?.id ?? profiles[0]?.id ?? ''
@@ -88,7 +95,7 @@ export default function App() {
     if (isBusy(states[id])) return
     setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
     setHidden('')
-    track('launch')
+    track('launch'); markPlay(id, account.id)
     void window.api.game.launch(id)
   }
   const openProfile = (id: string, tab: 'content' | 'worlds' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
@@ -111,12 +118,13 @@ export default function App() {
             <main className={`pagewrap${page === 'home' ? ' homelock' : ''}`}>
               {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} gameRunning={gameRunning} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
-                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
+                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onProfile={() => go('player')} onQuests={() => go('quests')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
               {page === 'wardrobe' && <Wardrobe account={account} />}
               {page === 'store' && <Store account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
-              {page === 'quests' && <Quests onPage={go} />}
+              {page === 'quests' && <Quests account={account} onPage={go} />}
+              {page === 'player' && <PlayerProfile account={account} profiles={profiles} onPage={go} onOpenProfile={openProfile} />}
               {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}
               {page === 'gamemods' && <ClientMods onPage={go} />}
               {page === 'hud' && <HudEditor onPage={go} />}

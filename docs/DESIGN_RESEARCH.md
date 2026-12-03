@@ -53,3 +53,8 @@ Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guide
 - Quests reward what the launcher can really observe (launching, play time, mods, versions, cosmetics) instead of asking players to press "I did it". A finished quest waits for a Claim press, so the reward feels earned.
 - Daily reward: seven tiles, today's tile highlighted, past tiles dimmed with a tick, day seven larger. Missing a day resets the streak, and the page says so before it happens.
 - Settings: banner tiles carry the current value ("4.0 GB memory"), so a player can check most settings without opening them. A category is a page with a banner header; the other categories stay one click away as chips.
+
+## 0.9.5 - profile and ownership
+- A profile page answers "what have I done here": numbers first (play time, launches, launch speed), then what is worn and owned. Stat cards use one icon, one label, one value and one small line, so six numbers scan in a row.
+- Ownership follows the account the player proves they have: a Microsoft account is already an identity; an offline name is not, so it is tied to a Discord account the player already runs on the PC. The gate explains this once, on the screen that needs it, instead of in a dialog.
+- A name tag that opens the profile needs no label: it is a button with the player's name, and its hover state matches the other grey buttons.

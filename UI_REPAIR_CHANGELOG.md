@@ -102,6 +102,13 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.5 - profile, per-account coins and cosmetics
+- The name tag on Home is one line, sits higher above the head and opens the player profile. It carries no hint text; the button label says what it does for screen readers.
+- The coin pill on Home is a button that opens Quests. The coin icon is a plain gold coin with no letter.
+- New Profile page: the account's 3D skin, name, account type, Discord link, UUID, play time, launches, average / fastest launch time, sessions, longest session, a launch-time chart, most played versions, wardrobe and coin summaries.
+- Coins, owned cosmetics, quests and the daily streak now belong to an identity: a Microsoft account (by UUID) or the Discord account linked to an offline account. An offline account without a link sees "Link Discord" instead of coins, and the Store, Quests and Wardrobe inventory ask for the link. Another offline account on the same PC never sees what a linked one unlocked, and one Discord account can be linked to only one offline account.
+- Limits: everything is stored on this device only. The link reads the Discord app signed in on this PC; it shows which Discord account is on this PC and is not proof of who is at the keyboard. Launch and session statistics count from this version on; play time is the launcher's existing per-version total.
+
 ## 0.9.4 - coins, Quests, Home backgrounds, banner Settings
 - **Glasses are gone.** The Glasses category and every pair of glasses were removed from the Wardrobe, the Store and the 3D character. Saved loadouts that had glasses equipped are cleaned up on load.
 - **Customize Home has a Background tab again** (Character / Background). The PvpRac fireplace scene is the default and stays the default: it is the first card, selected, and "Reset to Default" returns to it. Your own Image and Animated (WebP / GIF) backgrounds are optional extras, saved on this PC.

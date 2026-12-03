@@ -11,6 +11,8 @@ import { useNocturne } from '../lib/prefs'
 import { toast } from '../lib/toast'
 import { CATS, COSMETICS, byId, type Cat } from '../lib/cosmetics'
 import { saveEquipped, useStore } from '../lib/loadout'
+import { useIdentity } from '../lib/identity'
+import { LinkGate } from '../components/LinkGate'
 import { track } from '../lib/quests'
 import { useSkin } from './Home'
 import { CosmeticCard } from './Store'
@@ -49,6 +51,8 @@ const same = (a: Eq, b: Eq) => CATS.every(c => a[c.id] === b[c.id])
 export function Wardrobe({ account }: { account: PublicAccount | null }) {
   const [n, setN] = useNocturne()
   const st = useStore()
+  const idn = useIdentity()
+  const locked = idn.access === 'locked' || idn.access === 'none'
   const [tab, setTab] = useState<Tab>('inv')
   const [cat, setCat] = useState<Cat | 'all'>('all')
   const [q, setQ] = useState('')
@@ -62,6 +66,8 @@ export function Wardrobe({ account }: { account: PublicAccount | null }) {
   const [draft, setDraft] = useState(n.skin)
   const [eq, setEq] = useState<Eq>(st.equipped)
   useEffect(() => { setDraft(n.skin) }, [n.skin])
+  // Another account (or a saved change) means another loadout: start from what that identity really has equipped.
+  useEffect(() => { setEq(st.equipped) }, [st])
   useEffect(() => { if (!premium && tab === 'capes') setTab('inv') }, [premium, tab])
 
   const owned = useMemo(() => COSMETICS.filter(c => st.owned.includes(c.id) && (cat === 'all' || c.cat === cat) && c.name.toLowerCase().includes(q.trim().toLowerCase())), [st.owned, cat, q])
@@ -107,7 +113,8 @@ export function Wardrobe({ account }: { account: PublicAccount | null }) {
 
       <div className="wgrid">
         <div className="wmain">
-          {tab === 'inv' && (<>
+          {tab === 'inv' && locked && <LinkGate account={account} what="cosmetics" />}
+          {tab === 'inv' && !locked && (<>
             <div className="chips">
               <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>All</button>
               {CATS.map(c => <button key={c.id} type="button" className={`chip ${cat === c.id ? 'on' : ''}`} onClick={() => setCat(c.id)}>{c.label}</button>)}
