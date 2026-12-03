@@ -234,6 +234,7 @@ mod tests {
     fn tolerant_reader_opens_archives_with_odd_extra_fields() {
         let p = std::env::temp_dir().join(format!("pvprac-modscan-{}-weird.jar", std::process::id()));
         fs::write(&p, WEIRD).unwrap();
+        println!("DIAG strict zip reader opens the odd archive: {}", zip::ZipArchive::new(fs::File::open(&p).unwrap()).is_ok());
         let raw = Raw::open(&p).expect("raw reader opens it");
         assert!(String::from_utf8_lossy(&raw.read("META-INF/MANIFEST.MF", 1000).unwrap()).contains("Premain-Class"));
         assert_eq!(raw.read("fabric.mod.json", 1000).unwrap(), b"{\"id\":\"dd\"}");

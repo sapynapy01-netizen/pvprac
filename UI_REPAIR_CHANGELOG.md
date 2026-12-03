@@ -102,6 +102,9 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.11 - scanner reads jars the way Java does
+- The mod scanner could not open some jars (made with odd extra fields in the zip header, which Java accepts) and skipped them, so a loader like Doomsday slipped through. It now falls back to a tolerant reader that follows the central directory like the JVM, and reports a file that starts like a zip but cannot be read at all.
+
 ## 0.9.10 - cheat client scanner
 - Mod jars are scanned when a profile's mod list is opened and before every launch. Cheat clients (known ones, renamed ones, disguised ones, Java-agent loaders) are switched off (`.jar.disabled`, nothing is deleted) and a warning names them.
 - `pvprac-launcher/blocklist.json` can add `ids`, `packages`, `sha256` to block and `allow` (sha256) for jars that are fine.
