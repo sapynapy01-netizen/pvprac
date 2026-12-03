@@ -247,7 +247,7 @@ export function Servers() {
     <div className="flex h-full gap-4">
       <aside className="glass flex w-60 shrink-0 flex-col rounded-lg p-3">
         <button onClick={() => setCreating(true)} className="btn-green mb-2 flex items-center justify-center gap-2"><Plus size={16} />New server</button>
-        <button onClick={() => void joinShared()} className={`${ghostBtn} mb-3 flex items-center justify-center gap-2`}><Users size={15} />Join shared server</button>
+        <button onClick={() => void joinShared()} className={`${ghostBtn} mb-3 rounded-lg flex items-center justify-center gap-2`}><Users size={15} />Join shared server</button>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {servers.length === 0 && <p className="px-2 py-4 text-sm text-mist/45">No servers yet. Create one in two clicks.</p>}
           {servers.map(s => (

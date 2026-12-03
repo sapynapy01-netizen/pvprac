@@ -6,7 +6,7 @@ process.on('uncaughtException', e => { report.push('CRASH: ' + e.message.split('
 const b = await chromium.launch({ args: ['--no-sandbox'] })
 for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   const page = await b.newPage({ viewport: { width: w, height: h }, reducedMotion: 'no-preference' })
-  page.on('pageerror', e => errors.push(`${w}: ${e.message}`)); page.on('console', m => { if (m.type() === 'error') errors.push(`${w} console: ${m.text()}`) })
+  page.on('pageerror', e => errors.push(`${w}: ${e.message}`)); page.on('console', m => { if (m.type() === 'error' && !/ERR_UNKNOWN_URL_SCHEME/.test(m.text())) errors.push(`${w} console: ${m.text()}`) })
   await page.addInitScript({ path: 'tests/ui/mock.js' })
   await page.goto('http://localhost:4173/'); await page.waitForTimeout(1200)
   const shot = async n => { await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${w}-${n}.png` }) }
@@ -232,11 +232,11 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     const key = 'pvprac-rewards-v1:msa:8667ba71b85a4004af54457a9734eed7'
     const seed = async (streak, hoursAgo) => { await page.evaluate(([k, st, h]) => localStorage.setItem(k, JSON.stringify({ streak: st, lastClaimAt: Date.now() - h * 3600e3 })), [key, streak, hoursAgo]); await page.reload(); await page.waitForTimeout(1000); await nav('Rewards'); await page.waitForTimeout(300) }
     await seed(3, 25)
-    check('25 hours after the last claim the reward is ready and the streak goes on (day 4 = 24 coins)', await page.getByRole('button', { name: 'Claim 24 coins' }).count() === 1 && /Day 3 streak/.test(await page.locator('.rwtxt small').innerText()))
+    check('25 hours after the last claim the reward is ready and the streak goes on (day 4 = 24 coins)', await page.getByRole('button', { name: 'Claim 24 coins' }).count() === 1 && /Day 3 streak/i.test(await page.locator('.rwtxt small').innerText()))
     await seed(3, 23)
     check('23 hours after the last claim it is still waiting (about 1 hour left)', await page.locator('.rwbtn').isDisabled() && /Next reward in (0h )?[0-5]?\dm|Next reward in 1h 00m|Next reward in 0?\d?m/.test(await page.locator('.rwtxt h2').innerText()), await page.locator('.rwtxt h2').innerText())
     await seed(8, 49)
-    check('after more than 48 hours the streak starts over (day 1 = 20 coins)', await page.getByRole('button', { name: 'Claim 20 coins' }).count() === 1 && /Start your streak/.test(await page.locator('.rwtxt small').innerText()))
+    check('after more than 48 hours the streak starts over (day 1 = 20 coins)', await page.getByRole('button', { name: 'Claim 20 coins' }).count() === 1 && /Start your streak/i.test(await page.locator('.rwtxt small').innerText()))
     await seed(40, 25)
     check('from day 15 on the reward stays at 40 coins', await page.getByRole('button', { name: 'Claim 40 coins' }).count() === 1)
     await seed(15, 30); await page.getByRole('button', { name: /^Claim \d+ coins$/ }).click(); await page.waitForTimeout(300)

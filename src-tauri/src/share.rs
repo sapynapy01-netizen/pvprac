@@ -311,7 +311,8 @@ pub fn set_member(id: &str, uid: &str, perms: &Value) -> Result<Value, String> {
     let mut clean = serde_json::Map::new();
     for p in PERMS { clean.insert(p.to_string(), json!(perms[p].as_bool().unwrap_or(false))); }
     let mut list: Vec<Value> = m["members"].as_array().cloned().unwrap_or_default();
-    if let Some(x) = list.iter_mut().find(|x| x["uid"].as_str() == Some(uid.as_str())) { x["perms"] = Value::Object(clean); x["status"] = json!("active"); }
+    let at = list.iter().position(|x| x["uid"].as_str() == Some(uid.as_str()));
+    if let Some(i) = at { list[i]["perms"] = Value::Object(clean); list[i]["status"] = json!("active"); }
     else {
         let req = read(&dir_of(id).join(REQS).join(format!("{uid}.json"))).ok_or("That request is gone.")?;
         list.push(json!({ "uid": uid, "name": req["name"], "status": "active", "perms": Value::Object(clean), "joined": now_ms() }));
