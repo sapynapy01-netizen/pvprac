@@ -67,6 +67,23 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   }
   await page.close()
 }
+// Default Steve (no account skin): Home hero from several angles, with the waving arm and the outer layers
+{
+  const page = await b.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' })
+  page.on('pageerror', e => errors.push(`steve: ${e.message}`))
+  await page.addInitScript('window.__noskin = true'); await page.addInitScript({ path: 'tests/ui/mock.js' })
+  await page.goto('http://localhost:4173/'); await page.waitForTimeout(1500)
+  const hs = page.locator('.hero .stage').first(); const hb = await hs.boundingBox()
+  const clip = { x: hb.x + hb.width / 2 - 110, y: hb.y + 10, width: 220, height: Math.min(hb.height, 330) }
+  await page.screenshot({ path: `${out}/steve-0.png`, clip })
+  for (let i = 1; i <= 3; i++) {
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + 100); await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2 - 165, hb.y + 100, { steps: 8 }); await page.mouse.up()
+    await page.waitForTimeout(1200); await page.screenshot({ path: `${out}/steve-${i}.png`, clip })
+  }
+  await page.getByRole('button', { name: 'Wardrobe', exact: true }).first().click(); await page.waitForTimeout(800)
+  await page.screenshot({ path: `${out}/steve-wardrobe.png` })
+  await page.close()
+}
 fs.writeFileSync(`${out}/report.txt`, report.join('\n') + '\n\nERRORS:\n' + [...new Set(errors)].join('\n'))
 console.log(fs.readFileSync(`${out}/report.txt`, 'utf8'))
 await b.close()
