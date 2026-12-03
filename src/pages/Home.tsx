@@ -8,6 +8,8 @@ import { useStore } from '../lib/loadout'
 import { Icon } from '../components/Icon'
 import { NModel } from '../components/NModel'
 import { useNocturne } from '../lib/prefs'
+import { CustomizeHome } from '../components/CustomizeHome'
+import { HOME_BGS, poseAnimation } from '../lib/poses'
 import scene1 from '../assets/nocturne/scene1.svg'
 import scene2 from '../assets/nocturne/scene2.svg'
 import scene3 from '../assets/nocturne/scene3.svg'
@@ -69,6 +71,7 @@ export function Home(p: {
   const { news } = useNews()
   const equipped = useStore().equipped
   const [yaw, setYaw] = useState(0)
+  const [editing, setEditing] = useState(false)
   // The character scales with the hero's real height, so a tall window gets a big character instead of a small one in empty space.
   const heroRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -89,17 +92,17 @@ export function Home(p: {
       <div className="homegrid fill">
         <div className="homemain">
           <div className="hero" ref={heroRef}>
-            <HeroVideo play={p.animate} offset={12} />
+            {n.homeBg > 0 && HOME_BGS[n.homeBg] ? <div className="herobg" style={{ backgroundImage: `url(${HOME_BGS[n.homeBg].src})` }} /> : <HeroVideo play={p.animate} offset={12} />}
             <div className="fog" />
             <div className="particles">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 100}%`, ['--d' as string]: `${5 + (i % 7)}s`, ['--delay' as string]: `-${(i * 0.73).toFixed(2)}s` }} />)}</div>
-            <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation="wave" slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
+            <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation={poseAnimation(n.pose)} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             {p.account && <button type="button" className="nametag" onClick={p.onWardrobe}><b>{p.account.name}</b><small>→ Wardrobe</small></button>}
             <div className="hero-bottom">
               <div className="herowel">
                 {p.account && <Head skinUrl={skin?.dataUrl} size={38} />}
                 <b>{p.account?.name ?? 'Add an account to begin'}</b>
               </div>
-              <Btn v="ghost" className="sq" aria-label="Customize character" title="Customize character" onClick={p.onWardrobe}><Icon name="skin" /></Btn>
+              <Btn v="ghost" className="sq" aria-label="Customize Home" title="Customize Home" onClick={() => setEditing(true)}><Icon name="pencil" /></Btn>
             </div>
           </div>
 
@@ -125,6 +128,7 @@ export function Home(p: {
             </button>))}
         </aside>
       </div>
+      {editing && <CustomizeHome skinUrl={skin?.dataUrl} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} loadout={equipped} onClose={() => setEditing(false)} />}
     </div>
   )
 }

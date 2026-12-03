@@ -552,8 +552,8 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 /* legs: plain default pose */
 /* 0.8.4 legs: hang straight from the hips, angled a few degrees outward with a small gap (reference pose). 'leg left' is the screen-left leg:
    a positive z-rotation swings its feet to the left, so the two angles are opposite and always point outward. The pants layer shares the class. */
-.model:not(.walk):not(.run) .leg.left{rotate:z 4deg!important;translate:-.6px 0!important}
-.model:not(.walk):not(.run) .leg.right{rotate:z -4deg!important;translate:.6px 0!important}
+.model:not(.walk):not(.run):not([class*=pose-]) .leg.left{rotate:z 4deg!important;translate:-.6px 0!important}
+.model:not(.walk):not(.run):not([class*=pose-]) .leg.right{rotate:z -4deg!important;translate:.6px 0!important}
 /* rail: bigger red icons on a grey active square, no tooltip overlay */
 .rail button{width:50px;height:48px}
 .rail button svg{width:24px;height:24px}
@@ -616,3 +616,115 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 @keyframes armhang{0%,100%{transform:rotateZ(6deg) rotateX(2deg)}50%{transform:rotateZ(-4deg) rotateX(-2deg)}}
 @keyframes armcounter{0%,100%{rotate:z 6deg}50%{rotate:z -3deg}}
 @keyframes wavehand{0%{transform:rotateZ(-144deg) rotateX(-8deg) rotateY(-9deg)}100%{transform:rotateZ(-166deg) rotateX(-8deg) rotateY(9deg)}}
+
+/* ===== 0.9.0 Poses (Home character) =====
+   Every pose is a class on .model ("pose-<id>"), built from the same layers as Wave: hips (.upper), neck (.neck), the two arms and the two legs.
+   Static angles use the individual `rotate`/`translate` properties; the movement uses `transform` animations, so both stack. Each pose has its own cycle
+   (--T). Phases are offset with negative delays so the head and arms follow the body a moment later instead of moving in lock-step. The character
+   never travels: only joints rotate around the hips, shoulders and neck. */
+.model[class*="pose-"] .leg.left{rotate:z 4deg;translate:-.6px 0}
+.model[class*="pose-"] .leg.right{rotate:z -4deg;translate:.6px 0}
+.model[class*="pose-"] .arm.right{rotate:z 5deg}
+.model[class*="pose-"] .arm.left{rotate:z -5deg}
+
+/* Easy: relaxed, slow breathing sway */
+.model.pose-easy{--T:4.2s}
+.model.pose-easy .upper{animation:ez-up var(--T) ease-in-out infinite}
+.model.pose-easy .neck{animation:ez-neck var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.84)}
+.model.pose-easy .arm.right{animation:ez-ar var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.74)}
+.model.pose-easy .arm.left{animation:ez-al var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.7)}
+@keyframes ez-up{0%,100%{transform:rotateZ(-1.2deg) rotateY(-2.5deg) translateY(0)}50%{transform:rotateZ(1.2deg) rotateY(2.5deg) translateY(-1px)}}
+@keyframes ez-neck{0%,100%{transform:rotateZ(1.5deg) rotateY(-4deg) rotateX(1deg)}50%{transform:rotateZ(-1.5deg) rotateY(4deg) rotateX(-1deg)}}
+@keyframes ez-ar{0%,100%{transform:rotateZ(2deg) rotateX(1.5deg)}50%{transform:rotateZ(-1.5deg) rotateX(-1.5deg)}}
+@keyframes ez-al{0%,100%{transform:rotateZ(-2deg) rotateX(-1.5deg)}50%{transform:rotateZ(1.5deg) rotateX(1.5deg)}}
+
+/* Swagger: weight on the left leg, right foot out and forward, hips tilted, elbows away from the body, head turned and tilted */
+.model.pose-swagger{--T:2.8s}
+.model.pose-swagger .upper{rotate:z -4deg;animation:sw-up var(--T) ease-in-out infinite}
+.model.pose-swagger .neck{rotate:z 6deg;animation:sw-neck var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.8)}
+.model.pose-swagger .arm.right{rotate:z 17deg;animation:sw-ar var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.72)}
+.model.pose-swagger .arm.left{rotate:z -27deg;animation:sw-al var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.68)}
+.model.pose-swagger .leg.left{rotate:z 1deg;translate:0 0}
+.model.pose-swagger .leg.right{rotate:z -11deg;translate:1.2px 0;animation:sw-leg var(--T) ease-in-out infinite}
+@keyframes sw-up{0%,100%{transform:rotateZ(-2deg) rotateY(-7deg) translateY(0)}50%{transform:rotateZ(2deg) rotateY(5deg) translateY(-1.4px)}}
+@keyframes sw-neck{0%,100%{transform:rotateY(8deg) rotateX(-2deg)}50%{transform:rotateY(-4deg) rotateX(-4deg)}}
+@keyframes sw-ar{0%,100%{transform:rotateZ(-3deg) rotateX(-6deg)}50%{transform:rotateZ(3deg) rotateX(-10deg)}}
+@keyframes sw-al{0%,100%{transform:rotateZ(3deg) rotateX(-10deg)}50%{transform:rotateZ(-3deg) rotateX(-14deg)}}
+@keyframes sw-leg{0%,100%{transform:rotateX(-5deg)}50%{transform:rotateX(-9deg)}}
+
+/* Radiant: arms open to the sides, softly pulsing, chest lifted, looking slightly up */
+.model.pose-radiant{--T:3.2s}
+.model.pose-radiant .upper{animation:rd-up var(--T) ease-in-out infinite}
+.model.pose-radiant .neck{rotate:x -5deg;animation:rd-neck var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.8)}
+.model.pose-radiant .arm.right{rotate:z 47deg;animation:rd-ar var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.12)}
+.model.pose-radiant .arm.left{rotate:z -47deg;animation:rd-al var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.12)}
+@keyframes rd-up{0%,100%{transform:rotateZ(-.8deg) translateY(0)}50%{transform:rotateZ(.8deg) translateY(-1.6px)}}
+@keyframes rd-neck{0%,100%{transform:rotateZ(1.5deg) rotateY(-3deg)}50%{transform:rotateZ(-1.5deg) rotateY(3deg)}}
+@keyframes rd-ar{0%,100%{transform:rotateZ(-5deg)}50%{transform:rotateZ(6deg)}}
+@keyframes rd-al{0%,100%{transform:rotateZ(5deg)}50%{transform:rotateZ(-6deg)}}
+
+/* Stride: a calm walk in place. Opposite arm and leg swing together; the head counter-turns so it keeps facing forward */
+.model.pose-stride{--T:1.5s}
+.model.pose-stride .upper{animation:st-up var(--T) ease-in-out infinite}
+.model.pose-stride .neck{animation:st-neck var(--T) ease-in-out infinite}
+.model.pose-stride .leg.left{animation:st-a var(--T) ease-in-out infinite}
+.model.pose-stride .leg.right{animation:st-b var(--T) ease-in-out infinite}
+.model.pose-stride .arm.right{animation:st-b var(--T) ease-in-out infinite}
+.model.pose-stride .arm.left{animation:st-a var(--T) ease-in-out infinite}
+@keyframes st-a{0%,100%{transform:rotateX(14deg)}50%{transform:rotateX(-14deg)}}
+@keyframes st-b{0%,100%{transform:rotateX(-14deg)}50%{transform:rotateX(14deg)}}
+@keyframes st-up{0%,100%{transform:rotateY(-6deg) rotateZ(-1.2deg) translateY(0)}25%,75%{transform:rotateY(0deg) rotateZ(0deg) translateY(-.9px)}50%{transform:rotateY(6deg) rotateZ(1.2deg) translateY(0)}}
+@keyframes st-neck{0%,100%{transform:rotateY(5deg)}50%{transform:rotateY(-5deg)}}
+
+/* Lean: a casual lean from the hips, head levelling out, one foot eased forward */
+.model.pose-lean{--T:4.4s}
+.model.pose-lean .upper{rotate:z -9deg;animation:ln-up var(--T) ease-in-out infinite}
+.model.pose-lean .neck{rotate:z 7deg;animation:ln-neck var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.82)}
+.model.pose-lean .arm.right{rotate:z 3deg;animation:ln-ar var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.74)}
+.model.pose-lean .arm.left{rotate:z -15deg;animation:ln-al var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.7)}
+.model.pose-lean .leg.left{rotate:z 2deg;translate:-.4px 0}
+.model.pose-lean .leg.right{rotate:z -6deg;translate:.8px 0;animation:ln-leg var(--T) ease-in-out infinite}
+@keyframes ln-up{0%,100%{transform:rotateZ(-1.5deg) rotateY(-3deg)}50%{transform:rotateZ(1.5deg) rotateY(2deg)}}
+@keyframes ln-neck{0%,100%{transform:rotateY(-5deg) rotateX(1deg)}50%{transform:rotateY(5deg) rotateX(-1deg)}}
+@keyframes ln-ar{0%,100%{transform:rotateZ(2deg) rotateX(2deg)}50%{transform:rotateZ(-2deg) rotateX(-2deg)}}
+@keyframes ln-al{0%,100%{transform:rotateZ(-2deg) rotateX(-4deg)}50%{transform:rotateZ(3deg) rotateX(2deg)}}
+@keyframes ln-leg{0%,100%{transform:rotateX(-3deg)}50%{transform:rotateX(-6deg)}}
+
+/* ===== 0.9.0 Customize Home dialog ===== */
+.chd{width:min(660px,96vw)}
+.chd .mbody{padding-top:4px}
+.chd-prev{position:relative;height:210px;border-radius:12px;overflow:hidden;border:1px solid #2b2b31;background:#101013;isolation:isolate}
+.chd-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;z-index:-2;background-size:cover;background-position:50% 60%}
+.chd-prev:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0b0b0e88,transparent 45%)}
+.chd-chip{position:absolute;left:10px;top:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;background:#0b0b0ecc;border:1px solid #ffffff1c;border-radius:999px;padding:4px 10px;color:#e9e7ec}
+.chd-chip .icon{width:13px;height:13px}
+.chd-prev .stage{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;perspective:900px}
+.chd-prev .model{scale:1.02}
+.chd-tabs{display:flex;gap:6px;margin:14px 0 10px}
+.chd-tabs button{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:9px;background:#18181c;border:1px solid #2b2b31;color:#b9b6c0;cursor:pointer;font-weight:600}
+.chd-tabs button:hover{background:#1f1f24;border-color:#3b3b43}
+.chd-tabs button.on{background:#2a1218;border-color:#ff4d63;color:#fff}
+.chd-tabs button .icon{width:16px;height:16px}
+.chd-grid{display:grid;gap:8px}
+.chd-grid.poses{grid-template-columns:repeat(7,minmax(0,1fr))}
+.chd-grid.bgs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pcard{position:relative;display:grid;grid-template-rows:1fr auto;justify-items:center;padding:6px 4px 8px;min-height:122px;border-radius:10px;background:#16161a;border:1px solid #2a2a30;color:#c9c6cf;cursor:pointer;overflow:hidden;transition:border-color .16s,background .16s,transform .16s}
+.pcard:hover{background:#1c1c21;border-color:#42424a;transform:translateY(-1px)}
+.pcard.on{border-color:#ff4d63;background:#241218;color:#fff;box-shadow:0 0 0 1px #ff4d6340}
+.pcard .stage{width:100%;height:92px;display:grid;place-items:center;pointer-events:none}
+.pcard .model{scale:.5}
+.pcard b{font-size:11px;font-weight:650;letter-spacing:.2px}
+.pcard .pbadge{position:absolute;right:5px;top:5px;width:16px;height:16px;border-radius:50%;background:#ff4d63;color:#fff;display:grid;place-items:center}
+.pcard .pbadge .icon{width:11px;height:11px;stroke-width:2.6}
+.pcard.rand{color:#a9a7af}
+.pcard.rand .ric{align-self:center;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#1f1f24;border:1px solid #303036}
+.pcard.rand .ric .icon{width:22px;height:22px}
+.bcard{position:relative;display:grid;gap:6px;padding:5px 5px 8px;border-radius:10px;background:#16161a;border:1px solid #2a2a30;color:#c9c6cf;cursor:pointer;transition:border-color .16s,background .16s}
+.bcard:hover{background:#1c1c21;border-color:#42424a}
+.bcard.on{border-color:#ff4d63;background:#241218;color:#fff}
+.bcard i{display:block;height:78px;border-radius:7px;background-size:cover;background-position:50% 60%}
+.bcard b{font-size:11px;font-weight:650;text-align:center}
+.chd-hint{margin:10px 2px 0;font-size:11px;color:#8d8b95;min-height:16px}
+.chd footer{justify-content:flex-start}
+.chd footer .rst{margin-right:auto}
+.hero .herobg{position:absolute;inset:0;background-size:cover;background-position:50% 60%;z-index:-3;pointer-events:none}

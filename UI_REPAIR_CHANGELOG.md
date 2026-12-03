@@ -102,6 +102,12 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.0
+- Pencil button on the Home hero (replaces the wardrobe icon) opens "Customize Home": live preview, Character and Background tabs, Reset to Default / Cancel / Save.
+- Poses: Swagger, Easy, Radiant, Stride, Lean, Wave and Random (a new pose each launch). Each is built from the same joints (hips, neck, arms, legs)
+  with its own slow cycle; the character never travels. Pose and background are remembered.
+- Home background can be the fireplace video or one of the three scenes.
+
 ## 0.8.6
 - Wave pose is now a layered, smoother motion on one 1.5 s cycle: hips (upper body leans and turns slightly), neck (head, hat and glasses pivot at
   the neck and follow the body a moment later), hanging arm (loose pendulum swing), waving arm (real waving beat with a slight twist, plus a counter-swing

@@ -27,11 +27,11 @@ export function Field({ title, desc, children }: { title: ReactNode; desc?: Reac
 export function Tag({ children, red }: { children: ReactNode; red?: boolean }) { return <span className={`tag ${red ? 'red' : ''}`}>{children}</span> }
 
 /** The dialog: icon tile + title + subtitle + close button in a header, content, and a footer with the actions. */
-export function Modal({ title, subtitle, icon, onClose, children, footer, wide }: { title: ReactNode; subtitle?: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ title, subtitle, icon, onClose, children, footer, wide, className = '' }: { className?: string; title: ReactNode; subtitle?: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [onClose])
   return (
     <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <section role="dialog" aria-modal="true" className="modal" style={wide ? { width: 'min(760px,96vw)' } : undefined}>
+      <section role="dialog" aria-modal="true" className={`modal ${className}`} style={wide ? { width: 'min(760px,96vw)' } : undefined}>
         <div className="mhead">
           {icon && <span className="mico">{icon}</span>}
           <div className="spacer"><h2>{title}</h2>{subtitle && <small>{subtitle}</small>}</div>
