@@ -110,6 +110,8 @@
 - **Quests** (new page, icon below Store): a 7-day daily reward with a streak (20, 30, 40, 50, 60, 80, 150 coins), four daily quests and seven starter quests. Quests finish by themselves from real launcher events: launching the game, minutes the game stays open, installing a mod, creating a version, equipping a cosmetic, buying in the Store, saving Customize Home. Finished quests pay coins when you press Claim.
 - **Connect Discord quest:** the launcher asks the Discord desktop app on this PC which account is signed in (a local check, no login window, no token). If Discord is not running it says so. This links the Discord app on this PC, it is not an online account link.
 - **Settings, rebuilt:** opens on a wall of banner tiles (one per category) that show what is currently set; each category opens as its own page with a banner header and a chip row to jump between categories. Search also matches the settings inside a category (try "memory" or "fullscreen"). Every existing setting is kept. New switch: **Fast Play** (Performance), which controls the launcher's existing "get the selected version ready before you press Play" feature; it had no switch in Settings before. Fixed the licenses text, which said the launcher was built with Electron (it is Tauri).
+- Store: the Aurora Nights banner now features the Vampire Hat instead of the Binary Aura, which showed as a single small green dot.
+- Fixed in Settings: the memory, UI-scale and resolution number boxes stretched across the whole row and squeezed their sliders; the licenses text named Electron instead of Tauri.
 - **While the game runs** the launcher now pauses the Home video and the 3D animations, so it does not compete with the game for the GPU.
 
 ### Not verified

@@ -39,7 +39,8 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
   const premium = account?.type === 'msa'
   const list = useMemo(() => COSMETICS.filter(c => (cat === 'all' || c.cat === cat) && c.name.toLowerCase().includes(q.trim().toLowerCase())), [cat, q])
   const owned = (id: string) => st.owned.includes(id)
-  const featured = COSMETICS.filter(c => c.rarity === 'epic').slice(0, 3)
+  // The Aurora Nights banner shows three items that read clearly at a glance (the Binary Aura is only a few small pixels).
+  const featured = COSMETICS.filter(c => ['cloak-glitch', 'cloak-fire', 'hat-vampire'].includes(c.id))
 
   const doBuy = (c: Cosmetic) => {
     // Offline (cracked) accounts must link Discord first so purchases can be saved; Microsoft accounts need nothing extra.

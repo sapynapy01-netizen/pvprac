@@ -12,7 +12,7 @@ const NAV: { group: string; items: Item[] }[] = [
   { group: 'LAUNCHER', items: [
     { id: 'general', label: 'General', icon: Cog, art: 1, desc: 'Language, startup and privacy options.', keys: 'language startup tray window discord rpc error reports game folder client open on startup' },
     { id: 'appearance', label: 'Appearance', icon: Palette, art: 5, desc: 'Interface size, motion and your look.', keys: 'ui scale size background darkness animations motion' },
-    { id: 'performance', label: 'Performance', icon: Gauge, art: 18, desc: 'How the launcher draws, and how fast the game starts.', keys: 'fast play instant launch renderer gpu fps smooth graphics card updates automatic' }] },
+    { id: 'performance', label: 'Performance', icon: Gauge, art: 9, desc: 'How the launcher draws, and how fast the game starts.', keys: 'fast play instant launch renderer gpu fps smooth graphics card updates automatic' }] },
   { group: 'GAME', items: [
     { id: 'java', label: 'Java & Memory', icon: MemoryStick, art: 13, desc: 'Memory, Java runtimes and launch commands.', keys: 'ram memory java runtime arguments jvm flags hook prelaunch wrapper environment variables' },
     { id: 'window', label: 'Game Window', icon: Monitor, art: 3, desc: 'Window size, console and launcher behaviour.', keys: 'fullscreen resolution width height console log minimize close hide launcher' }] },

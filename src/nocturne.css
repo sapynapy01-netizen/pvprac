@@ -1162,3 +1162,4 @@ html.game-running .stage,html.game-running .stage *{animation-play-state:paused!
 .setcard .setinfo{padding-top:40px}
 .setinfo em{margin-top:3px}
 .setfoot{margin-top:14px}
+.sreset h4{font-weight:700}
