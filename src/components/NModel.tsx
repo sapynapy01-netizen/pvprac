@@ -9,16 +9,21 @@ import { wornRoot, wornArm, type Loadout } from './Worn'
 const cube = (tex: string, w: number, h: number, d: number, uv: number[], x: number, y: number, cls: string, pad = 0, frames = 0, extra: React.ReactNode = null, capeZ = -13) => {
   const [u, v, tw, , td] = uv
   const W = w + pad, H = h + pad, D = d + pad
-  const face = (fw: number, fh: number, fu: number, fv: number, transform: string, style = '') => (
-    <div className={`face ${style}`} style={{ width: fw, height: fh, left: (W - fw) / 2, top: (H - fh) / 2, backgroundImage: `url(${tex})`, ...(frames ? { backgroundSize: `320px ${160 * frames}px` } : {}), backgroundPosition: frames ? `-${fu * 5}px calc(-${fv * 5}px - var(--fy, 0px))` : `-${fu * 5}px -${fv * 5}px`, transform }} />)
+  // `bw`/`bh` are the face's un-inflated size. The outer layer is bigger than the base box, so the texture is scaled by the
+  // same ratio: each face then shows exactly its own 8x8 / 4x12 texel region and never a sliver of a neighbouring one.
+  const face = (fw: number, fh: number, bw: number, bh: number, fu: number, fv: number, transform: string, style = '') => {
+    const sx = fw / bw, sy = fh / bh
+    return (
+      <div className={`face ${style}`} style={{ width: fw, height: fh, left: (W - fw) / 2, top: (H - fh) / 2, backgroundImage: `url(${tex})`, backgroundRepeat: 'no-repeat', backgroundSize: `${320 * sx}px ${160 * (frames || 2) * sy}px`, backgroundPosition: frames ? `-${fu * 5}px calc(-${fv * 5}px - var(--fy, 0px))` : `-${fu * 5 * sx}px -${fv * 5 * sy}px`, transform }} />)
+  }
   return (
     <div key={cls + x + y + pad} className={`part ${cls}`} style={{ width: W, height: H, left: x - pad / 2, top: y - pad / 2, ...(frames ? { ['--n' as string]: frames, ['--cz' as string]: `${capeZ}px` } : {}), transformOrigin: `50% ${pad / 2 + (cls.startsWith('arm') ? 6 : 0)}px` }}>
-      {face(W, H, u + td, v + td, `translateZ(${D / 2}px)`)}
-      {face(W, H, u + td + tw + td, v + td, `rotateY(180deg) translateZ(${D / 2}px)`, 'side')}
-      {face(D, H, u, v + td, `rotateY(-90deg) translateZ(${W / 2}px)`, 'side')}
-      {face(D, H, u + td + tw, v + td, `rotateY(90deg) translateZ(${W / 2}px)`, 'side')}
-      {face(W, D, u + td, v, `rotateX(90deg) translateZ(${H / 2}px)`, 'topface')}
-      {face(W, D, u + td + tw, v, `rotateX(-90deg) translateZ(${H / 2}px)`, 'bottomface')}
+      {face(W, H, w, h, u + td, v + td, `translateZ(${D / 2}px)`)}
+      {face(W, H, w, h, u + td + tw + td, v + td, `rotateY(180deg) translateZ(${D / 2}px)`, 'side')}
+      {face(D, H, d, h, u, v + td, `rotateY(-90deg) translateZ(${W / 2}px)`, 'side')}
+      {face(D, H, d, h, u + td + tw, v + td, `rotateY(90deg) translateZ(${W / 2}px)`, 'side')}
+      {face(W, D, w, d, u + td, v, `rotateX(90deg) translateZ(${H / 2}px)`, 'topface')}
+      {face(W, D, w, d, u + td + tw, v, `rotateX(-90deg) translateZ(${H / 2}px)`, 'bottomface')}
       {extra}
     </div>)
 }

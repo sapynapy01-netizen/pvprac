@@ -102,6 +102,12 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.8.3
+- Fixed the glitchy overlay bars (dark / cyan / purple slivers at the waist, collar and shoulders) on every player preview. The outer layer
+  (hat, jacket, sleeves, pants) is slightly larger than the body, but its texture was not scaled with it, so each face also showed a strip of the
+  neighbouring part of the skin. Each face now maps exactly to its own region.
+- Default Steve is your supplied classic skin (unchanged pixels, bundled as 64x64).
+
 ## 0.8.2
 - Restored the supplied Cosmetica capes, hats, auras, bags and arms; only my own pixel cosmetics except glasses/emotes stay removed. All items unlocked for testing.
 - Account skin used everywhere (Home, store item page, wardrobe); heads in account list and Home; glasses hug the face; store cards 3 per row; classic Steve default fixed in backend too; Ashcon fallback for skin lookups by name.
