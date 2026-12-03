@@ -6,10 +6,10 @@ export default {
       colors: {
         accent: 'rgb(var(--accent) / <alpha-value>)',
         'accent-ink': 'rgb(var(--accent-ink) / <alpha-value>)',
-        pond: '#0c0c0e',
-        night: '#131316',     // raised surfaces
-        reed: '#1a1a1e',
-        line: '#27272b',
+        pond: '#0a0a0a',
+        night: '#141414',     // raised surfaces
+        reed: '#1a1a1a',
+        line: '#262626',
         mist: '#f4f3f5'
       },
       fontFamily: {

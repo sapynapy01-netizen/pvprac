@@ -34,7 +34,7 @@ function Create({ onClose, onCreated }: { onClose: () => void; onCreated: (s: Ho
         <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-xl font-semibold">Create a server</h2><button aria-label="Close" onClick={onClose} className="text-mist/60 hover:text-mist"><X size={18} /></button></div>
         <input className={inputCls + ' mb-4 w-full'} maxLength={32} value={name} onChange={e => setName(e.target.value)} placeholder="Server name" />
         <div className="mb-4 grid grid-cols-3 gap-2">
-          {KINDS.map(k => <button key={k.id} onClick={() => setKind(k.id)} className={`rounded-lg border p-3 text-left transition-colors ${kind === k.id ? 'border-accent bg-accent/10' : 'border-reed hover:border-accent/50'}`}><div className="font-medium">{k.label}</div><div className="mt-1 text-xs text-mist/55">{k.help}</div></button>)}
+          {KINDS.map(k => <button key={k.id} onClick={() => setKind(k.id)} className={`rounded-lg border p-3 text-left transition-colors ${kind === k.id ? 'border-accent bg-accent/10' : 'border-reed hover:border-white/25'}`}><div className="font-medium">{k.label}</div><div className="mt-1 text-xs text-mist/55">{k.help}</div></button>)}
         </div>
         <label className="mb-1 block text-sm text-mist/65">Minecraft version</label>
         <NSelect className={inputCls + ' mb-4 w-full'} value={version} onChange={e => setVersion(e.target.value)} disabled={!versions}>
@@ -121,7 +121,7 @@ function Files({ s, state }: { s: HostedServer; state: ServerState }) {
             {f.dir ? <Folder size={16} className="text-accent" /> : <FileIcon size={16} className="text-mist/50" />}
             <button className="min-w-0 flex-1 truncate text-left" onClick={async () => { if (f.dir) setPath(join(f.name)); else if (isText(f.name)) setEdit({ rel: join(f.name), text: await window.api.servers.readFile(s.id, join(f.name)) }) }}>{f.name}</button>
             <span className="text-xs text-mist/40">{f.dir ? '' : fmt(f.size)}</span>
-            {!f.dir && <button title="Rename file or plugin" aria-label={`Rename ${f.name}`} disabled={state !== 'stopped'} className="text-mist/40 hover:text-accent disabled:opacity-25" onClick={async () => { const name = prompt('New file name', f.name); if (name && name.trim() && name.trim() !== f.name) { try { await window.api.servers.renameFile(s.id, join(f.name), name.trim()); setMsg(`Renamed to ${name.trim()}.`); load() } catch (e) { setMsg(clean(e)) } } }}><span className="text-xs font-semibold">Rename</span></button>}
+            {!f.dir && <button title="Rename file or plugin" aria-label={`Rename ${f.name}`} disabled={state !== 'stopped'} className="text-mist/40 hover:text-white disabled:opacity-25" onClick={async () => { const name = prompt('New file name', f.name); if (name && name.trim() && name.trim() !== f.name) { try { await window.api.servers.renameFile(s.id, join(f.name), name.trim()); setMsg(`Renamed to ${name.trim()}.`); load() } catch (e) { setMsg(clean(e)) } } }}><span className="text-xs font-semibold">Rename</span></button>}
             <button aria-label={`Delete ${f.name}`} className="text-mist/40 hover:text-red-400" onClick={async () => { if (confirm(`Delete ${f.name}?`)) { await window.api.servers.deleteFile(s.id, join(f.name)); load() } }}><Trash2 size={14} /></button>
           </li>))}
       </ul>
@@ -224,7 +224,7 @@ export function Servers() {
   const b = 'flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium disabled:opacity-35'
 
   return (
-    <div className="flex h-full gap-4 p-4">
+    <div className="flex h-full gap-4">
       <aside className="glass flex w-60 shrink-0 flex-col rounded-lg p-3">
         <button onClick={() => setCreating(true)} className="btn-green mb-3 flex items-center justify-center gap-2"><Plus size={16} />New server</button>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
@@ -244,12 +244,12 @@ export function Servers() {
         {!cur ? <div className="grid flex-1 place-items-center text-mist/50">Pick or create a server</div> : (<>
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0"><h1 className="truncate text-[22px] font-semibold">{cur.name}</h1>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mist/55"><span>{cur.kind} {cur.mcVersion}</span><button title="Copy localhost address" onClick={() => { void navigator.clipboard.writeText(`localhost:${cur.port}`); setCopiedAddress('localhost'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-accent/60 hover:text-white">localhost:{cur.port}<Copy size={11}/>{copiedAddress === 'localhost' ? 'Copied' : ''}</button>{lan && <button title="Copy LAN address" onClick={() => { void navigator.clipboard.writeText(`${lan}:${cur.port}`); setCopiedAddress('lan'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-accent/60 hover:text-white">LAN {lan}:{cur.port}<Copy size={11}/>{copiedAddress === 'lan' ? 'Copied' : ''}</button>}</p></div>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mist/55"><span>{cur.kind} {cur.mcVersion}</span><button title="Copy localhost address" onClick={() => { void navigator.clipboard.writeText(`localhost:${cur.port}`); setCopiedAddress('localhost'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-white/25 hover:text-white">localhost:{cur.port}<Copy size={11}/>{copiedAddress === 'localhost' ? 'Copied' : ''}</button>{lan && <button title="Copy LAN address" onClick={() => { void navigator.clipboard.writeText(`${lan}:${cur.port}`); setCopiedAddress('lan'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-white/25 hover:text-white">LAN {lan}:{cur.port}<Copy size={11}/>{copiedAddress === 'lan' ? 'Copied' : ''}</button>}</p></div>
             <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${STATE_STYLE[state]}`}>{state}</span>
             <div className="ml-auto flex gap-2">
               <button className={`${b} btn-green`} disabled={state !== 'stopped' || !!prep?.label} onClick={() => act(() => window.api.servers.start(cur.id))}><Play size={14} fill="currentColor" />Start</button>
-              <button className={`${b} border border-reed hover:border-accent/60`} disabled={state !== 'running' && state !== 'starting'} onClick={() => act(() => window.api.servers.stop(cur.id))}><Square size={13} />Stop</button>
-              <button className={`${b} border border-reed hover:border-accent/60`} disabled={state === 'stopping'} onClick={() => act(() => window.api.servers.restart(cur.id))}><RotateCw size={14} />Restart</button>
+              <button className={`${b} border border-reed hover:border-white/25`} disabled={state !== 'running' && state !== 'starting'} onClick={() => act(() => window.api.servers.stop(cur.id))}><Square size={13} />Stop</button>
+              <button className={`${b} border border-reed hover:border-white/25`} disabled={state === 'stopping'} onClick={() => act(() => window.api.servers.restart(cur.id))}><RotateCw size={14} />Restart</button>
               <button className={`${b} border border-red-400/40 text-red-300 hover:bg-red-500/15`} disabled={state === 'stopped'} onClick={() => act(() => window.api.servers.kill(cur.id))}><Skull size={14} />Kill</button>
             </div>
           </div>

@@ -15,3 +15,22 @@ Sources read on 2026-12-02: Lunar Client store + news, Badlion wiki, Modrinth Ap
 4. Every cosmetic is animated (float / pulse / sparkle / flap) with `prefers-reduced-motion` respected.
 5. Store and Wardrobe share one catalogue so what is bought is what can be equipped.
 6. Be honest about reach: cosmetics are visible only to PvpRac users until the server exists.
+
+
+## Design system pass (0.9.1) - what was researched and applied
+Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guidelines (alignment, hit targets), Refactoring UI, Nielsen Norman Group (consistency, proximity), and a colour sample of the reference launcher's screenshots.
+
+**Alignment: when and how**
+- Align to as few vertical lines as possible: every page uses the same left/right margin (40 px) and top margin (32 px), so titles, cards and toolbars start on one edge.
+- Align text to a shared left edge; align numbers to the right edge; align icon + label pairs on the label baseline. Centre only things that stand alone (empty states, dialog headline icon).
+- Related things sit closer (8-12 px) than unrelated things (24-32 px) - proximity does the grouping, borders only where proximity is not enough.
+- Build on an 8-px grid (4 px for small inner gaps); control heights 40 / 48; card padding 16-24.
+
+**Colour and state**
+- Surfaces are neutral greys that step up by lightness (app #0a0a0a, card #141414, dialog #171717, control #262626); tinted blacks looked muddy next to the red accent.
+- One accent, used sparingly: primary action and selected state. Hover never uses the accent; it lightens the surface and border one step (#262626 -> #303030, border #404040 -> #525252). Pressed is one step darker. Disabled is 45 % opacity.
+- Focus is a neutral 2 px ring so keyboard users still see it but it does not read as "error red".
+
+**Reference launcher samples** (pixel samples, rounded): dialog #171717, button fill #262626 + border #404040, cards #222-#2a2a2a, tab-group border #262626. PvpRac uses the same neutral greys but keeps its own red accent, radii and layout.
+
+**What the owner likes most** - the Versions cards and the New Version dialog - so cards everywhere now copy their surface, border and hover.

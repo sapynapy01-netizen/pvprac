@@ -9,7 +9,9 @@ import { Icon } from '../components/Icon'
 import { NModel } from '../components/NModel'
 import { useNocturne } from '../lib/prefs'
 import { CustomizeHome } from '../components/CustomizeHome'
-import { HOME_BGS, poseAnimation } from '../lib/poses'
+import { HomeBg } from '../components/HomeBg'
+import { useStoredBg } from '../lib/homebg'
+import { poseAnimation } from '../lib/poses'
 import scene1 from '../assets/nocturne/scene1.svg'
 import scene2 from '../assets/nocturne/scene2.svg'
 import scene3 from '../assets/nocturne/scene3.svg'
@@ -67,6 +69,8 @@ export function Home(p: {
 }) {
   useTicker(1000)
   const [n] = useNocturne()
+  const imageUrl = useStoredBg('image', n.hasImage, n.bgRev)
+  const animatedUrl = useStoredBg('animated', n.hasAnimated, n.bgRev)
   const skin = useSkin(p.account)
   const { news } = useNews()
   const equipped = useStore().equipped
@@ -91,8 +95,8 @@ export function Home(p: {
     <div className="page home">
       <div className="homegrid fill">
         <div className="homemain">
-          <div className="hero" ref={heroRef}>
-            {n.homeBg > 0 && HOME_BGS[n.homeBg] ? <div className="herobg" style={{ backgroundImage: `url(${HOME_BGS[n.homeBg].src})` }} /> : <HeroVideo play={p.animate} offset={12} />}
+          <div className={`hero ${p.animate && n.bgAnimate ? '' : 'still'}`} ref={heroRef}>
+            <HomeBg mode={n.bgMode} scene={n.homeBg} imageUrl={imageUrl} animatedUrl={animatedUrl} play={p.animate} animate={n.bgAnimate} offset={12} />
             <div className="fog" />
             <div className="particles">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 37) % 100}%`, ['--d' as string]: `${5 + (i % 7)}s`, ['--delay' as string]: `-${(i * 0.73).toFixed(2)}s` }} />)}</div>
             <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation={poseAnimation(n.pose)} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />

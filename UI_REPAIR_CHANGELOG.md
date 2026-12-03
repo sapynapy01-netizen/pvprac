@@ -102,6 +102,16 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.1 - one design system, bigger Customize Home, upload your own Home background
+- **Design system for the whole launcher.** Neutral greys (#0a0a0a app, #141414 cards, #171717 dialogs, #262626 buttons) instead of tinted blacks; one 8-px spacing grid; 40 px controls, 48 px main actions; radii 10 / 14 / 16.
+- **Buttons.** Normal buttons use the reference greys (fill #262626, border #404040). Hover = a lighter grey (#303030 / #525252). No red border, red underline, lift or glow on hover anywhere (buttons, tabs, chips, cards, inputs, selects, rail, Settings sidebar, Wardrobe tabs, Servers, Mods, profile page). Red is used for the primary action and for the *selected* state only. Focus ring is neutral.
+- **Tabs / chips / filters** share one look (grey, red-tinted when selected). The red underline on the selected Wardrobe tab is gone. Settings sidebar selection is a quiet grey tile with a red icon.
+- **Same margins on every page** (32 px top, 40 px sides). Servers and the framed pages no longer sit 16 px further in than Home / Versions.
+- **Account chip** in the title bar is bigger: 44 px tall, 32 px head, name and chevron.
+- **Customize Home** is bigger (940 px wide, taller preview, pose cards about 118 x 200 with larger characters).
+- **Background tab** now has three cards: *Scene* (the four built-in scenes + an Animate switch), *Image* (PNG, JPEG or WebP, up to 16 MB) and *Animated* (GIF or animated WebP, up to 32 MB). The animated background is free for everyone. Files are checked for type and size, a still WebP is refused on the Animated card, drag-and-drop works, and uploads are stored on this PC (IndexedDB), never uploaded anywhere. With "Animations: off" an animated background shows its first frame.
+- Store coin pill, Equip buttons and the Wardrobe use the same grey/red rules (no more green Equip or orange pill).
+
 ## 0.9.0
 - Pencil button on the Home hero (replaces the wardrobe icon) opens "Customize Home": live preview, Character and Background tabs, Reset to Default / Cancel / Save.
 - Poses: Swagger, Easy, Radiant, Stride, Lean, Wave and Random (a new pose each launch). Each is built from the same joints (hips, neck, arms, legs)

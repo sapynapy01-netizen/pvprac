@@ -159,7 +159,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
                     <div className="truncate text-xs text-mist/45">{TYPE_LABEL[it.type] ?? it.type}{it.version ? ` · ${it.version}` : ''}{it.dep ? ' · dependency' : ''}{it.manual ? ' · added by you' : ''}</div>
                   </div>
                   <button onClick={() => void uninstall(it)} onBlur={() => setConfirmId(null)} aria-label={`Uninstall ${it.title}`}
-                    className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${confirmId === it.id ? 'border-red-400 bg-red-500/80 text-white' : 'border-white/15 bg-white/[0.07] text-white/80 hover:border-red-400 hover:text-red-300'}`}>
+                    className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${confirmId === it.id ? 'border-red-400 bg-red-500/80 text-white' : 'border-white/15 bg-white/[0.07] text-white/80 hover:border-white/25 hover:text-white'}`}>
                     <Trash2 size={15} />{confirmId === it.id ? 'Confirm' : ''}
                   </button>
                 </li>))}

@@ -93,7 +93,7 @@ export default function App() {
   // Practice, Quests, in-game preview, client mods and the HUD editor wait for the real client; they are kept in the code but not reachable.
   const go = (p: Page) => setPage(['practice', 'quests', 'ingame', 'gamemods', 'hud'].includes(p) ? 'home' : p)
   const bigPage = page === 'profile' || page === 'browse' || page === 'servers'
-  const wrap = (el: React.ReactNode) => <div className="pagefull"><div className="h-full p-4"><div className="h-full overflow-hidden rounded-[10px] border border-line bg-night">{el}</div></div></div>
+  const wrap = (el: React.ReactNode) => <div className="pagefull"><div className="h-full"><div className="h-full overflow-hidden rounded-[14px] border border-line bg-night">{el}</div></div></div>
 
   return (
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
