@@ -33,6 +33,25 @@ export function wornRoot(L: Loadout): ReactNode[] {
   return out
 }
 
+/** Worn on the body (moves with the torso): aura and back items. */
+export function wornBody(L: Loadout): ReactNode[] {
+  const out: ReactNode[] = []
+  const aura = of(L, 'auras'), back = of(L, 'back')
+  if (aura?.model) out.push(wornModel('auras', aura.model))
+  if (back?.model) out.push(wornModel('back', back.model))
+  return out
+}
+
+/** Worn on the head (moves with the neck): hats, glasses and the emote above the head. */
+export function wornHead(L: Loadout): ReactNode[] {
+  const out: ReactNode[] = []
+  const hat = of(L, 'hats'), face = of(L, 'face'), emote = of(L, 'emotes')
+  if (hat?.model) out.push(wornModel('hats', hat.model))
+  if (face) out.push(<Glasses key="face" item={face} />)
+  if (emote) out.push(<Plane key="emote" item={emote} size={56} at="translate3d(44px, -34px, 0)" />)
+  return out
+}
+
 /** Cosmetics that ride on an arm (positioned inside that arm, so they swing with it). */
 export function wornArm(L: Loadout, side: 'right' | 'left', armW: number): ReactNode[] {
   const arm = of(L, 'arm')

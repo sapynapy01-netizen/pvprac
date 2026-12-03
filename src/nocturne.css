@@ -599,11 +599,20 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 .herowel canvas{border-radius:8px;box-shadow:0 0 0 1px #ffffff22}
 .accrow canvas{margin-right:6px}
 
-/* 0.8.5 Wave pose: the whole upper body (head, torso, arms, worn items) sways from the hips about 12 degrees end to end, one cycle per second,
-   while the legs stay planted - measured from the reference clip (head travels ~2x the torso, legs ~0). */
+/* 0.8.6 Wave pose, reworked from the reference clip. Layers, all on one shared cycle (--T) so the motion stays smooth and in one place:
+   hips   : the whole upper body leans and turns a little from the hips (legs never move)
+   neck   : head + hat + glasses pivot at the neck and follow the body a moment later
+   hanging arm : swings loosely behind the body like a pendulum
+   waving arm  : waves on its own faster beat, and also counter-swings against the lean so the hand stays steady */
+.model.wave{--T:1.5s}
 .upper{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:44px 100px}
-.model.wave .upper{animation:upsway 1s ease-in-out infinite}
-@keyframes upsway{0%,100%{transform:rotateZ(-8.5deg)}50%{transform:rotateZ(3.5deg)}}
-/* the raised arm swings against the lean (same 1s cycle, same phase as .upper), so the hand travels less than the head - as in the reference */
-.model.wave .arm.left{animation:wave2 1s ease-in-out infinite!important}
-@keyframes wave2{0%,100%{transform:rotateZ(-146deg) rotateX(-8deg)}50%{transform:rotateZ(-160deg) rotateX(-8deg)}}
+.neck{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:44px 40px}
+.model.wave .upper{animation:upsway var(--T) ease-in-out infinite}
+.model.wave .neck{animation:necksway var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.82)}
+.model.wave .arm.right{animation:armhang var(--T) ease-in-out infinite;animation-delay:calc(var(--T) * -.76)}
+.model.wave .arm.left{animation:wavehand .7s ease-in-out infinite alternate,armcounter var(--T) ease-in-out infinite!important}
+@keyframes upsway{0%,100%{transform:rotateZ(-8.5deg) rotateY(-4deg)}50%{transform:rotateZ(3.5deg) rotateY(3deg)}}
+@keyframes necksway{0%,100%{transform:rotateZ(-3deg) rotateY(-6deg) rotateX(1.5deg)}50%{transform:rotateZ(2.5deg) rotateY(5deg) rotateX(-1.5deg)}}
+@keyframes armhang{0%,100%{transform:rotateZ(6deg) rotateX(2deg)}50%{transform:rotateZ(-4deg) rotateX(-2deg)}}
+@keyframes armcounter{0%,100%{rotate:z 6deg}50%{rotate:z -3deg}}
+@keyframes wavehand{0%{transform:rotateZ(-144deg) rotateX(-8deg) rotateY(-9deg)}100%{transform:rotateZ(-166deg) rotateX(-8deg) rotateY(9deg)}}

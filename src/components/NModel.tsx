@@ -3,7 +3,7 @@ import skinDefault from '../assets/nocturne/steve.png'
 import { normaliseSkin } from './Player'
 import { useNocturne } from '../lib/prefs'
 import { byId } from '../lib/cosmetics'
-import { wornRoot, wornArm, type Loadout } from './Worn'
+import { wornBody, wornHead, wornArm, type Loadout } from './Worn'
 
 /** One box of the player. `pad` inflates it for the outer (hat/jacket/sleeve/pant) layer. */
 const cube = (tex: string, w: number, h: number, d: number, uv: number[], x: number, y: number, cls: string, pad = 0, frames = 0, extra: React.ReactNode = null, capeZ = -13) => {
@@ -128,14 +128,18 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
   // Everything above the hips lives in `.upper` so the Wave pose can sway the whole upper body from the hips while the legs stay planted.
   const upper = (t: string) => [
     ...(capeTex ? [cube(capeTex.url, 50, 80, 5, [0, 0, 10, 16, 1], 19, 40, 'cape3d', 0, capeTex.frames, null, capeZ)] : []),
-    cube(t, 40, 40, 40, [0, 0, 8, 8, 8], 24, 0, 'head'),
     cube(t, 40, 60, 20, [16, 16, 8, 12, 4], 24, 40, 'torso'),
     cube(t, aw, 60, 20, [40, 16, slim ? 3 : 4, 12, 4], armL, 40, 'arm right', 0, 0, wornArm(L, 'right', aw)),
     cube(t, aw, 60, 20, [32, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left', 0, 0, wornArm(L, 'left', aw)),
-    cube(t, 40, 40, 40, [32, 0, 8, 8, 8], 24, 0, 'head hat', 6),
     cube(t, 40, 60, 20, [16, 32, 8, 12, 4], 24, 40, 'torso jacket', ov),
     cube(t, aw, 60, 20, [40, 32, slim ? 3 : 4, 12, 4], armL, 40, 'arm right sleeve', ov),
     cube(t, aw, 60, 20, [48, 48, slim ? 3 : 4, 12, 4], 64, 40, 'arm left sleeve', ov)
+  ]
+  // The head, its outer layer and everything worn on it pivot together at the neck (`.neck`).
+  const head = (t: string) => [
+    cube(t, 40, 40, 40, [0, 0, 8, 8, 8], 24, 0, 'head'),
+    cube(t, 40, 40, 40, [32, 0, 8, 8, 8], 24, 0, 'head hat', 6),
+    ...wornHead(L)
   ]
   const legs = (t: string) => [
     cube(t, 20, 60, 20, [0, 16, 4, 12, 4], 24, 100, 'leg left'),
@@ -153,7 +157,8 @@ export function NModel({ skinUrl, animation = 'idle', cape = false, slim = false
           {legs(tex)}
           <div className="upper">
             {upper(tex)}
-            {wornRoot(L)}
+            {wornBody(L)}
+            <div className="neck">{head(tex)}</div>
           </div>
         </div>
       </div>

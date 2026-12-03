@@ -102,6 +102,11 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.8.6
+- Wave pose is now a layered, smoother motion on one 1.5 s cycle: hips (upper body leans and turns slightly), neck (head, hat and glasses pivot at
+  the neck and follow the body a moment later), hanging arm (loose pendulum swing), waving arm (real waving beat with a slight twist, plus a counter-swing
+  so the hand stays steady). Legs and feet never move. Worn items split into body (aura, back) and head (hat, glasses, emote) so they follow the right part.
+
 ## 0.8.5
 - Wave pose reworked from a reference clip: the whole upper body (head, torso, arms, worn cosmetics, cape) now sways from the hips about 12 degrees
   end to end, one cycle per second, while the legs stay in place. The raised arm swings against the lean so the hand moves less than the head.
