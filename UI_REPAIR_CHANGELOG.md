@@ -102,6 +102,10 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.10 - cheat client scanner
+- Mod jars are scanned when a profile's mod list is opened and before every launch. Cheat clients (known ones, renamed ones, disguised ones, Java-agent loaders) are switched off (`.jar.disabled`, nothing is deleted) and a warning names them.
+- `pvprac-launcher/blocklist.json` can add `ids`, `packages`, `sha256` to block and `allow` (sha256) for jars that are fine.
+
 ## 0.9.9 - launch state fix, sharing removed
 - Fixed: after a normal (not Instant Launch) start the game stayed on "Starting" for ever, so "Launch another", the profile numbers (launches, sessions) and the play time never updated. The step that marks the game as playing was skipped for these launches.
 - Server sharing is removed again (it was too risky). Servers are back to local-only.

@@ -32,7 +32,7 @@ impl Finding {
 
 /// Extra entries a maintainer can add without a new launcher: `<config>/pvprac-launcher/blocklist.json` = { "ids": [], "packages": [], "sha256": [] }.
 #[derive(Default)]
-struct Extra { ids: HashSet<String>, packages: Vec<String>, sha: HashSet<String> }
+struct Extra { ids: HashSet<String>, packages: Vec<String>, sha: HashSet<String>, allow: HashSet<String> }
 fn extra() -> Extra {
     let mut e = Extra::default();
     if let Some(v) = crate::store::read_json::<Value>(&crate::store::user_dir().join("blocklist.json")) {
@@ -40,6 +40,7 @@ fn extra() -> Extra {
         e.ids = list("ids").into_iter().collect();
         e.packages = list("packages").into_iter().map(|p| if p.ends_with('/') { p } else { format!("{p}/") }).collect();
         e.sha = list("sha256").into_iter().collect();
+        e.allow = list("allow").into_iter().collect();   // sha256 of jars that are fine even though they look suspicious
     }
     e
 }
@@ -63,6 +64,7 @@ fn read_entry(z: &mut zip::ZipArchive<fs::File>, name: &str, max: u64) -> Option
 pub fn scan_jar(path: &Path) -> Option<Finding> {
     let file = path.file_name()?.to_string_lossy().to_string();
     let ex = extra();
+    if !ex.allow.is_empty() { if let Ok(bytes) = fs::read(path) { if ex.allow.contains(&format!("{:x}", Sha256::digest(&bytes))) { return None; } } }
     let mut z = zip::ZipArchive::new(fs::File::open(path).ok()?).ok()?;
     let mut score = 0u32;
     let mut why: Vec<String> = Vec::new();
