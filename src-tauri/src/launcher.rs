@@ -569,6 +569,10 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     let announced = Arc::new(std::sync::atomic::AtomicBool::new(!hidden));
     let stats_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let suspended = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // When the player really started playing (Play pressed -> window shown) and who for: play time and the profile numbers count from here,
+    // not from when a hidden prelaunch started waiting.
+    let shown: Arc<Mutex<Option<(std::time::Instant, String)>>> = Arc::new(Mutex::new(None));
+    let press_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));   // for a claimed prelaunch: how long after the start the Play press came
     // A hidden prelaunch: hide the game window the moment it exists (polled every few ms), and keep it hidden until Play.
     if let (true, Some(p), Some((_, claimed))) = (hidden, os_pid, claim_info.as_ref()) {
         let (stop, claimed, susp) = (stats_stop.clone(), claimed.clone(), suspended.clone());
@@ -587,9 +591,15 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     }
     let announce = {
         let (app, pid, name, st, start_ms, announced, stats_stop) = (app.clone(), pid.to_string(), prof.name.clone(), step.clone(), start_ms.clone(), announced.clone(), stats_stop.clone());
+        let (shown, press_ms, mc_version) = (shown.clone(), press_ms.clone(), prof.mc_version.clone());
         Arc::new(move || {
             if announced.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
             let took_ms = start_ms.load(std::sync::atomic::Ordering::SeqCst);
+            // The profile numbers: this launch, and the time Play was pressed until the game was up (for a claimed prelaunch, from the press).
+            let account = store::s_str("selectedAccount");
+            let felt = (t0.elapsed().as_millis() as u64).saturating_sub(if hidden { press_ms.load(std::sync::atomic::Ordering::SeqCst) } else { 0 }).max(1);
+            *shown.lock().unwrap() = Some((std::time::Instant::now(), account.clone()));
+            crate::stats::record_launch(&app, &account, felt, &mc_version);
             push_log(&app, &pid, &format!("[launcher] Game took {:.3} seconds to start", took_ms as f64 / 1000.0));
             if hidden { if let Some(p) = os_pid { set_pid_priority(p, false); set_pid_windows(p, false); } running().lock().unwrap().insert(pid.clone()); }
             set_launcher_priority(true);
@@ -659,9 +669,10 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     // starting a new one. If the claim arrives before the game has actually finished starting, give it a little
     // longer (it's already on its way - no slower than a normal launch at that point) rather than announcing early.
     if let Some((claim, claimed)) = claim_info.clone() {
-        let (ready, announce, suspended) = (ready.clone(), announce.clone(), suspended.clone());
+        let (ready, announce, suspended, press_ms) = (ready.clone(), announce.clone(), suspended.clone(), press_ms.clone());
         tokio::spawn(async move {
             claim.notified().await;
+            press_ms.store(t0.elapsed().as_millis() as u64, std::sync::atomic::Ordering::SeqCst);
             claimed.store(true, std::sync::atomic::Ordering::SeqCst);
             if let Some(p) = os_pid { if suspended.swap(false, std::sync::atomic::Ordering::SeqCst) { suspend_pid(p, false); } }   // thaw first: Play must feel instant
             for _ in 0..600 { if ready.load(std::sync::atomic::Ordering::SeqCst) { break; } tokio::time::sleep(Duration::from_millis(50)).await; }
@@ -691,7 +702,6 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     }
     { let mr = mark_ready.clone(); let wait = if fresh_files { 90 } else { 25 }; tokio::spawn(async move { tokio::time::sleep(Duration::from_secs(wait)).await; mr(); }); }
 
-    let started_at = std::time::Instant::now();
     let kill = Arc::new(Notify::new());
     killers().lock().unwrap().insert(key.to_string(), kill.clone());
     let status = tokio::select! {
@@ -710,7 +720,13 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     if let Some(h) = s["postExitHook"].as_str().filter(|h| !h.trim().is_empty()) {
         let _ = tokio::time::timeout(Duration::from_secs(30), sh(h, &inst).status()).await;
     }
-    if let Some(p) = profiles::get(pid) { let _ = profiles::update(pid, &json!({ "playSeconds": p.play_seconds.unwrap_or(0) + started_at.elapsed().as_secs() })); }
+    // Play time counts from the moment the game was shown to the player (a hidden prelaunch that waited for Play does not count as playing).
+    let played = shown.lock().unwrap().take();
+    if let Some((since, account)) = &played {
+        let secs = since.elapsed().as_secs();
+        if let Some(p) = profiles::get(pid) { let _ = profiles::update(pid, &json!({ "playSeconds": p.play_seconds.unwrap_or(0) + secs })); }
+        crate::stats::record_session(app, account, secs);
+    }
     let code = status.and_then(|s| s.code());
     crate::log(&format!("game exited code={code:?}"));
     push_log(app, pid, &format!("[launcher] game exited (code {})", code.map(|c| c.to_string()).unwrap_or("?".into())));

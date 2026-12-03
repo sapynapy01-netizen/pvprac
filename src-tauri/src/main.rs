@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod auth;
+mod clips;
 mod commands;
 mod crash;
 mod discord;
@@ -13,6 +14,8 @@ mod modhelper;
 mod procstats;
 mod profiles;
 mod servers;
+mod share;
+mod stats;
 mod store;
 mod update;
 
@@ -43,6 +46,15 @@ fn main() {
     }
 
     tauri::Builder::default()
+        // Must be the first plugin: pressing "open PvpRac" again (shortcut, tray, startup entry) brings the window that is already running to the
+        // front instead of starting a second launcher.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.show();
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--startup"])))

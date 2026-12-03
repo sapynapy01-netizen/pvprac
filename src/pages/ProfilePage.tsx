@@ -143,7 +143,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
                 <div className="grid grid-cols-[minmax(0,1fr)_110px_130px_70px_44px] gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-white/55"><span>Name</span><span>Type</span><span>Version</span><span>On</span><span /></div>
                 {shown.length === 0 && <p className="p-8 text-center text-sm text-white/40">{items.length === 0 ? 'Nothing installed yet. Press Add content to browse Modrinth.' : 'No matches.'}</p>}
                 {shown.map(i => (
-                  <div key={i.id} className={`grid grid-cols-[minmax(0,1fr)_110px_130px_70px_44px] items-center gap-3 border-b border-white/[0.06] px-4 py-2.5 text-sm last:border-0 ${i.enabled === false ? 'opacity-50' : ''}`}>
+                  <div key={i.id} className={`grid grid-cols-[minmax(0,1fr)_110px_130px_70px_44px] items-center gap-3 border-b border-white/[0.06] px-4 py-2.5 text-sm transition-colors hover:bg-white/[0.07] last:border-0 ${i.enabled === false ? 'opacity-50' : ''}`}>
                     <div className="flex min-w-0 items-center gap-3">
                       {i.icon ? <img src={i.icon} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-lg bg-white/5 object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden' }} />
                         : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-sm font-semibold text-white/60">{i.title.slice(0, 1).toUpperCase()}</div>}
@@ -151,7 +151,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
                     </div>
                     <span className="w-fit rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-300">{TYPE_LABEL[i.type] ?? i.type}</span>
                     {i.type === 'mod' && !i.manual
-                      ? <button onClick={() => setVerFor(i)} title="Upgrade or downgrade this mod" className="truncate text-left text-xs text-white/70 underline-offset-2 hover:text-white hover:underline">{i.version || 'Versions'} ▾</button>
+                      ? <button onClick={() => setVerFor(i)} title="Upgrade or downgrade this mod" className="-mx-2 truncate rounded-md px-2 py-1 text-left text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white">{i.version || 'Versions'} ▾</button>
                       : <span className="truncate text-xs text-white/55">{i.version || '-'}</span>}
                     <Toggle on={i.enabled !== false} label={`Enable ${i.title}`} onChange={v => { void window.api.browse.toggle(profile.id, i.id, v).then(reload).catch(e => setMsg(clean(e))) }} />
                     <button aria-label={`Remove ${i.title}`} onClick={async () => { if (confirmId !== i.id) { setConfirmId(i.id); return } setConfirmId(null); await window.api.browse.remove(profile.id, i.id); await reload() }} onBlur={() => setConfirmId(null)}

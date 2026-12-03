@@ -1,5 +1,4 @@
 import { NSelect } from '../components/NSelect'
-import { track } from '../lib/quests'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FolderPlus, Layers, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import type { BrowseHit, InstalledItem, Profile, ProjectType } from '@shared/types'
@@ -71,7 +70,6 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
       setNote(type === 'modpack'
         ? `Downloaded ${title} to this profile's Modpacks folder. Open the profile folder to find the .mrpack file.`
         : done.length === 0 ? `${title} is already installed.` : `Installed ${title}${done.length > 1 ? ` and ${done.length - 1} required ${done.length === 2 ? 'dependency' : 'dependencies'}` : ''}.`)
-      if (done.length > 0 || type === 'modpack') track('mod')
       await refreshInstalled()
     } catch (e) { setNote(clean(e)) } finally { setWorking(w => { const n = new Set(w); n.delete(ref); return n }) }
   }
@@ -155,7 +153,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
             <ul className="mt-4 flex-1 space-y-2 overflow-y-auto pr-1">
               {installed.length === 0 && <li className="rounded-lg border border-line bg-white/[0.04] p-4 text-center text-sm text-mist/50">Nothing installed yet.</li>}
               {installed.map(it => (
-                <li key={`${it.type}:${it.id}`} className="flex items-center gap-3 rounded-lg border border-line bg-[#17171b] px-3 py-2.5">
+                <li key={`${it.type}:${it.id}`} className="flex items-center gap-3 rounded-lg border border-line bg-[#17171b] px-3 py-2.5 transition-colors hover:bg-[#26262b]">
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-white">{it.title}</div>
                     <div className="truncate text-xs text-mist/45">{TYPE_LABEL[it.type] ?? it.type}{it.version ? ` · ${it.version}` : ''}{it.dep ? ' · dependency' : ''}{it.manual ? ' · added by you' : ''}</div>

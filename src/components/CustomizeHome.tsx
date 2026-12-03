@@ -8,7 +8,6 @@ import type { Loadout } from './Worn'
 import { setNocturne, useNocturne } from '../lib/prefs'
 import { POSES, DEFAULT_POSE, poseAnimation } from '../lib/poses'
 import firePoster from '../assets/fireplace.jpg'
-import { track } from '../lib/quests'
 import { BG_RULES, checkBgFile, saveBg, deleteBg, useStoredBg, type BgKind } from '../lib/homebg'
 
 /** One small, locked, animated character. Used for the pose cards and for the big preview. */
@@ -65,7 +64,6 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
         const d = drafts[kind]
         if (d.file) await saveBg(kind, d.file); else if (d.removed) await deleteBg(kind)
       }
-      if (pose !== n.pose || effective !== n.bgMode || animate !== n.bgAnimate || img.file || ani.file) track('home')
       setNocturne({ pose, bgMode: effective, bgAnimate: animate, hasImage: has.image, hasAnimated: has.animated, bgRev: Date.now() })
       onClose()
     } catch {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Clock, Compass, Copy, Flag, Gauge, Globe, Layers, Lock, Package, Play, ScrollText, Shirt, ShieldCheck, Star } from 'lucide-react'
+import { Check, Clock, Copy, Flag, Gauge, Globe, Layers, Lock, Package, Play, Shirt, ShieldCheck, Star } from 'lucide-react'
 import type { Profile, PublicAccount } from '@shared/types'
 import { Btn } from '../components/N'
 import { Banner } from '../components/Banner'
@@ -13,7 +13,7 @@ import { bannerSpec } from '../lib/banners'
 import { CATS, COSMETICS, RARITY, byId } from '../lib/cosmetics'
 import { useStore } from '../lib/loadout'
 import { unlinkDiscord, useIdentity } from '../lib/identity'
-import { QUESTS, isClaimed, streakInfo, useQuests } from '../lib/quests'
+import { MAX_DAY, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
 import { ago, averageMs, fmtMs, fmtPlay, useStats } from '../lib/stats'
 import { useNocturne } from '../lib/prefs'
 import { toast } from '../lib/toast'
@@ -34,7 +34,7 @@ function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: strin
 export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { account: PublicAccount | null; profiles: Profile[]; onPage: (p: Page) => void; onOpenProfile: (id: string) => void }) {
   const [n] = useNocturne()
   const st = useStore()
-  const q = useQuests()
+  const rewards = useRewards()
   const idn = useIdentity()
   const stats = useStats(account?.id ?? null)
   const skin = useSkin(account)
@@ -58,8 +58,8 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
   const bars = stats.launchMs.slice(-14)
   const barMax = Math.max(1, ...bars)
   const equipped = CATS.map(c => st.equipped[c.id]).filter(Boolean).map(id => byId(id as string)).filter((x): x is NonNullable<typeof x> => !!x)
-  const claimed = QUESTS.filter(x => isClaimed(x, q)).length
-  const streak = streakInfo(q)
+  const now = useNow(!rewardStatus(rewards).ready)
+  const rw = rewardStatus(rewards, Math.max(now, Date.now() - 1500))
   const offline = account.type === 'offline'
   const copy = () => { void navigator.clipboard?.writeText(dashed(account.uuid)).then(() => toast('UUID copied'), () => toast('Could not copy')) }
   const holder = idn.access === 'premium' && !idn.discord ? 'Your Microsoft account' : idn.access === 'premium' ? `Discord account ${idn.discord?.globalName ?? idn.discord?.username ?? ''}` : idn.access === 'linked' ? `Discord account ${idn.discord?.globalName ?? idn.discord?.username ?? ''}` : 'Nothing: link Discord to unlock'
@@ -83,13 +83,13 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
           <div className="pp-actions">
             <Btn onClick={() => onPage('wardrobe')}><Shirt size={16} /> Wardrobe</Btn>
             <Btn onClick={() => onPage('store')}><Package size={16} /> Store</Btn>
-            <Btn onClick={() => onPage('quests')}><ScrollText size={16} /> Quests</Btn>
+            <Btn onClick={() => onPage('rewards')}><Star size={16} /> Rewards</Btn>
           </div>
         </div>
         <div className="pp-bal">
           {open
-            ? <button type="button" className="coinpill" title="Open Quests" aria-label={`${st.coins.toLocaleString()} coins, open Quests`} onClick={() => onPage('quests')}><Coin size={28} /><span>{st.coins.toLocaleString()}</span></button>
-            : <button type="button" className="coinpill link" title="Open Quests" onClick={() => onPage('quests')}><Lock size={18} /><span>Link Discord</span></button>}
+            ? <button type="button" className="coinpill" title="Open Rewards" aria-label={`${st.coins.toLocaleString()} coins, open Rewards`} onClick={() => onPage('rewards')}><Coin size={28} /><span>{st.coins.toLocaleString()}</span></button>
+            : <button type="button" className="coinpill link" title="Open Rewards" onClick={() => onPage('rewards')}><Lock size={18} /><span>Link Discord</span></button>}
         </div>
       </section>
 
@@ -146,19 +146,18 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
             </>}
         </section>
 
-        <section className="pp-card" aria-label="Coins and quests">
-          <header><h2>Coins &amp; quests</h2><small>{open ? `${claimed} of ${QUESTS.length} quests claimed` : 'Locked'}</small></header>
+        <section className="pp-card" aria-label="Coins and rewards">
+          <header><h2>Coins &amp; rewards</h2><small>{open ? (rw.ready ? 'Reward ready' : `Next in ${fmtWait(rw.waitMs)}`) : 'Locked'}</small></header>
           {!open
-            ? <div className="pp-none lock"><Lock size={22} /><span>Coins and quests unlock when a Discord account is linked.</span><LinkButton account={account} /></div>
+            ? <div className="pp-none lock"><Lock size={22} /><span>Coins and rewards unlock when a Discord account is linked.</span><LinkButton account={account} /></div>
             : <>
               <div className="pp-coins"><Coin size={34} /><b>{st.coins.toLocaleString()}</b><small>coins</small></div>
               <div className="pp-streak">
-                <span><b>{streak.count}</b> day streak</span>
-                <div className="pp-dots" aria-label={`Day ${streak.taken ? streak.next + 1 : streak.next + 1} of 7`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={(streak.taken ? i <= streak.next : i < streak.next) ? 'on' : i === streak.next && !streak.taken ? 'now' : ''} />)}</div>
-                <small>{streak.taken ? 'Today’s reward is claimed' : 'Today’s reward is waiting'}</small>
+                <span><b>{rw.streak}</b> day streak</span>
+                <div className="pp-dots" aria-label={`Streak day ${rw.streak} of ${MAX_DAY}`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < Math.min(7, rw.streak) ? 'on' : ''} />)}</div>
+                <small>{rw.ready ? 'Your reward is waiting' : 'Reward taken, next one on the timer'}</small>
               </div>
-              <div className="pp-own"><i><u style={{ width: `${(claimed / QUESTS.length) * 100}%` }} /></i></div>
-              <div className="pp-foot"><Btn onClick={() => onPage('quests')}><Compass size={16} /> Open Quests</Btn></div>
+              <div className="pp-foot"><Btn onClick={() => onPage('rewards')}><Star size={16} /> Open Rewards</Btn></div>
             </>}
         </section>
 
@@ -175,8 +174,8 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
                 : <span className="pp-dd">Not linked <LinkButton account={account} className="pp-sm" /></span>}</dd></div>
           </dl>
           <p className="pp-note"><Lock size={13} /> {offline
-            ? (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and quests off this account; they stay with the Discord account.' : 'This is an offline account, so coins and cosmetics stay locked until a Discord account is linked.')
-            : (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and quests off this account; they stay with the Discord account.' : 'Linking Discord moves this account’s coins, cosmetics and quests to your Discord id, so they follow that Discord account.')}</p>
+            ? (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and rewards off this account; they stay with the Discord account.' : 'This is an offline account, so coins and cosmetics stay locked until a Discord account is linked.')
+            : (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and rewards off this account; they stay with the Discord account.' : 'Linking Discord moves this account’s coins, cosmetics and quests to your Discord id, so they follow that Discord account.')}</p>
         </section>
       </div>
       {sure && account && (

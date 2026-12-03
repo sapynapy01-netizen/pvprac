@@ -46,9 +46,8 @@ export function Profiles({ profiles, states, onLaunch, onOpen, onNew, onChanged 
                   <button type="button" className="starbtn" aria-label={p.pinned ? 'Unpin' : 'Pin'} title={p.pinned ? 'Unpin' : 'Pin to the top'} onClick={() => void pin(p)}>{p.pinned ? '★' : '☆'}</button></div>
                 <div className="vsub">{profileSubtitle(p)}</div>
                 <div className="nflex vbtns">
-                  {running
-                    ? <Btn v="primary" className="big flex1" onClick={() => void window.api.game.kill(p.id)}>■ Stop</Btn>
-                    : <PlayButton state={st} onClick={() => onLaunch(p.id)} className="h-[46px] flex-1" label={`Play ${p.name}`} idleText="Play now" />}
+                  <PlayButton state={st} onClick={() => onLaunch(p.id)} className="h-[46px] flex-1" label={`Play ${p.name}`} idleText="Play now" />
+                  {running && <Btn v="primary" className="big" aria-label={`Stop ${p.name}`} onClick={() => void window.api.game.kill(p.id)}>■ Stop</Btn>}
                   <Btn className="big sq" aria-label={`${p.name} settings`} title="Version settings" onClick={() => onOpen(p.id)}><Icon name="settings" /></Btn>
                 </div>
                 <small className="vfoot">{p.lastPlayed ? timeAgo(p.lastPlayed) : 'Not played yet'}{sec >= 60 ? ` · ${sec < 3600 ? `${Math.floor(sec / 60)}m` : `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`} played` : ''}</small>

@@ -110,6 +110,8 @@ export type ServerKind = 'paper' | 'vanilla' | 'fabric'
 export type ServerState = 'stopped' | 'starting' | 'running' | 'stopping'
 export interface HostedServer {
   id: string; name: string; kind: ServerKind; mcVersion: string; ramMb: number; port: number; jvmArgs: string
+  /** Set when the server's files are in a shared folder instead of the launcher's own folder. */
+  dir?: string
 }
 export interface ServerStatusMsg { id: string; state: ServerState; label?: string; progress?: number | null; error?: string }
 export interface ServerMetrics { cpuPercent: number | null; ramBytes: number | null; ramLimitBytes: number; storageBytes: number; diskFreeBytes: number; uptimeSeconds: number }
@@ -121,3 +123,45 @@ export interface NewsEntry { version: string; type: string; title: string; date:
 
 /** The Discord account signed in to the Discord desktop app on this PC (read from Discord itself, no login window). */
 export interface DiscordUser { id: string; username: string; globalName: string | null; avatar: string | null }
+
+/** What the launcher has recorded for one account: launches, how long the game took to open, and how long each session lasted. */
+export interface AccountStats {
+  since: number
+  launches: number
+  /** Milliseconds from pressing Play to the game being up, newest last (the last 30). */
+  launchMs: number[]
+  fastest: number | null
+  sessions: number
+  sessionSec: number
+  longestSec: number
+  lastLaunch: number
+  /** Launches per Minecraft version. */
+  byVersion: Record<string, number>
+  /** Seconds played per local day (YYYY-MM-DD), the last 21 days that had a session. */
+  days: Record<string, number>
+}
+
+/** A video the clip recorder saved. `trimStart`/`trimEnd` (seconds) are the part the player chose to keep; the file itself is never cut. */
+export interface Clip { id: string; title: string; path: string; size: number; modified: number; trimStart: number | null; trimEnd: number | null }
+export interface ClipList { dir: string; clips: Clip[] }
+
+/** What a person may do on a shared server. The owner always may do everything. */
+export interface SharePerms { start: boolean; stop: boolean; restart: boolean; console: boolean; commands: boolean; files: boolean; backups: boolean }
+export interface ShareMember { uid: string; name: string; status: string; perms: SharePerms; joined: number }
+export interface ShareRequest { uid: string; name: string; at: number }
+export interface ShareStatus {
+  shared: boolean
+  membership?: 'owner' | 'member' | 'pending' | 'none'
+  isOwner?: boolean
+  me?: { uid: string; name: string }
+  perms?: SharePerms
+  owner?: { uid: string; name: string }
+  name?: string
+  members?: ShareMember[]
+  requests?: ShareRequest[]
+  /** Who runs the server right now (on their PC), if anyone. */
+  lock?: { holder: string; uid: string; live: boolean; mine: boolean; since: number } | null
+  /** True while this PC waits for another PC to give the server up, to start it here. */
+  waiting?: boolean
+  folder?: string
+}

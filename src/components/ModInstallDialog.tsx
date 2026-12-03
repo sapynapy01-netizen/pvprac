@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { track } from '../lib/quests'
 import { Check, X } from 'lucide-react'
 import type { ModPlan, ModVersion, PlanDep, Profile } from '@shared/types'
 
@@ -83,7 +82,6 @@ export function ModInstallDialog({ profile, projectId, title, icon, pickVersion 
       const deps = p.deps.filter(d => chosen.has(d.id) && d.status === 'missing').map(d => d.id)
       const enable = p.deps.filter(d => chosen.has(d.id) && d.status === 'disabled').map(d => d.id)
       const done = await window.api.browse.install({ ref: projectId, type: 'mod', profileId: profile.id, versionId: vid ?? p.version.id, deps, enable })
-      track('mod')
       const extra = done.length - 1
       onDone(`${p.direction === 'downgrade' ? 'Downgraded' : p.direction === 'upgrade' ? 'Upgraded' : 'Installed'} ${p.project.title} ${p.version.number}${extra > 0 ? ` and added ${extra} required mod${extra === 1 ? '' : 's'}` : ''}${enable.length ? `, switched on ${enable.length}` : ''}.`)
     } catch (e) { setErr(clean(e)); setBusy(false) }
@@ -135,7 +133,7 @@ export function ModInstallDialog({ profile, projectId, title, icon, pickVersion 
                 const current = v.number === installedId
                 return (
                   <li key={v.id}>
-                    <button onClick={() => void review(v.id)} className="flex w-full items-center gap-3 rounded-lg border border-line bg-[#17171b] px-3 py-2.5 text-left transition hover:border-white/30">
+                    <button onClick={() => void review(v.id)} className="flex w-full items-center gap-3 rounded-lg border border-line bg-[#17171b] px-3 py-2.5 text-left transition-colors hover:bg-[#26262b]">
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-white">{v.number}{i === 0 && <span className="ml-2 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">Newest</span>}{current && <span className="ml-2 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white/80">Installed</span>}</div>
                         <div className="truncate text-xs text-white/45">{v.name} · {fmtDate(v.date)}</div>

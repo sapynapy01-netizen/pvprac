@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
   BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
-  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser
+  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser, AccountStats, ClipList, ShareStatus, SharePerms
 } from '@shared/types'
 
 const INIT = (window as unknown as { __PVPRAC_INIT__?: Record<string, unknown> }).__PVPRAC_INIT__
@@ -114,7 +114,28 @@ const api = {
     deleteBackup: (id: string, name: string) => call<void>('srv:backups:delete', id, name),
     address: () => call<{ lan: string | null }>('srv:address')
   },
+  share: {
+    setMe: (uid: string, name: string) => call<void>('share:setMe', uid, name),
+    status: (id: string) => call<ShareStatus>('share:status', id),
+    pickFolder: () => call<string | null>('share:pickFolder'),
+    enable: (id: string, parent: string) => call<ShareStatus>('share:enable', id, parent),
+    join: (folder: string) => call<ShareStatus>('share:join', folder),
+    setMember: (id: string, uid: string, perms: SharePerms) => call<ShareStatus>('share:setMember', id, uid, perms),
+    removeMember: (id: string, uid: string) => call<ShareStatus>('share:removeMember', id, uid),
+    leave: (id: string) => call<void>('share:leave', id),
+    unshare: (id: string) => call<ShareStatus>('share:unshare', id)
+  },
   discord: { user: () => call<DiscordUser | null>('discord:user') },
+  clips: {
+    list: () => call<ClipList>('clips:list'),
+    remove: (id: string) => call<void>('clips:delete', id),
+    setTrim: (id: string, start: number | null, end: number | null) => call<void>('clips:setTrim', id, start, end),
+    openFolder: () => call<string>('clips:openFolder')
+  },
+  stats: {
+    get: (account: string) => call<AccountStats | null>('stats:get', account),
+    import: (account: string, old: unknown) => call<AccountStats | null>('stats:import', account, old)
+  },
   system: () => call<SystemInfo>('system:info'),
   pickDirectory: () => call<string | null>('dialog:pickDirectory'),
   openPath: (p: string) => call<string>('shell:openPath', p),
@@ -131,6 +152,7 @@ const api = {
   onSkinUpdated: (cb: (m: { uuid: string; skin: SkinInfo }) => void) => on('skin:updated', cb),
   onGameState: (cb: (s: LaunchState) => void) => on('game:state', cb),
   onGameStats: (cb: (m: { profileId: string; osPid: number; elapsed: number; cpu: number; memMb: number; startSecs: number | null; ended: boolean }) => void) => on('game:stats', cb),
+  onStatsChanged: (cb: (m: { account: string; stats: AccountStats }) => void) => on('stats:changed', cb),
   onGameCrash: (cb: (a: CrashAnalysis) => void) => on('game:crash', cb),
   onGameLog: (cb: (m: { id: string; line: string }) => void) => on('game:log', cb),
   onServerLog: (cb: (m: { id: string; line: string }) => void) => on('srv:log', cb),

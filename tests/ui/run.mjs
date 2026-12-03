@@ -13,7 +13,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await shot('home')
   { const m = await page.evaluate(() => { const p = document.querySelector('.pagewrap'), a = document.querySelector('.actions'), r = a?.getBoundingClientRect(); return { ov: getComputedStyle(p).overflowY, sh: p.scrollHeight, ch: p.clientHeight, bottom: r ? Math.round(r.bottom) : -1, vh: innerHeight } })
     report.push(`${w}: Home never scrolls and the last buttons stay on screen: ${m.ov === 'hidden' && m.sh <= m.ch + 1 && m.bottom > 0 && m.bottom <= m.vh ? 'PASS' : 'FAIL'} ${JSON.stringify(m)}`) }
-  for (const [t, n] of [['Versions', 'versions'], ['Servers', 'servers'], ['Mods & Packs', 'mods'], ['Wardrobe', 'wardrobe'], ['Store', 'store'], ['Quests', 'quests'], ['Settings', 'settings']]) {
+  for (const [t, n] of [['Versions', 'versions'], ['Servers', 'servers'], ['Mods & Packs', 'mods'], ['Wardrobe', 'wardrobe'], ['Store', 'store'], ['Clips', 'clips'], ['Rewards', 'rewards'], ['Settings', 'settings']]) {
     try { await page.getByRole('button', { name: t, exact: true }).first().click(); await shot(n) } catch (e) { report.push(`nav ${t}: ${e.message.split('\n')[0]}`) }
   }
   if (w === 1280) {
@@ -187,6 +187,10 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await hoverCheck('Mods: filter chip', page.locator('.nfilters .chip:not(.on):not(.tagonly)'))
   { const r = await hoverCheck('Mods: tab', page.locator('.tabs .tab:not(.on)'))
     check('Mods tabs rest at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
+  { const row = page.locator('.mrow').first()
+    if (await row.count()) {
+      await page.mouse.move(2, 2); await page.waitForTimeout(300); const rest = await probe(row); await row.hover(); await page.waitForTimeout(350); const hov = await probe(row)
+      check('Hovering a mod card changes the card colour; the border stays and nothing is underlined', rest.bg !== hov.bg && rest.bd === hov.bd && hov.ul === 'none' && hov.tf === 'none' && noRed(hov.bg), JSON.stringify({ rest, hov })) } }
   { const r = await hoverCheck('Mods: search field', page.locator('.searchbox'))
     check('Mods search box rests at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {}))
     const g = await page.evaluate(() => { const b = document.querySelector('.searchbox'), s = b.querySelector('svg'), i = b.querySelector('input'), br = b.getBoundingClientRect(), sr = s.getBoundingClientRect(), ir = i.getBoundingClientRect(); return { box: Math.round(br.height), icon: Math.round(sr.width * 10) / 10, iconDy: Math.round((sr.top + sr.height / 2 - (br.top + br.height / 2)) * 10) / 10, textDy: Math.round((ir.top + ir.height / 2 - (br.top + br.height / 2)) * 10) / 10, gap: Math.round(ir.left - sr.right), stroke: getComputedStyle(s).stroke } })
@@ -205,30 +209,46 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await nav('Store')
   await audit('Store')
   await hoverCheck('Store: card', page.locator('.ccard'))
-  // ---- Quests (start from a clean quest state: earlier steps of this test saved Home and equipped items)
-  await page.evaluate(() => localStorage.removeItem('pvprac-quests-v2:msa:8667ba71b85a4004af54457a9734eed7')); await page.reload(); await page.waitForTimeout(1200)
-  await nav('Quests'); await page.waitForTimeout(400)
-  check('Quests icon sits right below Store in the rail', await page.evaluate(() => { const l = [...document.querySelectorAll('.rail button')].map(b => b.getAttribute('aria-label')); return l.indexOf('Quests') === l.indexOf('Store') + 1 && l.indexOf('Quests') > 0 }))
-  await audit('Quests')
-  check('Quests page shows coin balance, daily reward, 4 daily and 7 starter quests', await page.locator('.questpg .coinpill').count() === 1 && await page.locator('.qday').count() === 7 && await page.locator('.qgrid').first().locator('.qcard').count() === 4 && await page.locator('.qgrid').nth(1).locator('.qcard').count() === 7)
+  // ---- Rewards: one daily reward on a 24-hour timer (start from a clean state: earlier steps of this test saved Home and equipped items)
+  await page.evaluate(() => { for (const k of ['pvprac-rewards-v1:msa:8667ba71b85a4004af54457a9734eed7', 'pvprac-quests-v2:msa:8667ba71b85a4004af54457a9734eed7']) localStorage.removeItem(k) }); await page.reload(); await page.waitForTimeout(1200)
+  await nav('Rewards'); await page.waitForTimeout(400)
+  check('Rail order is Store, Clips, Rewards', await page.evaluate(() => { const l = [...document.querySelectorAll('.rail button')].map(b => b.getAttribute('aria-label')); return l.indexOf('Clips') === l.indexOf('Store') + 1 && l.indexOf('Rewards') === l.indexOf('Clips') + 1 && !l.includes('Quests') }))
+  await audit('Rewards')
+  check('Rewards page: coin balance, one daily reward, a 15-day ladder, no quests', await page.locator('.questpg .coinpill').count() === 1 && await page.locator('.rwcard').count() === 1 && await page.locator('.rwday').count() === 15 && await page.locator('.qcard').count() === 0 && /^Rewards$/.test(await page.locator('.wtitle').innerText()))
+  check('The reward ladder rises from 20 to 40 coins and stops at 40', await page.evaluate(() => { const v = [...document.querySelectorAll('.rwday b')].map(e => Number(e.textContent)); return v[0] === 20 && v[14] === 40 && v.every((x, i) => i === 0 || x >= v[i - 1]) && Math.max(...v) === 40 }))
   { const coins = async () => Number((await page.locator('.questpg .coinpill').innerText()).replace(/\D/g, ''))
     const c0 = await coins()
     await page.getByRole('button', { name: /^Claim \d+ coins$/ }).click(); await page.waitForTimeout(400)
     const c1 = await coins()
-    check('daily reward adds day-1 coins (20) once', c1 === c0 + 20 && await page.getByRole('button', { name: 'Come back tomorrow' }).isDisabled(), `${c0} -> ${c1}`)
-    await page.getByRole('button', { name: 'Come back tomorrow' }).click({ force: true, timeout: 1000 }).catch(() => {}); await page.waitForTimeout(200)
+    check('daily reward adds day-1 coins (20) once', c1 === c0 + 20 && await page.locator('.rwbtn').isDisabled(), `${c0} -> ${c1}`)
+    check('after claiming, a countdown of about 24 hours is shown (not "tomorrow")', /23h 5\dm|24h 00m/.test(await page.locator('.rwbtn').innerText()) && /Next reward in 2[34]h/.test(await page.locator('.rwtxt h2').innerText()))
+    await page.locator('.rwbtn').click({ force: true, timeout: 1000 }).catch(() => {}); await page.waitForTimeout(200)
     check('daily reward cannot be taken twice', await coins() === c1)
-    check('quests that were not done have no Claim button', await page.getByRole('button', { name: 'Claim', exact: true }).count() === 0)
-    await page.screenshot({ path: `${out}/quests.png`, fullPage: true })
-    // connect Discord (the mock answers like a running Discord app), then claim the 150 coins
-    await page.getByRole('button', { name: 'Connect', exact: true }).click(); await page.waitForTimeout(600)
-    check('Discord quest is done after Connect and shows the account', /Linked as Tester/.test(await page.locator('.qcard').filter({ hasText: 'Connect Discord' }).innerText()) && await page.getByRole('button', { name: 'Claim', exact: true }).count() === 1)
-    await page.getByRole('button', { name: 'Claim', exact: true }).click(); await page.waitForTimeout(400)
-    check('claiming the Discord quest adds 150 coins once', await coins() === c1 + 150 && await page.getByRole('button', { name: 'Claim', exact: true }).count() === 0)
-    check('Store shows the same balance', (await (async () => { await nav('Store'); return Number((await page.locator('.coinpill').first().innerText()).replace(/\D/g, '')) })()) === c1 + 150)
-    await nav('Quests'); await page.waitForTimeout(300)
-    check('claimed quest and daily reward survive leaving the page', await page.getByRole('button', { name: 'Claimed' }).count() === 1 && await page.getByRole('button', { name: 'Come back tomorrow' }).isDisabled())
-    await page.screenshot({ path: `${out}/quests-after.png`, fullPage: true }) }
+    await page.screenshot({ path: `${out}/rewards.png`, fullPage: true })
+    check('Store shows the same balance', (await (async () => { await nav('Store'); return Number((await page.locator('.coinpill').first().innerText()).replace(/\D/g, '')) })()) === c1)
+    await nav('Rewards'); await page.waitForTimeout(300)
+    check('the timer survives leaving the page', await page.locator('.rwbtn').isDisabled())
+    // the 24-hour rule, with the clock moved: 25 hours later the reward is back and the streak goes on (day 4 = 24 coins)
+    const key = 'pvprac-rewards-v1:msa:8667ba71b85a4004af54457a9734eed7'
+    const seed = async (streak, hoursAgo) => { await page.evaluate(([k, st, h]) => localStorage.setItem(k, JSON.stringify({ streak: st, lastClaimAt: Date.now() - h * 3600e3 })), [key, streak, hoursAgo]); await page.reload(); await page.waitForTimeout(1000); await nav('Rewards'); await page.waitForTimeout(300) }
+    await seed(3, 25)
+    check('25 hours after the last claim the reward is ready and the streak goes on (day 4 = 24 coins)', await page.getByRole('button', { name: 'Claim 24 coins' }).count() === 1 && /Day 3 streak/.test(await page.locator('.rwtxt small').innerText()))
+    await seed(3, 23)
+    check('23 hours after the last claim it is still waiting (about 1 hour left)', await page.locator('.rwbtn').isDisabled() && /Next reward in (0h )?[0-5]?\dm|Next reward in 1h 00m|Next reward in 0?\d?m/.test(await page.locator('.rwtxt h2').innerText()), await page.locator('.rwtxt h2').innerText())
+    await seed(8, 49)
+    check('after more than 48 hours the streak starts over (day 1 = 20 coins)', await page.getByRole('button', { name: 'Claim 20 coins' }).count() === 1 && /Start your streak/.test(await page.locator('.rwtxt small').innerText()))
+    await seed(40, 25)
+    check('from day 15 on the reward stays at 40 coins', await page.getByRole('button', { name: 'Claim 40 coins' }).count() === 1)
+    await seed(15, 30); await page.getByRole('button', { name: /^Claim \d+ coins$/ }).click(); await page.waitForTimeout(300)
+    check('claiming on day 16 adds exactly 40 coins and keeps counting', (await coins()) === c1 + 40 && await page.evaluate(k => JSON.parse(localStorage.getItem(k)).streak === 16, key))
+    // put a normal state back for the rest of the test
+    await page.evaluate(([k, c]) => { localStorage.setItem(k, JSON.stringify({ streak: 1, lastClaimAt: Date.now() - 3600e3 })); const sk = 'pvprac-store-v2:msa:8667ba71b85a4004af54457a9734eed7'; const st = JSON.parse(localStorage.getItem(sk) || '{}'); st.coins = c; localStorage.setItem(sk, JSON.stringify(st)) }, [key, c1])
+    await page.reload(); await page.waitForTimeout(900)
+    // link Discord from the profile (the mock answers like a running Discord app)
+    await nav('Home'); await page.locator('.hero .nametag').click(); await page.waitForTimeout(800)
+    await page.locator('.pp-dd').getByRole('button', { name: 'Link Discord' }).click(); await page.waitForTimeout(700)
+    check('Discord is linked from the profile page', /Tester/.test(await page.locator('.pp-dd').innerText()))
+  }
   // ---- 0.9.5: name tag opens the profile, coin button opens Quests, coins and cosmetics belong to the account
   { const switchTo = async name => { await page.locator('.top .acct').click(); await page.waitForTimeout(400); await page.locator('.listrow b').filter({ hasText: new RegExp(`^${name}$`) }).first().click(); await page.waitForTimeout(900) }
     const coinsOf = async sel => Number((await page.locator(sel).first().innerText()).replace(/\D/g, ''))
@@ -239,27 +259,29 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     const msaCoins = await coinsOf('.homebar .coinpill')
     check('Home coin pill is a button with the coin count and no "P" text', await page.locator('.homebar button.coinpill').count() === 1 && msaCoins > 0 && !/P/.test(await page.locator('.homebar .coinpill').innerText()), String(msaCoins))
     await page.screenshot({ path: `${out}/home-nametag.png` })
-    check('Linking Discord moved the Microsoft account\'s coins and quests to its Discord id', await page.evaluate(() => !!localStorage.getItem('pvprac-store-v2:dc:1') && !localStorage.getItem('pvprac-store-v2:msa:8667ba71b85a4004af54457a9734eed7') && !!localStorage.getItem('pvprac-quests-v2:dc:1') && !localStorage.getItem('pvprac-quests-v2:msa:8667ba71b85a4004af54457a9734eed7')))
-    check('Home has no greeting line and four stat chips on the hero', await page.locator('.hgreet').count() === 0 && await page.locator('.hstats span').count() === 4)
+    check('Linking Discord moved the Microsoft account\'s coins and daily reward to its Discord id', await page.evaluate(() => !!localStorage.getItem('pvprac-store-v2:dc:1') && !localStorage.getItem('pvprac-store-v2:msa:8667ba71b85a4004af54457a9734eed7') && !!localStorage.getItem('pvprac-rewards-v1:dc:1') && !localStorage.getItem('pvprac-rewards-v1:msa:8667ba71b85a4004af54457a9734eed7')))
+    check('Home has no greeting line, no stat chips on the hero and no week card', await page.locator('.hgreet').count() === 0 && await page.locator('.hstats').count() === 0 && await page.locator('.tweek').count() === 0 && await page.locator('.tquests').count() === 0)
     check('Home coin button sits inside the hero (top right)', await page.evaluate(() => { const h = document.querySelector('.hero').getBoundingClientRect(), c = document.querySelector('.hero .homebar .coinpill').getBoundingClientRect(); return c.right <= h.right && h.right - c.right < 40 && c.top - h.top < 40 }))
-    check('Home right column has the daily reward, quests and news', await page.locator('.today .tcard.daily').count() === 1 && await page.locator('.today .tquests .hq').count() === 3 && await page.locator('.today .tnews').count() === 1 && await page.locator('.today .tweek .hw').count() === 7)
-    check('Home daily reward is already claimed (earlier in this test)', /Come back tomorrow/.test(await page.locator('.hd-btn').innerText()) && await page.locator('.hd-days .hd').count() === 7)
+    check('Home right column has the daily reward and news only', await page.locator('.today .tcard.daily').count() === 1 && await page.locator('.today .tnews').count() === 1 && await page.locator('.today .tcard').count() === 1)
+    check('Home daily reward shows the countdown (claimed an hour ago in this test)', /Next in 2[23]h/.test(await page.locator('.hd-btn').innerText()) && await page.locator('.dr-ladder u').count() === 15 && await page.locator('.hd-btn').isDisabled())
     check('Account chip has no arrow', await page.locator('.top .acct .chev').count() === 0 && !/⌄/.test(await page.locator('.top .acct').innerText()))
     check('Name tag background is light and see-through (alpha < 0.6)', await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.hero .nametag')).backgroundColor; const m = c.match(/[\d.]+/g).map(Number); return m.length === 4 && m[3] < 0.6 && m[0] < 60 }))
     check('Last-played gear is the standard settings icon', await page.locator('.prow .nb.sq svg.lucide-settings').count() >= 1)
-    for (const pg of ['Home', 'Versions', 'Servers', 'Mods & Packs', 'Wardrobe', 'Store', 'Quests', 'Settings']) {
+    for (const pg of ['Home', 'Versions', 'Servers', 'Mods & Packs', 'Wardrobe', 'Store', 'Clips', 'Rewards', 'Settings']) {
       await nav(pg); await page.waitForTimeout(300)
       const g = await page.evaluate(() => { const r = document.querySelector('.rail').getBoundingClientRect(), c = document.querySelector('.pagewrap>.page, .pagefull>div').getBoundingClientRect(); return { left: Math.round(c.left - r.right), right: Math.round(window.innerWidth - c.right) } })
       check(`${pg}: content starts next to the rail (gap ${g.left}px) and reaches the right edge (${g.right}px)`, g.left <= 36 && g.right <= 40)
     }
     await nav('Home'); await page.waitForTimeout(300)
-    await page.evaluate(() => { const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const r = JSON.parse(localStorage.getItem('pvprac-stats-v1:a1') || '{}'); r.days = { [k]: 5400 }; r.launchMs = [6000, 8000]; r.launches = 2; localStorage.setItem('pvprac-stats-v1:a1', JSON.stringify(r)) })
+    // the launcher records launches and sessions itself; the profile reads them (the mock keeps them in the page's storage)
+    await page.evaluate(() => { const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; localStorage.setItem('__stats:a1', JSON.stringify({ since: Date.now(), launches: 2, launchMs: [6000, 8000], fastest: 6000, sessions: 1, sessionSec: 5400, longestSec: 5400, lastLaunch: Date.now(), byVersion: { '1.21.1': 2 }, days: { [k]: 5400 } })) })
     await page.reload(); await page.waitForTimeout(1300)
-    check('This week card shows the time played today and the bars follow it', /1h 30m played/.test(await page.locator('.tweek').innerText()) && await page.evaluate(() => { const u = document.querySelector('.hw.now u'); return !!u && parseFloat(u.style.height) === 100 }))
-    check('Hero chips show launches and the average launch time', /2\s*Launches/.test(await page.locator('.hstats').innerText()) && /7\.0 s/.test(await page.locator('.hstats').innerText()))
     await page.screenshot({ path: `${out}/home-new.png` })
     await page.locator('.hero .nametag').click(); await page.waitForTimeout(900)
     check('Clicking the name tag opens the Profile page', await page.locator('.ppg').count() === 1 && await page.locator('.pp-hero h1').innerText() === 'Steve_Test')
+    check('Profile shows the launches and the average launch time the launcher recorded', /2/.test(await page.locator('.pp-stat').nth(1).innerText()) && /7\.0 s/.test(await page.locator('.pp-stat').nth(2).innerText()), await page.locator('.pp-stat').nth(2).innerText())
+    await page.evaluate(() => window.__fire('stats:changed', { account: 'a1', stats: { since: Date.now(), launches: 3, launchMs: [6000, 8000, 7000], fastest: 6000, sessions: 2, sessionSec: 6000, longestSec: 5400, lastLaunch: Date.now(), byVersion: { '1.21.1': 3 }, days: {} } })); await page.waitForTimeout(300)
+    check('A new launch shows up on the profile at once, without reopening it', /3/.test(await page.locator('.pp-stat').nth(1).innerText()) && /2/.test(await page.locator('.pp-stat').nth(4).innerText()))
     check('Profile shows 6 stat cards (play time, launches, average, fastest, sessions, longest)', await page.locator('.pp-stat').count() === 6 && /play time/i.test(await page.locator('.pp-stat').first().innerText()))
     check('Profile shows launch chart, versions, wardrobe, coins and account cards', await page.locator('.pp-card').count() === 5)
     check('Profile shows the UUID in dashed form', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(await page.locator('.pp-uuid code').innerText()))
@@ -273,7 +295,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
       check(`Profile has no horizontal overflow at ${w}x${h}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)) }
     await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(400)
     await page.locator('.pp-hero .coinpill').click(); await page.waitForTimeout(700)
-    check('Coin button opens the Quests page', await page.locator('.questpg').count() === 1)
+    check('Coin button opens the Rewards page', await page.locator('.rwpg').count() === 1)
 
     // a launch is counted for the signed-in account (the mock fires the same events the launcher sends)
     await page.evaluate(() => { window.__fire('game:state', { profileId: 'p1', stage: 'running', label: 'Running', progress: null }) }); await page.waitForTimeout(300)
@@ -286,7 +308,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.screenshot({ path: `${out}/home-locked.png` })
     await nav('Store'); check('Store is locked behind Link Discord for that account', await page.locator('.lgate').count() === 1 && await page.locator('.ccard').count() === 0)
     await page.screenshot({ path: `${out}/store-locked.png` })
-    await nav('Quests'); check('Quests are locked for that account', await page.locator('.lgate').count() === 1 && await page.locator('.qcard').count() === 0)
+    await nav('Rewards'); check('Rewards are locked for that account', await page.locator('.lgate').count() === 1 && await page.locator('.rwcard').count() === 0)
     await nav('Wardrobe'); await page.getByRole('button', { name: /Inventory/ }).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400)
     check('Wardrobe inventory is locked for that account', await page.locator('.lgate').count() >= 1)
     await page.screenshot({ path: `${out}/wardrobe-locked.png` })
@@ -302,8 +324,8 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('After linking, the Store opens with an empty wallet that is not the Microsoft account\'s', await page.locator('.ccard').count() > 0 && await coinsOf('.coinpill') === 0 && msaCoins > 0, `${await coinsOf('.coinpill')} vs ${msaCoins}`)
     await nav('Wardrobe'); await page.getByRole('button', { name: /Inventory/ }).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400)
     check('Linked offline account has no premium cosmetics (only free items)', await page.locator('.lgate').count() === 0 && await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-store-v2:dc:2') || 'null'); return !s || (s.coins === 0 && !s.owned.includes('cloak-fire') && !s.owned.includes('hat-vampire')) }))
-    await nav('Quests'); check('Linked account sees quests with its own coins', await page.locator('.qcard').count() === 11 && await coinsOf('.questpg .coinpill') === 0)
-    await page.screenshot({ path: `${out}/quests-linked.png`, fullPage: true })
+    await nav('Rewards'); check('Linked account sees the daily reward with its own coins', await page.locator('.rwcard').count() === 1 && await coinsOf('.questpg .coinpill') === 0)
+    await page.screenshot({ path: `${out}/rewards-linked.png`, fullPage: true })
 
     // unlink from the profile locks it again
     await nav('Home'); await page.locator('.hero .nametag').click(); await page.waitForTimeout(800)
@@ -412,6 +434,74 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await nav('Servers')
   await audit('Servers')
   await page.waitForTimeout(400); await page.screenshot({ path: `${out}/servers-spacing.png` })
+  // ---- 0.9.8: servers can be shared with other players
+  try {
+    const all = { start: true, stop: true, restart: true, console: true, commands: true, files: true, backups: true }
+    const shared = (over = {}) => ({ shared: true, membership: 'owner', isOwner: true, me: { uid: 'u1', name: 'Steve_Test' }, perms: all, owner: { uid: 'u1', name: 'Steve_Test' }, name: 'My server',
+      members: [{ uid: 'u2aaaaaaaaaaaaaaaa', name: 'Alex', status: 'active', perms: { ...all, restart: false, commands: false, files: false, backups: false }, joined: 1 }], requests: [{ uid: 'u3bbbbbbbbbbbbbbbb', name: 'Sam', at: 1 }], lock: null, waiting: false, folder: 'C:/Sync/PvpRac Server - My server', ...over })
+    check('Servers has a Join shared server button', await page.getByRole('button', { name: /Join shared server/ }).count() === 1)
+    await page.getByRole('button', { name: 'Share', exact: true }).click(); await page.waitForTimeout(400)
+    check('A server that is not shared offers to be shared through a synced folder', /Share this server/.test(await page.locator('.shr-card h3').innerText()) && await page.getByRole('button', { name: /Choose a synced folder/ }).count() === 1)
+    await page.screenshot({ path: `${out}/servers-share.png` })
+    await audit('Servers: share tab')
+    await page.evaluate(s => localStorage.setItem('__share', JSON.stringify(s)), shared())
+    await nav('Home'); await nav('Servers'); await page.getByRole('button', { name: 'Sharing', exact: true }).click(); await page.waitForTimeout(500)
+    check('Owner sees the member list with seven permission switches and a request to accept', await page.locator('.shr-member').count() === 1 && await page.locator('.shr-member .shr-perm').count() === 7 && await page.locator('.shr-sec[aria-label=Requests] .shr-row').count() === 1 && await page.getByRole('button', { name: /Accept/ }).count() === 1)
+    await page.screenshot({ path: `${out}/servers-shared-owner.png`, fullPage: true })
+    await audit('Servers: owner sharing')
+    await page.getByRole('switch', { name: 'Alex: Restart' }).click(); await page.waitForTimeout(300)
+    check('Changing a switch saves the permission', await page.evaluate(() => (window.__calls || []).includes('share:setMember')))
+    await page.getByRole('button', { name: /Remove/ }).first().click(); await page.waitForTimeout(300)
+    check('Removing a member asks first (red cross, green tick)', await page.getByRole('alertdialog').count() === 1 && /Remove this player/.test(await page.getByRole('alertdialog').innerText()) && await page.locator('.cfm-btn.no svg').count() === 1 && await page.locator('.cfm-btn.yes svg').count() === 1)
+    await page.keyboard.press('Escape'); await page.waitForTimeout(250)
+    check('Escape answers no', await page.getByRole('alertdialog').count() === 0 && await page.locator('.shr-member').count() === 1)
+    // a member with fewer rights, while the server runs on someone else's PC
+    await page.evaluate(s => localStorage.setItem('__share', JSON.stringify(s)), shared({ membership: 'member', isOwner: false, me: { uid: 'u2aaaaaaaaaaaaaaaa', name: 'Alex' }, perms: { ...all, start: false, files: false, commands: false, backups: false }, requests: [], lock: { holder: 'Steve_Test', uid: 'u1', live: true, mine: false, since: Date.now() } }))
+    await nav('Home'); await nav('Servers'); await page.waitForTimeout(600)
+    check('A server running on another PC says whose PC it runs on', /Running on Steve_Test's PC/.test(await page.locator('h1').first().evaluate(h => h.parentElement.parentElement.innerText)))
+    check('Start is off (no permission, and it runs elsewhere); Stop works; Restart becomes "Move here"', await page.getByRole('button', { name: /^Start$/ }).isDisabled() && await page.getByRole('button', { name: /^Stop$/ }).isEnabled() && await page.getByRole('button', { name: /Move here/ }).isEnabled())
+    await page.getByRole('button', { name: 'Files', exact: true }).click(); await page.waitForTimeout(300)
+    check('The Files tab says the owner has not allowed it', /not allowed you to use the files/.test(await page.locator('section').last().innerText()))
+    await page.screenshot({ path: `${out}/servers-shared-member.png` })
+    await page.evaluate(() => localStorage.removeItem('__share'))
+  } catch (e) { report.push('server sharing: ' + e.message.split('\n')[0]) }
+  // ---- 0.9.8: Clips
+  try {
+    await nav('Clips'); await page.waitForTimeout(500)
+    check('Clips lists the recorded videos', await page.locator('.clipcard').count() === 2 && /2 clips/.test(await page.locator('.clip-head p').innerText()))
+    await audit('Clips')
+    await hoverCheck('Clips: card', page.locator('.clipcard'))
+    await page.screenshot({ path: `${out}/clips.png` })
+    await page.locator('.clipcard').first().click(); await page.waitForTimeout(500)
+    check('A clip opens a player with play, volume, seek and trim handles, share and delete', await page.locator('.cp video').count() === 1 && await page.getByRole('button', { name: 'Play', exact: true }).count() >= 1 && await page.getByRole('slider', { name: 'Volume' }).count() === 1 && await page.getByRole('slider', { name: 'Trim start' }).count() === 1 && await page.getByRole('slider', { name: 'Trim end' }).count() === 1 && await page.getByRole('button', { name: /Share link/ }).count() === 1 && await page.getByRole('button', { name: /Delete/ }).count() === 1)
+    await page.locator('.cp-vol').fill('40'); await page.waitForTimeout(200)
+    check('The volume is remembered', await page.evaluate(() => localStorage.getItem('pvprac-clip-vol')) === '0.4')
+    await page.screenshot({ path: `${out}/clip-player.png` })
+    await page.getByRole('button', { name: /Share link/ }).click(); await page.waitForTimeout(400)
+    check('Share link gives a pvprac:// link (it opens once sharing is connected)', /Link copied|pvprac:\/\/clip\//.test(await page.locator('#toasts').innerText()))
+    await page.getByRole('button', { name: /Delete/ }).click(); await page.waitForTimeout(300)
+    check('Deleting a clip asks first', await page.getByRole('alertdialog').count() === 1 && /Delete this clip/.test(await page.getByRole('alertdialog').innerText()))
+    await page.keyboard.press('Escape'); await page.waitForTimeout(250)
+    check('Escape answers no and the player stays open', await page.getByRole('alertdialog').count() === 0 && await page.locator('.cp').count() === 1)
+    await page.getByRole('button', { name: /Delete/ }).click(); await page.waitForTimeout(250)
+    await page.getByRole('button', { name: /Yes, delete/ }).click(); await page.waitForTimeout(500)
+    check('Yes deletes the clip and closes the player', await page.locator('.cp').count() === 0 && await page.locator('.clipcard').count() === 1 && await page.evaluate(() => (window.__calls || []).includes('clips:delete')))
+    await page.locator('.clipcard').first().click(); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(250)
+    check('Escape closes the player', await page.locator('.cp').count() === 0)
+  } catch (e) { report.push('clips: ' + e.message.split('\n')[0]) }
+  // ---- 0.9.8: no launch overlay, and Play turns into "Launch another" while the game runs
+  try {
+    await nav('Home'); await page.waitForTimeout(300)
+    await page.evaluate(() => window.__fire('game:state', { profileId: 'p1', stage: 'game', label: 'Starting Fabric 1.21.1', progress: 0.5 })); await page.waitForTimeout(400)
+    check('No launch overlay covers the launcher while the game starts', await page.locator('.launchfx').count() === 0 && await page.getByText(/^Launching /).count() === 0)
+    check('While it starts, the Play button says Starting and cannot be pressed', /Starting|%/.test(await page.locator('.prow').first().locator('.btn-green').innerText()) && await page.locator('.prow').first().locator('.btn-green').isDisabled())
+    await page.evaluate(() => window.__fire('game:state', { profileId: 'p1', stage: 'running', label: 'Playing', progress: null })); await page.waitForTimeout(500)
+    check('When the game runs, the Play button becomes "Launch another" and Stop sits next to it', await page.getByRole('button', { name: /Launch another instance/ }).count() >= 1 && await page.getByRole('button', { name: /^Stop/ }).count() >= 1)
+    await page.screenshot({ path: `${out}/home-running.png` })
+    await page.getByRole('button', { name: /Launch another instance/ }).first().click(); await page.waitForTimeout(300)
+    check('Pressing it launches another copy (not a second normal launch)', await page.evaluate(() => (window.__calls || []).includes('game:launchAnother')))
+    await page.evaluate(() => window.__fire('game:state', { profileId: 'p1', stage: 'idle', label: '', progress: null })); await page.waitForTimeout(400)
+  } catch (e) { report.push('launch overlay: ' + e.message.split('\n')[0]) }
   // Create version dialog: the "Other versions" dropdown is grey on hover and open, and there is no Name field (names are generated)
   try {
     await nav('Versions'); await page.getByRole('button', { name: 'New version' }).first().click(); await page.waitForTimeout(500)

@@ -5,15 +5,13 @@ import { Rail } from './components/Rail'
 import type { Page } from './components/TitleBar'
 import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
-import { Icon, Logo } from './components/Icon'
+import { Icon } from './components/Icon'
 import { Home, HeroVideo, useSkin } from './pages/Home'
 import { useNews, SHOW_NEWS } from './lib/news'
 import { useNocturne } from './lib/prefs'
 import { toast, useToast } from './lib/toast'
 import { BigTip } from './components/BigTip'
-import { track } from './lib/quests'
 import { setActiveAccount } from './lib/identity'
-import { markPlay, useLaunchTracking } from './lib/stats'
 const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
 const AccountDialog = lazy(() => import('./components/AccountDialog').then(m => ({ default: m.AccountDialog })))
 const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => ({ default: m.CreateProfile })))
@@ -26,7 +24,8 @@ const Store = lazy(() => import('./pages/Store').then(m => ({ default: m.Store }
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then(m => ({ default: m.Wardrobe })))
 const Practice = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Practice })))
 const PlayerProfile = lazy(() => import('./pages/PlayerProfile').then(m => ({ default: m.PlayerProfile })))
-const Quests = lazy(() => import('./pages/Quests').then(m => ({ default: m.Quests })))
+const Rewards = lazy(() => import('./pages/Rewards').then(m => ({ default: m.Rewards })))
+const Clips = lazy(() => import('./pages/Clips').then(m => ({ default: m.Clips })))
 const InGame = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.InGame })))
 const ClientMods = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.ClientMods })))
 const HudEditor = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.HudEditor })))
@@ -49,7 +48,6 @@ export default function App() {
   const [browseSeed, setBrowseSeed] = useState('')
   const [crash, setCrash] = useState<CrashAnalysis | null>(null)
   const message = useToast()
-  const [hidden, setHidden] = useState('')
   const [nz] = useNocturne()
   useEffect(() => { document.documentElement.style.setProperty('--tint', String(nz.tint / 100)) }, [nz.tint])
 
@@ -68,16 +66,14 @@ export default function App() {
       if (st.stage === 'assets' && !(prev && LAUNCHING.includes(prev))) return
       lastStage.current[st.profileId] = st.stage
       setStates(m => ({ ...m, [st.profileId]: st }))
-      if (st.stage === 'running' && prev !== 'running') track('launch')   // counts a launch when the game really opened, not when Play was pressed
-      if (st.stage === 'running' || st.stage === 'idle') void refresh()
+      // Play time is saved by the launcher the moment the game closes (whether it closed cleanly or not): show it straight away.
+      if (st.stage === 'running' || st.stage === 'idle' || st.stage === 'error') void refresh()
     })
   }, [refresh])
   useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
   useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('global-search')?.focus() } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
   useEffect(() => { document.documentElement.classList.toggle('game-running', gameRunning) }, [gameRunning])
-  // Play time for the quests: one minute is counted for every minute the game stays open.
-  useEffect(() => { if (!gameRunning) return; const t = setInterval(() => track('minute'), 60000); return () => clearInterval(t) }, [gameRunning])
   useEffect(() => {
     if (!settings) return
     { const z = settings.uiScale ?? 100; if (z === 100) document.documentElement.style.removeProperty('zoom'); else document.documentElement.style.zoom = String(z / 100) }
@@ -93,7 +89,8 @@ export default function App() {
   const accountSkin = useSkin(activeAccount)
   // Coins, cosmetics and quest progress belong to the signed-in identity: a Microsoft account, or the Discord account linked to an offline one.
   useLayoutEffect(() => { setActiveAccount(activeAccount, accounts) }, [activeAccount, accounts])
-  useLaunchTracking(states, profiles, activeAccount?.id ?? null)
+  // Shared servers recognise people by their account's UID (its UUID) and name.
+  useEffect(() => { void window.api.share.setMe(activeAccount?.uuid ?? '', activeAccount?.name ?? '').catch(() => undefined) }, [activeAccount?.uuid, activeAccount?.name])
   if (!settings) return null
   const account = accounts.find(a => a.id === settings.selectedAccount) ?? null
   const selected = profiles.find(p => p.id === settings.profile)?.id ?? profiles[0]?.id ?? ''
@@ -101,10 +98,10 @@ export default function App() {
 
   const play = (id: string) => {
     if (!account) { setAccountDialog(true); toast('Sign in to play'); return }
+    if (states[id]?.stage === 'running') { void window.api.game.launchAnother(id); toast('Starting another copy…'); return }   // the Play button becomes "launch another instance" while the game runs
     if (isBusy(states[id])) return
     setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
-    setHidden('')
-    lastStage.current[id] = 'account'; markPlay(id, account.id)
+    lastStage.current[id] = 'account'
     void window.api.game.launch(id)
   }
   const openProfile = (id: string, tab: 'content' | 'worlds' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
@@ -127,12 +124,13 @@ export default function App() {
             <main className={`pagewrap${page === 'home' ? ' homelock' : ''}`}>
               {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} gameRunning={gameRunning} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
-                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onProfile={() => go('player')} onQuests={() => go('quests')} onIngame={() => go('ingame')} />}
+                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onProfile={() => go('player')} onRewards={() => go('rewards')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
               {page === 'wardrobe' && <Wardrobe account={account} />}
               {page === 'store' && <Store account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
-              {page === 'quests' && <Quests account={account} onPage={go} />}
+              {page === 'rewards' && <Rewards account={account} />}
+              {page === 'clips' && <Clips />}
               {page === 'player' && <PlayerProfile account={account} profiles={profiles} onPage={go} onOpenProfile={openProfile} />}
               {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}
               {page === 'gamemods' && <ClientMods onPage={go} />}
@@ -151,17 +149,6 @@ export default function App() {
         {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onBrowse={() => { setCreateDialog(false); setBrowseSeed(''); setBrowseId(selected); go('browse') }} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}
       </Suspense>
       {bell && <Notifications onClose={() => setBell(false)} onCreate={v => { setBell(false); newVersion(v) }} />}
-      {(() => {
-        const st = Object.values(states).find(x => LAUNCHING.includes(x.stage))
-        if (!st || hidden === st.profileId) return null
-        const name = profiles.find(p => p.id === st.profileId)?.name ?? ''
-        return (
-          <div className="launchfx" role="status" aria-live="polite">
-            <div className="box"><Logo /><h2>Launching {name}</h2><p className="muted">{st.label}{st.detail ? ` · ${st.detail}` : ''}</p>
-              <div className="progress">{st.progress == null ? <i className="indeterminate" style={{ width: '40%' }} /> : <i style={{ width: `${Math.round(st.progress * 100)}%` }} />}</div>
-              <div><Btn className="sm" onClick={() => setHidden(st.profileId)}>Hide</Btn></div></div>
-          </div>)
-      })()}
       <div id="toasts">{message && <div className="toast" role="status">{message}</div>}</div>
     </div>
   )

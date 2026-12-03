@@ -1,5 +1,4 @@
 import { NSelect } from './NSelect'
-import { track } from '../lib/quests'
 import { useEffect, useMemo, useState } from 'react'
 import type { AnyWorld, McVersionInfo, Profile } from '@shared/types'
 import { allBanners } from '../lib/banners'
@@ -57,7 +56,6 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrows
       if (picks.length) { try { await window.api.profiles.copyWorlds(p.id, picks) } catch { /* the version exists; worlds can be copied again later */ } }
       // Remembered per version so the launcher can honour it; stored only on this device.
       try { if (loader === 'fabric' && !withClient) localStorage.setItem(`pvprac-noclient:${p.id}`, '1') } catch { /* storage unavailable */ }
-      track('version')
       onCreated(p)
     } catch (e) { setError(clean(e)); setBusy(false) }
   }

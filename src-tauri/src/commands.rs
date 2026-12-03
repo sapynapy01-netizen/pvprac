@@ -1,5 +1,5 @@
 //! One dispatcher that mirrors the old Electron `ipcMain.handle(...)` channel names, so the UI code did not have to change.
-use crate::{auth, crash, discord, java, launcher, meta, modhelper, profiles, servers, store};
+use crate::{auth, crash, discord, java, launcher, meta, modhelper, profiles, servers, share, store};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt as _;
@@ -174,6 +174,13 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
             std::fs::write(&file, text).map_err(|e| e.to_string())?;
             open_path(&app, &dir.to_string_lossy())
         }
+        // ---- clips
+        "clips:list" => ok(crate::clips::list(&app)),
+        "clips:delete" => { crate::clips::delete(&s(a, 0))?; Ok(Value::Null) }
+        "clips:setTrim" => { let (st, en) = (v(a, 1).as_f64(), v(a, 2).as_f64()); crate::clips::set_trim(&s(a, 0), st, en)?; Ok(Value::Null) }
+        "clips:openFolder" => { let d = crate::clips::dir(); let _ = std::fs::create_dir_all(&d); open_path(&app, &d.to_string_lossy()) }
+        "stats:get" => ok(crate::stats::get(&s(a, 0))),
+        "stats:import" => ok(crate::stats::import(&s(a, 0), v(a, 1))),
         "game:kill" => { launcher::kill_game(&s(a, 0)); Ok(Value::Null) }
         "gamelog:get" => ok(launcher::get_log(&s(a, 0))),
         "gamelog:open" => { let id = s(a, 0); let name = profiles::get(&id).map(|p| p.name).unwrap_or(id.clone()); launcher::open_log_window(&app, &id, &name); Ok(Value::Null) }
@@ -199,6 +206,27 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "win:close" => { if let Some(w) = app.get_webview_window("main") { let _ = w.close(); } Ok(Value::Null) }
 
         c if c.starts_with("srv:") => server_call(&app, c, a).await,
+        c if c.starts_with("share:") => share_call(&app, c, a).await,
+        other => Err(format!("Unknown call: {other}")),
+    }
+}
+
+async fn share_call(app: &AppHandle, ch: &str, a: &[Value]) -> Result<Value, String> {
+    let id = s(a, 0);
+    match ch {
+        "share:setMe" => { share::set_me(&s(a, 0), &s(a, 1)); Ok(Value::Null) }
+        "share:status" => ok(share::status(&id)),
+        "share:pickFolder" => {
+            let app2 = app.clone();
+            let picked = tokio::task::spawn_blocking(move || app2.dialog().file().blocking_pick_folder()).await.map_err(|e| e.to_string())?;
+            ok(picked.and_then(|p| p.into_path().ok()).map(|p| p.to_string_lossy().to_string()))
+        }
+        "share:enable" => ok(share::enable(&id, &s(a, 1)).await?),
+        "share:join" => ok(share::join(&s(a, 0))?),
+        "share:setMember" => ok(share::set_member(&id, &s(a, 1), &v(a, 2))?),
+        "share:removeMember" => ok(share::remove_member(&id, &s(a, 1))?),
+        "share:leave" => { share::leave(&id)?; Ok(Value::Null) }
+        "share:unshare" => ok(share::unshare(&id)?),
         other => Err(format!("Unknown call: {other}")),
     }
 }
@@ -213,18 +241,24 @@ async fn server_call(app: &AppHandle, ch: &str, a: &[Value]) -> Result<Value, St
         "srv:remove" => { servers::remove(&id)?; Ok(Value::Null) }
         "srv:retrySetup" => { servers::retry_setup(&id).await?; Ok(Value::Null) }
         "srv:changeVersion" => { servers::change_version(&id, &s(a, 1), &s(a, 2)).await?; Ok(Value::Null) }
-        "srv:start" => { servers::start(&id).await?; Ok(Value::Null) }
-        "srv:stop" => { servers::stop(&id); Ok(Value::Null) }
-        "srv:restart" => { servers::restart(&id).await?; Ok(Value::Null) }
-        "srv:kill" => { servers::kill(&id); Ok(Value::Null) }
-        "srv:command" => { servers::command(&id, &s(a, 1)); Ok(Value::Null) }
-        "srv:log" => ok(servers::log_of(&id)),
+        "srv:start" => { share::allow_any(&id, &["start", "restart"])?; servers::start(&id).await?; Ok(Value::Null) }
+        "srv:stop" => { if let share::Route::Local = share::route(&id, "stop", "")? { servers::stop(&id); } Ok(Value::Null) }
+        "srv:restart" => { if let share::Route::Local = share::route(&id, "restart", "")? { servers::restart(&id).await?; } Ok(Value::Null) }
+        "srv:kill" => { share::allow(&id, "stop")?; servers::kill(&id); Ok(Value::Null) }
+        "srv:command" => { if let share::Route::Local = share::route(&id, "cmd", &s(a, 1))? { servers::command(&id, &s(a, 1)); } Ok(Value::Null) }
+        "srv:log" => {
+            if share::is_shared(&id) {
+                share::allow(&id, "console")?;
+                if servers::state(&id) == "stopped" { let l = share::console(&id)?; if !l.is_empty() { return ok(l); } }
+            }
+            ok(servers::log_of(&id))
+        }
         "srv:metrics" => servers::metrics(&id).await,
-        "srv:files:list" => servers::list_dir(&id, &s(a, 1)),
-        "srv:files:read" => ok(servers::read_text(&id, &s(a, 1))?),
-        "srv:files:write" => { servers::write_text(&id, &s(a, 1), &s(a, 2))?; Ok(Value::Null) }
-        "srv:files:delete" => { servers::delete_entry(&id, &s(a, 1))?; Ok(Value::Null) }
-        "srv:files:rename" => { servers::rename_entry(&id, &s(a, 1), &s(a, 2))?; Ok(Value::Null) }
+        "srv:files:list" => { share::allow(&id, "files")?; servers::list_dir(&id, &s(a, 1)) }
+        "srv:files:read" => { share::allow(&id, "files")?; ok(servers::read_text(&id, &s(a, 1))?) }
+        "srv:files:write" => { share::allow(&id, "files")?; servers::write_text(&id, &s(a, 1), &s(a, 2))?; Ok(Value::Null) }
+        "srv:files:delete" => { share::allow(&id, "files")?; servers::delete_entry(&id, &s(a, 1))?; Ok(Value::Null) }
+        "srv:files:rename" => { share::allow(&id, "files")?; servers::rename_entry(&id, &s(a, 1), &s(a, 2))?; Ok(Value::Null) }
         "srv:files:add" => {
             let exts: Vec<String> = a.get(2).and_then(|x| x.as_array()).map(|x| x.iter().filter_map(|e| e.as_str().map(String::from)).collect()).unwrap_or_default();
             let app2 = app.clone();
@@ -240,11 +274,11 @@ async fn server_call(app: &AppHandle, ch: &str, a: &[Value]) -> Result<Value, St
         "srv:files:download" => ok(servers::download_into(&id, &s(a, 1), &s(a, 2)).await?),
         "srv:openFolder" => { let rel = s(a, 1); let d = if rel.is_empty() { servers::server_dir(&id) } else { servers::server_dir(&id).join(rel) }; open_path(app, &d.to_string_lossy()) }
         "srv:props:get" => ok(servers::get_props(&id)),
-        "srv:props:set" => ok(servers::set_server_prop(&id, &s(a, 1), &s(a, 2))?),
+        "srv:props:set" => { share::allow(&id, "files")?; ok(servers::set_server_prop(&id, &s(a, 1), &s(a, 2))?) }
         "srv:backups:list" => Ok(servers::list_backups(&id)),
-        "srv:backups:create" => ok(servers::create_backup(&id).await?),
-        "srv:backups:restore" => { servers::restore_backup(&id, &s(a, 1)).await?; Ok(Value::Null) }
-        "srv:backups:delete" => { servers::delete_backup(&id, &s(a, 1))?; Ok(Value::Null) }
+        "srv:backups:create" => { share::allow(&id, "backups")?; ok(servers::create_backup(&id).await?) }
+        "srv:backups:restore" => { share::allow(&id, "backups")?; servers::restore_backup(&id, &s(a, 1)).await?; Ok(Value::Null) }
+        "srv:backups:delete" => { share::allow(&id, "backups")?; servers::delete_backup(&id, &s(a, 1))?; Ok(Value::Null) }
         "srv:address" => {
             // Connecting a UDP socket sends nothing; it just lets the OS pick the LAN interface.
             let lan = std::net::UdpSocket::bind("0.0.0.0:0").ok().and_then(|sk| { sk.connect("8.8.8.8:80").ok()?; sk.local_addr().ok() }).map(|ad| ad.ip().to_string());

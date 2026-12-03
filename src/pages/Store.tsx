@@ -11,7 +11,6 @@ import { NModel } from '../components/NModel'
 import { useSkin } from './Home'
 import { useIdentity } from '../lib/identity'
 import { toast } from '../lib/toast'
-import { track } from '../lib/quests'
 import type { Page } from '../components/TitleBar'
 
 export { Coin }
@@ -45,7 +44,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
 
   const doBuy = (c: Cosmetic) => {
     const r = buy(c.id)
-    if (r === 'ok') { track('buy'); toast(`${c.name} added to your wardrobe`) }
+    if (r === 'ok') { toast(`${c.name} added to your wardrobe`) }
     else if (r === 'coins') toast('Not enough coins')
     else if (r === 'locked') toast('Link Discord to buy items')
   }
@@ -83,7 +82,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
             <div className="sdrar"><span><b>{RARITY[open.rarity].label}</b></span><span>Visible to PvpRac users only</span><span>Works on every Java Edition version</span></div>
             {!owned(open.id) && <div className="sdprice">{open.price === 0 ? 'Free' : <><Coin size={28} />{open.price.toLocaleString()}</>}</div>}
             {owned(open.id)
-              ? <Btn v="primary" className="big" disabled={equippedNow} onClick={() => { saveEquipped({ ...st.equipped, [open.cat]: open.id }); track('equip'); toast(`${open.name} equipped`) }}>{equippedNow ? 'Equipped' : 'Equip'}</Btn>
+              ? <Btn v="primary" className="big" disabled={equippedNow} onClick={() => { saveEquipped({ ...st.equipped, [open.cat]: open.id }); toast(`${open.name} equipped`) }}>{equippedNow ? 'Equipped' : 'Equip'}</Btn>
               : <Btn v="primary" className="big" onClick={() => doBuy(open)}>{open.price === 0 ? 'Get' : 'Buy'}</Btn>}
             {equippedNow && <Btn className="big" onClick={() => { const e = { ...st.equipped }; delete e[open.cat]; saveEquipped(e) }}>Remove</Btn>}
             <Btn className="big" onClick={() => onPage('wardrobe')}>Open wardrobe</Btn>

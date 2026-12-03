@@ -24,9 +24,9 @@ export function ProfileRow({ p, state, big, onLaunch, onOpen, onPin }: {
           : p.pinned ? <span className="star"> ★</span> : null}</h3>
         <small>{[profileSubtitle(p), running ? 'Running now' : p.lastPlayed ? timeAgo(p.lastPlayed) : pl ? '' : 'Not played yet', pl].filter(Boolean).join(' · ')}</small>
       </div>
-      {running
-        ? <><Btn className="big" onClick={() => void window.api.game.launchAnother(p.id)}><Icon name="plus" /> Another</Btn><Btn v="primary" className="big" onClick={() => void window.api.game.kill(p.id)}>■ Stop</Btn></>
-        : <PlayButton state={state} onClick={onLaunch} className={big ? 'h-[50px] min-w-[150px]' : 'h-[44px] min-w-[130px]'} label={`Play ${p.name}`} idleText="Play" />}
+      {/* While the game runs the Play button becomes "Launch another" (a second copy), and Stop sits beside it. */}
+      <PlayButton state={state} onClick={onLaunch} className={big ? 'h-[50px] min-w-[150px]' : 'h-[44px] min-w-[130px]'} label={`Play ${p.name}`} idleText="Play" />
+      {running && <Btn v="primary" className="big" aria-label={`Stop ${p.name}`} onClick={() => void window.api.game.kill(p.id)}>■ Stop</Btn>}
       <Btn className="big sq" aria-label={`${p.name} settings`} title="Version settings" onClick={onOpen}><Icon name="settings" /></Btn>
     </div>)
 }

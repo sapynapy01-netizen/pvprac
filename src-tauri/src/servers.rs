@@ -16,7 +16,12 @@ use tokio::{io::{AsyncBufReadExt, AsyncWriteExt, BufReader}, process::Command, s
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
-pub struct Hosted { pub id: String, pub name: String, pub kind: String, pub mc_version: String, pub ram_mb: u64, pub port: u16, pub jvm_args: String }
+pub struct Hosted {
+    pub id: String, pub name: String, pub kind: String, pub mc_version: String, pub ram_mb: u64, pub port: u16, pub jvm_args: String,
+    /// Where the server's files are when they are not in the launcher's own servers folder (a shared server lives in a synced folder).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dir: Option<String>,
+}
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 pub fn init(app: AppHandle) { let _ = APP.set(app); }
@@ -26,11 +31,43 @@ fn emit(ch: &str, v: Value) { if let Some(a) = APP.get() { let _ = a.emit(ch, v)
 // ------------------------------------------------------------------ storage
 fn file() -> PathBuf { store::user_dir().join("servers.json") }
 fn root() -> PathBuf { store::game_dir().join("servers") }
-pub fn server_dir(id: &str) -> PathBuf { root().join(id) }
+pub fn server_dir(id: &str) -> PathBuf { match get(id).ok().and_then(|s| s.dir) { Some(d) => PathBuf::from(d), None => root().join(id) } }
 static LOCK: Mutex<()> = Mutex::new(());
 pub fn list() -> Vec<Hosted> { store::read_json(&file()).unwrap_or_default() }
 fn write_all(l: &[Hosted]) { let _ = store::atomic_write(&file(), serde_json::to_string_pretty(l).unwrap_or_default().as_bytes()); }
 fn get(id: &str) -> Result<Hosted, String> { list().into_iter().find(|s| s.id == id).ok_or("That server no longer exists.".into()) }
+pub fn get_pub(id: &str) -> Result<Hosted, String> { get(id) }
+pub fn state(id: &str) -> String { state_of(id) }
+/// A line in the server's console that comes from the launcher itself.
+pub fn note(id: &str, line: &str) { push_line(id, line) }
+/// Points a server at a different folder (or back at the launcher's own folder with `None`).
+pub fn set_dir(id: &str, dir: Option<String>) -> Result<(), String> {
+    let _g = LOCK.lock().unwrap();
+    let mut all = list();
+    let Some(s) = all.iter_mut().find(|s| s.id == id) else { return Err("That server no longer exists.".into()) };
+    s.dir = dir;
+    write_all(&all);
+    Ok(())
+}
+/// Adds a server that lives in someone else's shared folder to this PC's list.
+pub fn register_shared(id: &str, name: &str, kind: &str, mc: &str, ram_mb: u64, port: u16, dir: &str) -> Result<(), String> {
+    let _g = LOCK.lock().unwrap();
+    let mut all = list();
+    if all.iter().any(|s| s.id == id) { return Err("You already added this shared server.".into()); }
+    let mut p = if port == 0 { 25565 } else { port };
+    while all.iter().any(|s| s.port == p) { p += 1; }
+    all.push(Hosted { id: id.into(), name: name.chars().take(32).collect(), kind: kind.into(), mc_version: mc.into(), ram_mb: ram_mb.max(1024), port: p, jvm_args: String::new(), dir: Some(dir.into()) });
+    write_all(&all);
+    Ok(())
+}
+/// Takes a server off this PC's list without touching its files.
+pub fn unregister(id: &str) -> Result<(), String> {
+    let _g = LOCK.lock().unwrap();
+    let all: Vec<Hosted> = list().into_iter().filter(|s| s.id != id).collect();
+    write_all(&all);
+    procs().lock().unwrap().remove(id);
+    Ok(())
+}
 
 // ------------------------------------------------------------------ process table
 #[derive(Default)]
@@ -182,7 +219,7 @@ pub fn create(input: &Value) -> Result<Hosted, String> {
     let mut port = 25565u16;
     while l.iter().any(|s| s.port == port) { port += 1; }
     let s = Hosted { id, name, kind: input["kind"].as_str().unwrap_or("paper").into(), mc_version: input["mcVersion"].as_str().unwrap_or("").into(),
-        ram_mb: input["ramMb"].as_u64().unwrap_or(3072).max(1024), port, jvm_args: String::new() };
+        ram_mb: input["ramMb"].as_u64().unwrap_or(3072).max(1024), port, jvm_args: String::new(), dir: None };
     let mut all = l; all.push(s.clone()); write_all(&all);
     let s2 = s.clone();
     tauri::async_runtime::spawn(async move { if let Err(e) = provision(s2).await { crate::log(&format!("server setup failed: {e}")); } });
@@ -204,10 +241,13 @@ pub fn update(id: &str, patch: &Value) -> Result<Hosted, String> {
 pub fn remove(id: &str) -> Result<(), String> {
     if state_of(id) != "stopped" { return Err("Stop the server first.".into()); }
     let _g = LOCK.lock().unwrap();
+    let custom = get(id).map(|s| s.dir.is_some()).unwrap_or(false);
+    let dir = server_dir(id);
     let all: Vec<Hosted> = list().into_iter().filter(|s| s.id != id).collect();
     write_all(&all);
     procs().lock().unwrap().remove(id);
-    let _ = fs::remove_dir_all(server_dir(id));
+    // A server that lives in a shared folder is only taken off this PC's list: its files belong to everyone who shares it.
+    if !custom { let _ = fs::remove_dir_all(dir); }
     Ok(())
 }
 
@@ -231,6 +271,14 @@ fn clean_line(raw: &str) -> String {
 }
 
 pub async fn start(id: &str) -> Result<(), String> {
+    // A shared server first takes the lock that says "this PC runs it now" (and refuses when another PC already does).
+    crate::share::before_start(id).await?;
+    let r = start_inner(id).await;
+    if r.is_err() || state_of(id) == "stopped" { crate::share::release(id); }   // it did not start: give the lock back at once
+    r
+}
+
+async fn start_inner(id: &str) -> Result<(), String> {
     let s = get(id)?;
     let skip = with(id, |p| p.state != "stopped" || p.setup);
     if skip { return Ok(()); }
@@ -292,6 +340,7 @@ pub async fn start(id: &str) -> Result<(), String> {
         let restart = with(&id, |p| { p.stdin = None; p.kill = None; p.pid = None; p.started = None; std::mem::take(&mut p.restart) });
         push_line(&id, &format!("[PvpRac] Server stopped (code {})", code.map(|c| c.to_string()).unwrap_or("?".into())));
         set_state(&id, "stopped");
+        if !restart { crate::share::release(&id); }
         if restart { if let Err(e) = start_boxed(id.clone()).await { push_line(&id, &format!("[PvpRac] {e}")); } }
     });
     Ok(())
@@ -330,6 +379,7 @@ pub async fn stop_all() {
     let deadline = Instant::now() + Duration::from_secs(20);
     while Instant::now() < deadline && ids.iter().any(|i| with(i, |p| p.stdin.is_some())) { tokio::time::sleep(Duration::from_millis(200)).await; }
     for id in &ids { kill(id); }
+    crate::share::release_all();
 }
 
 // ------------------------------------------------------------------ metrics
