@@ -102,6 +102,11 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.9 - launch state fix, sharing removed
+- Fixed: after a normal (not Instant Launch) start the game stayed on "Starting" for ever, so "Launch another", the profile numbers (launches, sessions) and the play time never updated. The step that marks the game as playing was skipped for these launches.
+- Server sharing is removed again (it was too risky). Servers are back to local-only.
+- Clip player opens over the whole window and its volume slider has the right size.
+
 ## 0.9.8 - one launcher, Rewards, Clips, shared servers
 - Only one PvpRac launcher can be open. Pressing "Allow" on the browser's "open PvpRac" prompt (or starting it again) brings the open window to the front instead of starting a second one.
 - The "Launching ..." cover is gone. Starting the game no longer hides the launcher; the Play button shows the progress.

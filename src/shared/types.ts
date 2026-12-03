@@ -110,8 +110,6 @@ export type ServerKind = 'paper' | 'vanilla' | 'fabric'
 export type ServerState = 'stopped' | 'starting' | 'running' | 'stopping'
 export interface HostedServer {
   id: string; name: string; kind: ServerKind; mcVersion: string; ramMb: number; port: number; jvmArgs: string
-  /** Set when the server's files are in a shared folder instead of the launcher's own folder. */
-  dir?: string
 }
 export interface ServerStatusMsg { id: string; state: ServerState; label?: string; progress?: number | null; error?: string }
 export interface ServerMetrics { cpuPercent: number | null; ramBytes: number | null; ramLimitBytes: number; storageBytes: number; diskFreeBytes: number; uptimeSeconds: number }
@@ -144,24 +142,3 @@ export interface AccountStats {
 /** A video the clip recorder saved. `trimStart`/`trimEnd` (seconds) are the part the player chose to keep; the file itself is never cut. */
 export interface Clip { id: string; title: string; path: string; size: number; modified: number; trimStart: number | null; trimEnd: number | null }
 export interface ClipList { dir: string; clips: Clip[] }
-
-/** What a person may do on a shared server. The owner always may do everything. */
-export interface SharePerms { start: boolean; stop: boolean; restart: boolean; console: boolean; commands: boolean; files: boolean; backups: boolean }
-export interface ShareMember { uid: string; name: string; status: string; perms: SharePerms; joined: number }
-export interface ShareRequest { uid: string; name: string; at: number }
-export interface ShareStatus {
-  shared: boolean
-  membership?: 'owner' | 'member' | 'pending' | 'none'
-  isOwner?: boolean
-  me?: { uid: string; name: string }
-  perms?: SharePerms
-  owner?: { uid: string; name: string }
-  name?: string
-  members?: ShareMember[]
-  requests?: ShareRequest[]
-  /** Who runs the server right now (on their PC), if anyone. */
-  lock?: { holder: string; uid: string; live: boolean; mine: boolean; since: number } | null
-  /** True while this PC waits for another PC to give the server up, to start it here. */
-  waiting?: boolean
-  folder?: string
-}

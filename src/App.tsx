@@ -89,8 +89,6 @@ export default function App() {
   const accountSkin = useSkin(activeAccount)
   // Coins, cosmetics and quest progress belong to the signed-in identity: a Microsoft account, or the Discord account linked to an offline one.
   useLayoutEffect(() => { setActiveAccount(activeAccount, accounts) }, [activeAccount, accounts])
-  // Shared servers recognise people by their account's UID (its UUID) and name.
-  useEffect(() => { void window.api.share.setMe(activeAccount?.uuid ?? '', activeAccount?.name ?? '').catch(() => undefined) }, [activeAccount?.uuid, activeAccount?.name])
   if (!settings) return null
   const account = accounts.find(a => a.id === settings.selectedAccount) ?? null
   const selected = profiles.find(p => p.id === settings.profile)?.id ?? profiles[0]?.id ?? ''

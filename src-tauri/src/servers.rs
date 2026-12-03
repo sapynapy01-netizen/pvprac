@@ -36,38 +36,6 @@ static LOCK: Mutex<()> = Mutex::new(());
 pub fn list() -> Vec<Hosted> { store::read_json(&file()).unwrap_or_default() }
 fn write_all(l: &[Hosted]) { let _ = store::atomic_write(&file(), serde_json::to_string_pretty(l).unwrap_or_default().as_bytes()); }
 fn get(id: &str) -> Result<Hosted, String> { list().into_iter().find(|s| s.id == id).ok_or("That server no longer exists.".into()) }
-pub fn get_pub(id: &str) -> Result<Hosted, String> { get(id) }
-pub fn state(id: &str) -> String { state_of(id) }
-/// A line in the server's console that comes from the launcher itself.
-pub fn note(id: &str, line: &str) { push_line(id, line) }
-/// Points a server at a different folder (or back at the launcher's own folder with `None`).
-pub fn set_dir(id: &str, dir: Option<String>) -> Result<(), String> {
-    let _g = LOCK.lock().unwrap();
-    let mut all = list();
-    let Some(s) = all.iter_mut().find(|s| s.id == id) else { return Err("That server no longer exists.".into()) };
-    s.dir = dir;
-    write_all(&all);
-    Ok(())
-}
-/// Adds a server that lives in someone else's shared folder to this PC's list.
-pub fn register_shared(id: &str, name: &str, kind: &str, mc: &str, ram_mb: u64, port: u16, dir: &str) -> Result<(), String> {
-    let _g = LOCK.lock().unwrap();
-    let mut all = list();
-    if all.iter().any(|s| s.id == id) { return Err("You already added this shared server.".into()); }
-    let mut p = if port == 0 { 25565 } else { port };
-    while all.iter().any(|s| s.port == p) { p += 1; }
-    all.push(Hosted { id: id.into(), name: name.chars().take(32).collect(), kind: kind.into(), mc_version: mc.into(), ram_mb: ram_mb.max(1024), port: p, jvm_args: String::new(), dir: Some(dir.into()) });
-    write_all(&all);
-    Ok(())
-}
-/// Takes a server off this PC's list without touching its files.
-pub fn unregister(id: &str) -> Result<(), String> {
-    let _g = LOCK.lock().unwrap();
-    let all: Vec<Hosted> = list().into_iter().filter(|s| s.id != id).collect();
-    write_all(&all);
-    procs().lock().unwrap().remove(id);
-    Ok(())
-}
 
 // ------------------------------------------------------------------ process table
 #[derive(Default)]
@@ -270,13 +238,7 @@ fn clean_line(raw: &str) -> String {
     ansi.replace_all(raw, "").trim_end().to_string()
 }
 
-pub async fn start(id: &str) -> Result<(), String> {
-    // A shared server first takes the lock that says "this PC runs it now" (and refuses when another PC already does).
-    crate::share::before_start(id).await?;
-    let r = start_inner(id).await;
-    if r.is_err() || state_of(id) == "stopped" { crate::share::release(id); }   // it did not start: give the lock back at once
-    r
-}
+pub async fn start(id: &str) -> Result<(), String> { start_inner(id).await }
 
 async fn start_inner(id: &str) -> Result<(), String> {
     let s = get(id)?;
@@ -340,7 +302,6 @@ async fn start_inner(id: &str) -> Result<(), String> {
         let restart = with(&id, |p| { p.stdin = None; p.kill = None; p.pid = None; p.started = None; std::mem::take(&mut p.restart) });
         push_line(&id, &format!("[PvpRac] Server stopped (code {})", code.map(|c| c.to_string()).unwrap_or("?".into())));
         set_state(&id, "stopped");
-        if !restart { crate::share::release(&id); }
         if restart { if let Err(e) = start_boxed(id.clone()).await { push_line(&id, &format!("[PvpRac] {e}")); } }
     });
     Ok(())
@@ -379,7 +340,6 @@ pub async fn stop_all() {
     let deadline = Instant::now() + Duration::from_secs(20);
     while Instant::now() < deadline && ids.iter().any(|i| with(i, |p| p.stdin.is_some())) { tokio::time::sleep(Duration::from_millis(200)).await; }
     for id in &ids { kill(id); }
-    crate::share::release_all();
 }
 
 // ------------------------------------------------------------------ metrics

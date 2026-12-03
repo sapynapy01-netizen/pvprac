@@ -567,6 +567,9 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     let tail = Arc::new(Mutex::new(Vec::<String>::new()));
     let start_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let announced = Arc::new(std::sync::atomic::AtomicBool::new(!hidden));
+    // `announced` also answers "was this ever shown to the player" at exit. `announcing` is the one-shot guard of the announce step itself:
+    // it must start false even for a normal (not hidden) launch, or the step is skipped and the game never turns into "Playing".
+    let announcing = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let stats_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let suspended = Arc::new(std::sync::atomic::AtomicBool::new(false));
     // When the player really started playing (Play pressed -> window shown) and who for: play time and the profile numbers count from here,
@@ -590,10 +593,11 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
         });
     }
     let announce = {
-        let (app, pid, name, st, start_ms, announced, stats_stop) = (app.clone(), pid.to_string(), prof.name.clone(), step.clone(), start_ms.clone(), announced.clone(), stats_stop.clone());
+        let (app, pid, name, st, start_ms, announced, announcing, stats_stop) = (app.clone(), pid.to_string(), prof.name.clone(), step.clone(), start_ms.clone(), announced.clone(), announcing.clone(), stats_stop.clone());
         let (shown, press_ms, mc_version) = (shown.clone(), press_ms.clone(), prof.mc_version.clone());
         Arc::new(move || {
-            if announced.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
+            if announcing.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
+            announced.store(true, std::sync::atomic::Ordering::SeqCst);
             let took_ms = start_ms.load(std::sync::atomic::Ordering::SeqCst);
             // The profile numbers: this launch, and the time Play was pressed until the game was up (for a claimed prelaunch, from the press).
             let account = store::s_str("selectedAccount");

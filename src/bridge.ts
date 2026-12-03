@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
   BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
-  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser, AccountStats, ClipList, ShareStatus, SharePerms
+  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser, AccountStats, ClipList
 } from '@shared/types'
 
 const INIT = (window as unknown as { __PVPRAC_INIT__?: Record<string, unknown> }).__PVPRAC_INIT__
@@ -113,17 +113,6 @@ const api = {
     restore: (id: string, name: string) => call<void>('srv:backups:restore', id, name),
     deleteBackup: (id: string, name: string) => call<void>('srv:backups:delete', id, name),
     address: () => call<{ lan: string | null }>('srv:address')
-  },
-  share: {
-    setMe: (uid: string, name: string) => call<void>('share:setMe', uid, name),
-    status: (id: string) => call<ShareStatus>('share:status', id),
-    pickFolder: () => call<string | null>('share:pickFolder'),
-    enable: (id: string, parent: string) => call<ShareStatus>('share:enable', id, parent),
-    join: (folder: string) => call<ShareStatus>('share:join', folder),
-    setMember: (id: string, uid: string, perms: SharePerms) => call<ShareStatus>('share:setMember', id, uid, perms),
-    removeMember: (id: string, uid: string) => call<ShareStatus>('share:removeMember', id, uid),
-    leave: (id: string) => call<void>('share:leave', id),
-    unshare: (id: string) => call<ShareStatus>('share:unshare', id)
   },
   discord: { user: () => call<DiscordUser | null>('discord:user') },
   clips: {

@@ -1,9 +1,7 @@
 import { NSelect } from '../components/NSelect'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ArrowUp, Copy, Cpu, Download, File as FileIcon, Folder, FolderOpen, HardDrive, MemoryStick, Play, Plus, RotateCw, Skull, Square, Trash2, Upload, Users, X } from 'lucide-react'
-import type { BackupEntry, FileEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, ShareStatus } from '@shared/types'
-import { SharePanel } from '../components/SharePanel'
-import { toast } from '../lib/toast'
+import { Archive, ArrowUp, Copy, Cpu, Download, File as FileIcon, Folder, FolderOpen, HardDrive, MemoryStick, Play, Plus, RotateCw, Skull, Square, Trash2, Upload, X } from 'lucide-react'
+import type { BackupEntry, FileEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics } from '@shared/types'
 import { Row, Toggle, ghostBtn, inputCls } from '../components/ui'
 
 const clean = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
@@ -52,7 +50,7 @@ function Create({ onClose, onCreated }: { onClose: () => void; onCreated: (s: Ho
   )
 }
 
-function Console({ s, state, remote = false, canSend = true }: { s: HostedServer; state: ServerState; remote?: boolean; canSend?: boolean }) {
+function Console({ s, state }: { s: HostedServer; state: ServerState }) {
   const [lines, setLines] = useState<string[]>([])
   const [cmd, setCmd] = useState('')
   const hist = useRef<string[]>([]), hi = useRef(-1)
@@ -63,8 +61,6 @@ function Console({ s, state, remote = false, canSend = true }: { s: HostedServer
     const off = window.api.onServerLog(m => { if (m.id === s.id) setLines(l => (l.length > 5000 ? [...l.slice(-3500), m.line] : [...l, m.line])) })
     return () => { live = false; off() }
   }, [s.id])
-  // A server that runs on another PC writes its last lines into the shared folder: read them again every few seconds.
-  useEffect(() => { if (!remote) return; const t = setInterval(() => { void window.api.servers.log(s.id).then(setLines).catch(() => undefined) }, 4000); return () => clearInterval(t) }, [remote, s.id])
   useEffect(() => { if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight }, [lines])
   const send = () => { const value = cmd.trim(); if (!value) return; hist.current.unshift(value); hi.current = -1; if (value.toLowerCase() === 'mspt' && s.kind !== 'paper') setLines(l => [...l, '[PvpRac] The mspt command is available on Paper servers only.']); else void window.api.servers.command(s.id, value); setCmd('') }
   return (
@@ -73,7 +69,7 @@ function Console({ s, state, remote = false, canSend = true }: { s: HostedServer
         {lines.length === 0 && <div className="text-mist/40">Start the server to see its output here.</div>}
         {lines.map((l, i) => <div key={i} className={`whitespace-pre-wrap break-all ${logCls(l)}`}>{l}</div>)}
       </div>
-      <input className={inputCls + ' mt-2 font-mono'} disabled={(state === 'stopped' && !remote) || !canSend} placeholder={!canSend ? 'You are not allowed to send commands' : state === 'stopped' && !remote ? 'Server is stopped' : 'Type a command, like op Steve, and press Enter'} value={cmd}
+      <input className={inputCls + ' mt-2 font-mono'} disabled={state === 'stopped'} placeholder={state === 'stopped' ? 'Server is stopped' : 'Type a command, like op Steve, and press Enter'} value={cmd}
         onChange={e => setCmd(e.target.value)} onKeyDown={e => {
           if (e.key === 'Enter') send()
           if (e.key === 'ArrowUp') { hi.current = Math.min(hist.current.length - 1, hi.current + 1); setCmd(hist.current[hi.current] ?? '') }
@@ -209,13 +205,12 @@ export function Servers() {
   const [states, setStates] = useState<Record<string, ServerState>>({})
   const [setup, setSetup] = useState<Record<string, ServerStatusMsg>>({})
   const [sel, setSel] = useState<string | null>(null)
-  const [tab, setTab] = useState<'console' | 'files' | 'backups' | 'sharing' | 'settings'>('console')
+  const [tab, setTab] = useState<'console' | 'files' | 'backups' | 'settings'>('console')
   const [creating, setCreating] = useState(false)
   const [lan, setLan] = useState<string | null>(null)
   const [metrics, setMetrics] = useState<ServerMetrics | null>(null)
   const [copiedAddress, setCopiedAddress] = useState('')
   const [err, setErr] = useState('')
-  const [share, setShare] = useState<ShareStatus | null>(null)
 
   const cur = servers.find(s => s.id === sel) ?? null
   const load = useCallback(async () => { const r = await window.api.servers.list(); setServers(r.servers); setStates(r.states); setSel(c => (c && r.servers.some(x => x.id === c) ? c : r.servers[0]?.id ?? null)) }, [])
@@ -223,22 +218,7 @@ export function Servers() {
   useEffect(() => window.api.onServerStatus(m => { setStates(s => ({ ...s, [m.id]: m.state })); setSetup(s => ({ ...s, [m.id]: m })) }), [])
   useEffect(() => { if (!cur) { setMetrics(null); return } let live = true; const refreshMetrics = () => void window.api.servers.metrics(cur.id).then(v => { if (live) setMetrics(v) }).catch(() => {}); refreshMetrics(); const t = window.setInterval(refreshMetrics, 5000); return () => { live = false; window.clearInterval(t) } }, [cur?.id])
   const state: ServerState = cur ? states[cur.id] ?? 'stopped' : 'stopped'
-  // A shared server: who runs it, and what this player may do. Re-read every few seconds because other PCs change it.
-  const loadShare = useCallback(() => { if (!cur) { setShare(null); return } void window.api.share.status(cur.id).then(setShare).catch(() => setShare(null)) }, [cur?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setShare(null); loadShare(); if (!cur?.dir) return; const t = setInterval(loadShare, 4000); return () => clearInterval(t) }, [cur?.id, cur?.dir, state, loadShare])
-  const shared = !!share?.shared
-  const allowed = (k: keyof NonNullable<ShareStatus['perms']>) => !shared || !!share?.perms?.[k]
-  const remote = shared && !!share?.lock?.live && !share.lock.mine && state === 'stopped'
-  const moving = shared && !!share?.waiting
   const prep = cur ? setup[cur.id] : undefined
-  const joinShared = async () => {
-    setErr('')
-    try {
-      const folder = await window.api.share.pickFolder(); if (!folder) return
-      await window.api.share.join(folder)
-      await load(); toast('Request sent. The owner has to accept you.')
-    } catch (e) { setErr(clean(e)) }
-  }
   const act = (f: () => Promise<unknown>) => { setErr(''); void f().catch(e => setErr(clean(e))) }
   const tabBtn = (id: typeof tab, label: string) => <button key={id} type="button" onClick={() => setTab(id)} className={`nb tab ${tab === id ? 'on' : ''}`}>{label}</button>
   const b = 'flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium disabled:opacity-35'
@@ -247,7 +227,6 @@ export function Servers() {
     <div className="flex h-full gap-4">
       <aside className="glass flex w-60 shrink-0 flex-col rounded-lg p-3">
         <button onClick={() => setCreating(true)} className="btn-green mb-2 flex items-center justify-center gap-2"><Plus size={16} />New server</button>
-        <button onClick={() => void joinShared()} className={`${ghostBtn} mb-3 rounded-lg flex items-center justify-center gap-2`}><Users size={15} />Join shared server</button>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {servers.length === 0 && <p className="px-2 py-4 text-sm text-mist/45">No servers yet. Create one in two clicks.</p>}
           {servers.map(s => (
@@ -266,12 +245,12 @@ export function Servers() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0"><h1 className="truncate text-[22px] font-semibold">{cur.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mist/55"><span>{cur.kind} {cur.mcVersion}</span><button title="Copy localhost address" onClick={() => { void navigator.clipboard.writeText(`localhost:${cur.port}`); setCopiedAddress('localhost'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-white/25 hover:text-white">localhost:{cur.port}<Copy size={11}/>{copiedAddress === 'localhost' ? 'Copied' : ''}</button>{lan && <button title="Copy LAN address" onClick={() => { void navigator.clipboard.writeText(`${lan}:${cur.port}`); setCopiedAddress('lan'); window.setTimeout(() => setCopiedAddress(''), 1400) }} className="inline-flex items-center gap-1 rounded-md border border-reed px-2 py-1 hover:border-white/25 hover:text-white">LAN {lan}:{cur.port}<Copy size={11}/>{copiedAddress === 'lan' ? 'Copied' : ''}</button>}</p></div>
-            <span className={`rounded-full px-3 py-1 text-xs font-medium ${remote ? STATE_STYLE.running : STATE_STYLE[state]} ${remote || moving ? '' : 'capitalize'}`}>{moving ? 'Moving to this PC…' : remote ? `Running on ${share?.lock?.holder}'s PC` : state}</span>
+            <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${STATE_STYLE[state]}`}>{state}</span>
             <div className="ml-auto flex gap-2">
-              <button className={`${b} btn-green`} disabled={state !== 'stopped' || !!prep?.label || remote || moving || !(allowed('start') || allowed('restart'))} title={remote ? 'It is running on another PC. Press Restart to move it here.' : undefined} onClick={() => act(() => window.api.servers.start(cur.id).then(loadShare))}><Play size={14} fill="currentColor" />Start</button>
-              <button className={`${b} border border-reed hover:border-white/25`} disabled={(state !== 'running' && state !== 'starting' && !remote) || !allowed('stop')} onClick={() => act(() => window.api.servers.stop(cur.id).then(loadShare))}><Square size={13} />Stop</button>
-              <button className={`${b} border border-reed hover:border-white/25`} disabled={state === 'stopping' || moving || !allowed('restart')} title={remote ? 'Stops it on the other PC and starts it on this one' : undefined} onClick={() => act(() => window.api.servers.restart(cur.id).then(loadShare))}><RotateCw size={14} />{remote ? 'Move here' : 'Restart'}</button>
-              <button className={`${b} border border-reed text-red-300 hover:bg-white/10`} disabled={state === 'stopped' || !allowed('stop')} onClick={() => act(() => window.api.servers.kill(cur.id))}><Skull size={14} />Kill</button>
+              <button className={`${b} btn-green`} disabled={state !== 'stopped' || !!prep?.label} onClick={() => act(() => window.api.servers.start(cur.id))}><Play size={14} fill="currentColor" />Start</button>
+              <button className={`${b} border border-reed hover:border-white/25`} disabled={state !== 'running' && state !== 'starting'} onClick={() => act(() => window.api.servers.stop(cur.id))}><Square size={13} />Stop</button>
+              <button className={`${b} border border-reed hover:border-white/25`} disabled={state === 'stopping'} onClick={() => act(() => window.api.servers.restart(cur.id))}><RotateCw size={14} />Restart</button>
+              <button className={`${b} border border-reed text-red-300 hover:bg-white/10`} disabled={state === 'stopped'} onClick={() => act(() => window.api.servers.kill(cur.id))}><Skull size={14} />Kill</button>
             </div>
           </div>
           {prep?.label && <div className="mt-3 rounded-lg bg-white/5 px-3 py-2 text-sm text-mist/80">{prep.label}…</div>}
@@ -283,12 +262,11 @@ export function Servers() {
             <MetricCard icon={HardDrive} label="Server storage" value={metrics ? fmt(metrics.storageBytes) : '—'} detail={metrics ? `${fmt(metrics.diskFreeBytes)} free on drive` : 'Measuring server folder'} />
             <MetricCard icon={RotateCw} label="Uptime" value={metrics ? uptime(metrics.uptimeSeconds) : '—'} detail={state === 'running' ? 'Current session' : 'Starts when server is online'} />
           </div>
-          <div className="tabs mt-4">{tabBtn('console', 'Console')}{tabBtn('files', 'Files')}{tabBtn('backups', 'Backups')}{tabBtn('sharing', shared ? 'Sharing' : 'Share')}{tabBtn('settings', 'Settings')}</div>
+          <div className="tabs mt-4">{tabBtn('console', 'Console')}{tabBtn('files', 'Files')}{tabBtn('backups', 'Backups')}{tabBtn('settings', 'Settings')}</div>
           <div className="min-h-0 flex-1 pt-3" key={cur.id + tab}>
-            {tab === 'console' && (allowed('console') ? <Console s={cur} state={state} remote={remote} canSend={allowed('commands')} /> : <p className="text-sm text-mist/50">The owner has not allowed you to see the console.</p>)}
-            {tab === 'files' && (allowed('files') ? <Files s={cur} state={state} /> : <p className="text-sm text-mist/50">The owner has not allowed you to use the files.</p>)}
-            {tab === 'backups' && (allowed('backups') ? <Backups s={cur} state={state} /> : <p className="text-sm text-mist/50">The owner has not allowed you to use backups.</p>)}
-            {tab === 'sharing' && <SharePanel s={cur} state={state} share={share} onChanged={() => { loadShare(); void load() }} />}
+            {tab === 'console' && <Console s={cur} state={state} />}
+            {tab === 'files' && <Files s={cur} state={state} />}
+            {tab === 'backups' && <Backups s={cur} state={state} />}
             {tab === 'settings' && <ServerSettings s={cur} state={state} onChanged={load} onRemoved={() => { setSel(null); void load() }} />}
           </div>
         </>)}

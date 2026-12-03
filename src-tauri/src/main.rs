@@ -14,7 +14,6 @@ mod modhelper;
 mod procstats;
 mod profiles;
 mod servers;
-mod share;
 mod stats;
 mod store;
 mod update;

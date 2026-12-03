@@ -434,37 +434,6 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await nav('Servers')
   await audit('Servers')
   await page.waitForTimeout(400); await page.screenshot({ path: `${out}/servers-spacing.png` })
-  // ---- 0.9.8: servers can be shared with other players
-  try {
-    const all = { start: true, stop: true, restart: true, console: true, commands: true, files: true, backups: true }
-    const shared = (over = {}) => ({ shared: true, membership: 'owner', isOwner: true, me: { uid: 'u1', name: 'Steve_Test' }, perms: all, owner: { uid: 'u1', name: 'Steve_Test' }, name: 'My server',
-      members: [{ uid: 'u2aaaaaaaaaaaaaaaa', name: 'Alex', status: 'active', perms: { ...all, restart: false, commands: false, files: false, backups: false }, joined: 1 }], requests: [{ uid: 'u3bbbbbbbbbbbbbbbb', name: 'Sam', at: 1 }], lock: null, waiting: false, folder: 'C:/Sync/PvpRac Server - My server', ...over })
-    check('Servers has a Join shared server button', await page.getByRole('button', { name: /Join shared server/ }).count() === 1)
-    await page.getByRole('button', { name: 'Share', exact: true }).click(); await page.waitForTimeout(400)
-    check('A server that is not shared offers to be shared through a synced folder', /Share this server/.test(await page.locator('.shr-card h3').innerText()) && await page.getByRole('button', { name: /Choose a synced folder/ }).count() === 1)
-    await page.screenshot({ path: `${out}/servers-share.png` })
-    await audit('Servers: share tab')
-    await page.evaluate(s => localStorage.setItem('__share', JSON.stringify(s)), shared())
-    await nav('Home'); await nav('Servers'); await page.getByRole('button', { name: 'Sharing', exact: true }).click(); await page.waitForTimeout(500)
-    check('Owner sees the member list with seven permission switches and a request to accept', await page.locator('.shr-member').count() === 1 && await page.locator('.shr-member .shr-perm').count() === 7 && await page.locator('.shr-sec[aria-label=Requests] .shr-row').count() === 1 && await page.getByRole('button', { name: /Accept/ }).count() === 1)
-    await page.screenshot({ path: `${out}/servers-shared-owner.png`, fullPage: true })
-    await audit('Servers: owner sharing')
-    await page.getByRole('switch', { name: 'Alex: Restart' }).click(); await page.waitForTimeout(300)
-    check('Changing a switch saves the permission', await page.evaluate(() => (window.__calls || []).includes('share:setMember')))
-    await page.getByRole('button', { name: /Remove/ }).first().click(); await page.waitForTimeout(300)
-    check('Removing a member asks first (red cross, green tick)', await page.getByRole('alertdialog').count() === 1 && /Remove this player/.test(await page.getByRole('alertdialog').innerText()) && await page.locator('.cfm-btn.no svg').count() === 1 && await page.locator('.cfm-btn.yes svg').count() === 1)
-    await page.keyboard.press('Escape'); await page.waitForTimeout(250)
-    check('Escape answers no', await page.getByRole('alertdialog').count() === 0 && await page.locator('.shr-member').count() === 1)
-    // a member with fewer rights, while the server runs on someone else's PC
-    await page.evaluate(s => localStorage.setItem('__share', JSON.stringify(s)), shared({ membership: 'member', isOwner: false, me: { uid: 'u2aaaaaaaaaaaaaaaa', name: 'Alex' }, perms: { ...all, start: false, files: false, commands: false, backups: false }, requests: [], lock: { holder: 'Steve_Test', uid: 'u1', live: true, mine: false, since: Date.now() } }))
-    await nav('Home'); await nav('Servers'); await page.waitForTimeout(600)
-    check('A server running on another PC says whose PC it runs on', /Running on Steve_Test's PC/.test(await page.locator('h1').first().evaluate(h => h.parentElement.parentElement.innerText)))
-    check('Start is off (no permission, and it runs elsewhere); Stop works; Restart becomes "Move here"', await page.getByRole('button', { name: /^Start$/ }).isDisabled() && await page.getByRole('button', { name: /^Stop$/ }).isEnabled() && await page.getByRole('button', { name: /Move here/ }).isEnabled())
-    await page.getByRole('button', { name: 'Files', exact: true }).click(); await page.waitForTimeout(300)
-    check('The Files tab says the owner has not allowed it', /not allowed you to use the files/.test(await page.locator('section').last().innerText()))
-    await page.screenshot({ path: `${out}/servers-shared-member.png` })
-    await page.evaluate(() => localStorage.removeItem('__share'))
-  } catch (e) { report.push('server sharing: ' + e.message.split('\n')[0]) }
   // ---- 0.9.8: Clips
   try {
     await nav('Clips'); await page.waitForTimeout(500)

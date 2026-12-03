@@ -25,7 +25,6 @@
       case 'system:info': return { customMsApp: false, totalMemMb: 16384, platform: 'win32', defaultGameDir: 'C:/PvpRac', appVersion: '0.6.0' }
       case 'stats:get': return JSON.parse(localStorage.getItem('__stats:' + a[0]) || 'null')
       case 'stats:import': return null
-      case 'share:status': return JSON.parse(localStorage.getItem('__share') || '{"shared":false}')
       case 'clips:list': return { dir: 'C:/PvpRac/clips', clips: window.__clips }
       case 'clips:delete': window.__clips = window.__clips.filter(c => c.id !== a[0]); return null
       case 'srv:list': return { servers: [server], states: { s1: 'stopped' } }
