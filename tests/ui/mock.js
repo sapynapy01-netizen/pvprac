@@ -16,7 +16,7 @@
       case 'settings:set': if (a && a[0]) Object.assign(settings, a[0]); return settings
       case 'settings:get': return settings
       case 'accounts:select': { if (a && a[0]) settings.selectedAccount = a[0]; return settings }
-      case 'discord:user': return { id: '1', username: 'tester', globalName: 'Tester', avatar: null }
+      case 'discord:user': { const id = localStorage.getItem('__dc') || '1'; return { id, username: 'tester' + id, globalName: 'Tester' + (id === '1' ? '' : ' ' + id), avatar: null } }
       case 'accounts:list': return [{ id: 'a1', type: 'msa', name: 'Steve_Test', uuid: '8667ba71b85a4004af54457a9734eed7' }, { id: 'a2', type: 'offline', name: 'Alt', uuid: 'x' }, ...(localStorage.getItem('__a3') ? [{ id: 'a3', type: 'offline', name: 'Alt2', uuid: 'y' }] : [])]
       case 'profiles:list': return profiles
       case 'versions:list': return { versions: vers, latestLoader: '0.16.9' }

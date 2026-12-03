@@ -239,6 +239,20 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     const msaCoins = await coinsOf('.homebar .coinpill')
     check('Home coin pill is a button with the coin count and no "P" text', await page.locator('.homebar button.coinpill').count() === 1 && msaCoins > 0 && !/P/.test(await page.locator('.homebar .coinpill').innerText()), String(msaCoins))
     await page.screenshot({ path: `${out}/home-nametag.png` })
+    check('Linking Discord moved the Microsoft account\'s coins and quests to its Discord id', await page.evaluate(() => !!localStorage.getItem('pvprac-store-v2:dc:1') && !localStorage.getItem('pvprac-store-v2:msa:8667ba71b85a4004af54457a9734eed7') && !!localStorage.getItem('pvprac-quests-v2:dc:1') && !localStorage.getItem('pvprac-quests-v2:msa:8667ba71b85a4004af54457a9734eed7')))
+    check('Home has a greeting and three stat chips on the hero', await page.locator('.hgreet h1').count() === 1 && await page.locator('.hstats span').count() === 3)
+    check('Home right column has the daily reward, quests and news', await page.locator('.today .tcard.daily').count() === 1 && await page.locator('.today .tquests .hq').count() === 3 && await page.locator('.today .tnews').count() === 1)
+    check('Home daily reward is already claimed (earlier in this test)', /Come back tomorrow/.test(await page.locator('.hd-btn').innerText()) && await page.locator('.hd-days .hd').count() === 7)
+    check('Account chip has no arrow', await page.locator('.top .acct .chev').count() === 0 && !/⌄/.test(await page.locator('.top .acct').innerText()))
+    check('Name tag background is light and see-through (alpha < 0.6)', await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.hero .nametag')).backgroundColor; const m = c.match(/[\d.]+/g).map(Number); return m.length === 4 && m[3] < 0.6 && m[0] < 60 }))
+    check('Last-played gear is the standard settings icon', await page.locator('.prow .nb.sq svg.lucide-settings').count() >= 1)
+    for (const pg of ['Home', 'Versions', 'Servers', 'Mods & Packs', 'Wardrobe', 'Store', 'Quests', 'Settings']) {
+      await nav(pg); await page.waitForTimeout(300)
+      const g = await page.evaluate(() => { const r = document.querySelector('.rail').getBoundingClientRect(), c = document.querySelector('.pagewrap>.page, .pagefull>div').getBoundingClientRect(); return { left: Math.round(c.left - r.right), right: Math.round(window.innerWidth - c.right) } })
+      check(`${pg}: content starts next to the rail (gap ${g.left}px) and reaches the right edge (${g.right}px)`, g.left <= 36 && g.right <= 40)
+    }
+    await nav('Home'); await page.waitForTimeout(300)
+    await page.screenshot({ path: `${out}/home-new.png` })
     await page.locator('.hero .nametag').click(); await page.waitForTimeout(900)
     check('Clicking the name tag opens the Profile page', await page.locator('.ppg').count() === 1 && await page.locator('.pp-hero h1').innerText() === 'Steve_Test')
     check('Profile shows 6 stat cards (play time, launches, average, fastest, sessions, longest)', await page.locator('.pp-stat').count() === 6 && /play time/i.test(await page.locator('.pp-stat').first().innerText()))
@@ -278,10 +292,11 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.locator('.ppg').evaluate(e => { e.scrollTop = e.scrollHeight; document.querySelectorAll('.page,main').forEach(x => { x.scrollTop = x.scrollHeight }) }); await page.waitForTimeout(300); await page.screenshot({ path: `${out}/profile-locked-scrolled.png` })
 
     // link Discord: this account now owns its own, empty, wallet
+    await page.evaluate(() => localStorage.setItem('__dc', '2'))
     await nav('Store'); await page.locator('.lgate').getByRole('button', { name: /Link Discord/ }).click(); await page.waitForTimeout(900)
     check('After linking, the Store opens with an empty wallet that is not the Microsoft account\'s', await page.locator('.ccard').count() > 0 && await coinsOf('.coinpill') === 0 && msaCoins > 0, `${await coinsOf('.coinpill')} vs ${msaCoins}`)
     await nav('Wardrobe'); await page.getByRole('button', { name: /Inventory/ }).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400)
-    check('Linked offline account has no premium cosmetics (only free items)', await page.locator('.lgate').count() === 0 && await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-store-v2:dc:1') || 'null'); return !s || (s.coins === 0 && !s.owned.includes('cloak-fire') && !s.owned.includes('hat-vampire')) }))
+    check('Linked offline account has no premium cosmetics (only free items)', await page.locator('.lgate').count() === 0 && await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-store-v2:dc:2') || 'null'); return !s || (s.coins === 0 && !s.owned.includes('cloak-fire') && !s.owned.includes('hat-vampire')) }))
     await nav('Quests'); check('Linked account sees quests with its own coins', await page.locator('.qcard').count() === 11 && await coinsOf('.questpg .coinpill') === 0)
     await page.screenshot({ path: `${out}/quests-linked.png`, fullPage: true })
 
@@ -293,16 +308,27 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Unlinking locks the offline account again', await page.locator('.pp-hero .coinpill.link').count() === 1)
 
     // another offline account cannot take over the same Discord account
-    await page.evaluate(() => { localStorage.setItem('__a3', '1'); localStorage.setItem('pvprac-links-v1', JSON.stringify({ a3: { id: '1', username: 'tester', globalName: 'Tester', avatar: null } })) }); await page.reload(); await page.waitForTimeout(1200); await switchTo('Alt')
+    await page.evaluate(() => { localStorage.setItem('__a3', '1'); const l = JSON.parse(localStorage.getItem('pvprac-links-v1') || '{}'); l.a3 = { id: '2', username: 'tester2', globalName: 'Tester 2', avatar: null }; localStorage.setItem('pvprac-links-v1', JSON.stringify(l)) }); await page.reload(); await page.waitForTimeout(1200); await switchTo('Alt')
     await nav('Store'); await page.locator('.lgate').getByRole('button', { name: /Link Discord/ }).click(); await page.waitForTimeout(800)
-    check('A Discord account already linked to another offline account is refused', /already linked to the offline account/.test(await page.locator('.lg-err').innerText().catch(() => '')) && await page.locator('.ccard').count() === 0)
+    check('A Discord account already linked to another account is refused', /already linked to the account/.test(await page.locator('.lg-err').innerText().catch(() => '')) && await page.locator('.ccard').count() === 0)
     await page.screenshot({ path: `${out}/store-taken.png` })
-    await page.evaluate(() => { localStorage.removeItem('__a3'); localStorage.removeItem('pvprac-links-v1') })
+    await page.evaluate(() => { localStorage.removeItem('__a3'); const l = JSON.parse(localStorage.getItem('pvprac-links-v1') || '{}'); delete l.a3; localStorage.setItem('pvprac-links-v1', JSON.stringify(l)) })
 
     // back to the Microsoft account: its coins are untouched
     await page.reload(); await page.waitForTimeout(1000); await switchTo('Steve_Test')
     await nav('Home'); await page.waitForTimeout(400)
-    check('Switching back restores the Microsoft account\'s own coins', await coinsOf('.homebar .coinpill') === msaCoins, `${await coinsOf('.homebar .coinpill')} vs ${msaCoins}`) }
+    check('Switching back restores the Microsoft account\'s own coins', await coinsOf('.homebar .coinpill') === msaCoins, `${await coinsOf('.homebar .coinpill')} vs ${msaCoins}`)
+    // unlinking takes the data off the Microsoft account too; linking again brings it back
+    await page.locator('.hero .nametag').click(); await page.waitForTimeout(800)
+    await page.getByRole('button', { name: 'Unlink', exact: true }).click(); await page.waitForTimeout(200)
+    await page.getByRole('button', { name: /^Unlink/ }).last().click(); await page.waitForTimeout(700)
+    await nav('Home'); await page.waitForTimeout(400)
+    check('Unlinking Discord from the Microsoft account removes its coins from that account', await coinsOf('.homebar .coinpill') === 0 && await page.evaluate(() => JSON.parse(localStorage.getItem('pvprac-store-v2:dc:1') || '{}').coins > 0))
+    await page.evaluate(() => localStorage.setItem('__dc', '1'))
+    await page.locator('.hero .nametag').click(); await page.waitForTimeout(800)
+    await page.locator('.pp-dl').getByRole('button', { name: /Link Discord/ }).click(); await page.waitForTimeout(900)
+    await nav('Home'); await page.waitForTimeout(400)
+    check('Linking the same Discord again brings the coins back', await coinsOf('.homebar .coinpill') === msaCoins, `${await coinsOf('.homebar .coinpill')} vs ${msaCoins}`) }
   // ---- Settings: banner tiles, then a banner page per category
   await nav('Settings'); await page.waitForTimeout(500)
   check('Settings opens on 8 banner tiles in 4 groups', await page.locator('.setcard').count() === 8 && await page.locator('.setgroup').count() === 4)

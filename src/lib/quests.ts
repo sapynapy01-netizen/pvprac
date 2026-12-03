@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { addCoins } from './loadout'
-import { claimLegacy, getActive, subscribeIdentity } from './identity'
+import { claimLegacy, getActive, onMigrate, subscribeIdentity } from './identity'
 
 /** Quests and the daily reward of ONE identity (a Microsoft account, or the Discord account linked to an offline account), so every account
  *  has its own progress. Everything is counted from what actually happens in the launcher (launching, play time, mods, versions, cosmetics, Home),
@@ -85,6 +85,24 @@ function cur(): QState {
   if (s.day === dayKey()) return s
   const r = roll(s); cache.set(id, r); return r
 }
+/** Moves the quest progress saved under `from` to `to`; when both have some, the better of each number is kept and claims are combined. */
+function migrate(from: string, to: string) {
+  if (from === to) return
+  const a = roll(load(from))
+  const hadTo = !!localStorage.getItem(keyFor(to)) || cache.has(to)
+  let out = a
+  if (hadTo) {
+    const b = roll(load(to))
+    const best = (x: Partial<Record<Ev, number>>, y: Partial<Record<Ev, number>>) => { const o: Partial<Record<Ev, number>> = { ...x }; for (const [k, v] of Object.entries(y)) o[k as Ev] = Math.max(o[k as Ev] ?? 0, v ?? 0); return o }
+    const keep = b.streak > a.streak || (b.streak === a.streak && b.lastDaily > a.lastDaily) ? b : a
+    out = { day: dayKey(), today: best(a.today, b.today), total: best(a.total, b.total), claimed: Array.from(new Set([...a.claimed, ...b.claimed])), streak: keep.streak, lastDaily: keep.lastDaily }
+    if (a.lastDaily === dayKey() || b.lastDaily === dayKey()) out.lastDaily = dayKey()
+  }
+  cache.set(to, out)
+  try { localStorage.setItem(keyFor(to), JSON.stringify(out)); localStorage.removeItem(keyFor(from)) } catch { /* storage unavailable */ }
+  cache.delete(from)
+}
+onMigrate(migrate)
 function subscribe(f: () => void) { subs.add(f); const off = subscribeIdentity(f); return () => { subs.delete(f); off() } }
 export const useQuests = (): QState => useSyncExternalStore(subscribe, cur)
 export const getQuests = cur

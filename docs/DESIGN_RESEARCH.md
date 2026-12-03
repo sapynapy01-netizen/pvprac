@@ -58,3 +58,8 @@ Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guide
 - A profile page answers "what have I done here": numbers first (play time, launches, launch speed), then what is worn and owned. Stat cards use one icon, one label, one value and one small line, so six numbers scan in a row.
 - Ownership follows the account the player proves they have: a Microsoft account is already an identity; an offline name is not, so it is tied to a Discord account the player already runs on the PC. The gate explains this once, on the screen that needs it, instead of in a dialog.
 - A name tag that opens the profile needs no label: it is a button with the player's name, and its hover state matches the other grey buttons.
+
+## 0.9.6 - Home
+- Home answers three questions in order: who am I (name tag, stat chips), what can I do now (Play, last played), what is waiting for me (daily reward, nearest quests, news). The right column used to hold news only and was mostly empty; the reward and the closest quests are worth more there.
+- Data follows one key: the Discord id once linked. The player never has to know which account made the coins; moving to another account only changes the label.
+- Pages use the full width so the content edge lines up with the rail on every page.

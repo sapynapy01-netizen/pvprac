@@ -1,3 +1,4 @@
+import { Settings } from 'lucide-react'
 import logoUrl from '../assets/logo.png'
 
 const paths: Record<string, string> = {
@@ -16,6 +17,8 @@ const paths: Record<string, string> = {
 
 /** The line icons from the Nocturne design. */
 export function Icon({ name, size }: { name: string; size?: number }) {
+  // the hand-drawn gear path looked broken at small sizes, so the settings icon is the standard one
+  if (name === 'settings') return <Settings className="icon" aria-hidden="true" size={size ?? 20} strokeWidth={1.8} />
   return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" style={size ? { width: size, height: size } : undefined}><path d={paths[name] ?? paths.mods} /></svg>
 }
 

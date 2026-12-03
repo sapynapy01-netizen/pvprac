@@ -22,7 +22,7 @@ export function ProfileRow({ p, state, big, onLaunch, onOpen, onPin }: {
         <h3>{p.name}{onPin
           ? <button type="button" className="starbtn" aria-label={p.pinned ? 'Unpin' : 'Pin'} title={p.pinned ? 'Unpin' : 'Pin to the top'} onClick={onPin}>{p.pinned ? '★' : '☆'}</button>
           : p.pinned ? <span className="star"> ★</span> : null}</h3>
-        <small>{profileSubtitle(p)} · {running ? 'Running now' : p.lastPlayed ? timeAgo(p.lastPlayed) : 'Not played yet'}{pl ? ` · ${pl}` : ''}</small>
+        <small>{[profileSubtitle(p), running ? 'Running now' : p.lastPlayed ? timeAgo(p.lastPlayed) : pl ? '' : 'Not played yet', pl].filter(Boolean).join(' · ')}</small>
       </div>
       {running
         ? <><Btn className="big" onClick={() => void window.api.game.launchAnother(p.id)}><Icon name="plus" /> Another</Btn><Btn v="primary" className="big" onClick={() => void window.api.game.kill(p.id)}>■ Stop</Btn></>

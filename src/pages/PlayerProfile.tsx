@@ -61,7 +61,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
   const streak = streakInfo(q)
   const offline = account.type === 'offline'
   const copy = () => { void navigator.clipboard?.writeText(dashed(account.uuid)).then(() => toast('UUID copied'), () => toast('Could not copy')) }
-  const holder = idn.access === 'premium' ? 'Your Microsoft account' : idn.access === 'linked' ? `Discord account ${idn.discord?.globalName ?? idn.discord?.username ?? ''}` : 'Nothing: link Discord to unlock'
+  const holder = idn.access === 'premium' && !idn.discord ? 'Your Microsoft account' : idn.access === 'premium' ? `Discord account ${idn.discord?.globalName ?? idn.discord?.username ?? ''}` : idn.access === 'linked' ? `Discord account ${idn.discord?.globalName ?? idn.discord?.username ?? ''}` : 'Nothing: link Discord to unlock'
 
   return (
     <div className="page ppg">
@@ -175,7 +175,9 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
                     : <Btn className="pp-sm" onClick={() => setSure(true)}>Unlink</Btn>}</span>
                 : <span className="pp-dd">Not linked <LinkButton account={account} className="pp-sm" /></span>}</dd></div>
           </dl>
-          {offline && <p className="pp-note"><Lock size={13} /> {idn.discord ? 'Unlinking locks coins and cosmetics on this account until a Discord account is linked again. Nothing is deleted.' : 'This is an offline account, so its coins and cosmetics stay locked until a Discord account is linked.'}</p>}
+          <p className="pp-note"><Lock size={13} /> {offline
+            ? (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and quests off this account; they stay with the Discord account.' : 'This is an offline account, so coins and cosmetics stay locked until a Discord account is linked.')
+            : (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and quests off this account; they stay with the Discord account.' : 'Linking Discord moves this account’s coins, cosmetics and quests to your Discord id, so they follow that Discord account.')}</p>
         </section>
       </div>
       <p className="pp-fine">Launch and session numbers count from when this account first used PvpRac 0.9.5 or newer. Play time comes from the launcher’s own per-version record. Everything is stored on this PC until PvpRac servers launch.</p>

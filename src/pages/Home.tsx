@@ -4,7 +4,12 @@ import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/type
 import { Btn } from '../components/N'
 import { ProfileRow } from '../components/ProfileRow'
 import { useNews, SHOW_NEWS } from '../lib/news'
-import { Lock } from 'lucide-react'
+import { Check, Clock, Lock, Play, Star } from 'lucide-react'
+import { LinkButton } from '../components/LinkGate'
+import { QuestIcon } from '../components/QuestIcon'
+import { QUESTS, STREAK, claim, claimDaily, isClaimed, isDone, progress, streakInfo, useQuests } from '../lib/quests'
+import { fmtPlay, useStats } from '../lib/stats'
+import { toast } from '../lib/toast'
 import { useStore } from '../lib/loadout'
 import { useIdentity } from '../lib/identity'
 import { Icon } from '../components/Icon'
@@ -64,6 +69,8 @@ export function useSkin(account: PublicAccount | null) {
 }
 
 
+const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
+
 export function Home(p: {
   states: Record<string, LaunchState>; profiles: Profile[]; selected: string; account: PublicAccount | null; animate: boolean; gameRunning?: boolean
   onLaunch: (id: string) => void; onAddAccount: () => void; onOpenProfile: (id: string) => void; onNew: () => void; onSelect: (id: string) => void
@@ -78,6 +85,8 @@ export function Home(p: {
   const { news } = useNews()
   const store = useStore()
   const idn = useIdentity()
+  const quests = useQuests()
+  const stats = useStats(p.account?.id ?? null)
   const equipped = store.equipped
   const [yaw, setYaw] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -96,9 +105,18 @@ export function Home(p: {
   const secs = p.profiles.reduce((a, x) => a + (x.playSeconds ?? 0), 0)
   const totalPlay = secs < 60 ? 'Not played yet' : secs < 3600 ? `${Math.floor(secs / 60)}m played` : `${Math.floor(secs / 3600)}h ${Math.floor((secs % 3600) / 60)}m played`
   const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
+  const open = idn.access === 'premium' || idn.access === 'linked'
+  const sInfo = streakInfo(quests)
+  const nextQuests = QUESTS.filter(x => !isClaimed(x, quests))
+    .map(x => ({ x, done: isDone(x, quests, !!idn.discord), pr: progress(x, quests, !!idn.discord) / x.goal }))
+    .sort((a, b) => Number(b.done) - Number(a.done) || b.pr - a.pr).slice(0, 3)
+  const takeDaily = () => { const c = claimDaily(); if (c) toast(`Daily reward: +${c} coins`) }
+  const takeQuest = (id: string, title: string) => { const c = claim(id); if (c) toast(`${title}: +${c} coins`) }
+  const lastName = recent[0]?.name
   return (
     <div className="page home">
       <div className="homebar">
+        <div className="hgreet"><h1>{greet()}</h1><p>{lastName ? `Pick up where you left off: ${lastName}` : 'Create your first version to begin'}</p></div>
         {idn.access === 'locked' && <button type="button" className="coinpill link" title="Link Discord to unlock coins and cosmetics" aria-label="Link Discord to unlock coins" onClick={p.onQuests}><Lock size={18} /><span>Link Discord</span></button>}
         {(idn.access === 'premium' || idn.access === 'linked') && <button type="button" className="coinpill" title="Open Quests" aria-label={`${store.coins.toLocaleString()} coins, open Quests`} onClick={p.onQuests}><Coin size={28} /><span>{store.coins.toLocaleString()}</span></button>}
       </div>
@@ -109,10 +127,16 @@ export function Home(p: {
             <div className="fog" />
             <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation={poseAnimation(n.pose)} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             {p.account && <button type="button" className="nametag" title="Open your profile" aria-label={`${p.account.name}, open your profile`} onClick={p.onProfile}><b>{p.account.name}</b></button>}
+            {p.account && (
+              <div className="hstats" aria-label="Your numbers">
+                <span><Clock size={15} /><b>{fmtPlay(secs)}</b><small>Played</small></span>
+                <span><Play size={15} /><b>{stats.launches.toLocaleString()}</b><small>Launches</small></span>
+                {open && <span><Star size={15} /><b>{sInfo.count}</b><small>Day streak</small></span>}
+              </div>)}
             <div className="hero-bottom">
               <div className="herowel">
                 {p.account && <Head skinUrl={skin?.dataUrl} size={38} />}
-                <b>{p.account?.name ?? 'Add an account to begin'}</b>
+                <div><b>{p.account?.name ?? 'Add an account to begin'}</b>{p.account && <small>{p.account.type === 'msa' ? 'Microsoft account' : 'Offline account'}{idn.discord ? ` · Discord ${idn.discord.globalName ?? idn.discord.username}` : ''}</small>}</div>
               </div>
               <Btn v="ghost" className="sq" aria-label="Customize Home" title="Customize Home" onClick={() => setEditing(true)}><Icon name="pencil" /></Btn>
             </div>
@@ -128,16 +152,48 @@ export function Home(p: {
           </div>
         </div>
 
-        <aside className="newscol">
-          <div className="spread sectionhead"><h2><i className="dot" style={{ background: 'var(--red)', marginRight: 8 }} />Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></div>
-          {items.length === 0 && <div className="empty">Nothing new right now. Announcements will appear here.</div>}
-          {items.map(x => (
-            <button key={x.version} type="button" className="newscard" onClick={() => x.type === 'release' ? p.onCreateVersion(x.version) : p.onNews()}>
-              {x.image && <div className="newsbg" style={{ backgroundImage: `url(${x.image})` }} />}
-              <span className={`tag ${x.type === 'release' ? 'red' : ''}`}>{x.type === 'release' ? 'Release' : 'Snapshot'}</span>
-              <b>{x.title.replace(/^Minecraft:? (Java Edition )?/, '')}</b>
-              <small>{timeAgo(x.date)}{x.type === 'release' ? ' · Create this version' : ''}</small>
-            </button>))}
+        <aside className="newscol today">
+          {open && (
+            <section className="tcard daily" aria-label="Daily reward">
+              <header><h2>Daily reward</h2><small>{sInfo.taken ? 'Claimed today' : `Day ${sInfo.next + 1} of 7`}</small></header>
+              <div className="hd-days">
+                {STREAK.map((c, i) => {
+                  const past = sInfo.taken ? i <= sInfo.next : i < sInfo.next, today = !sInfo.taken && i === sInfo.next
+                  return <span key={i} className={`hd${past ? ' past' : ''}${today ? ' now' : ''}`} title={`Day ${i + 1}: ${c} coins`}>{past ? <Check size={13} /> : c}</span>
+                })}
+              </div>
+              <Btn v="primary" className="hd-btn" disabled={sInfo.taken} onClick={takeDaily}>{sInfo.taken ? 'Come back tomorrow' : `Claim ${STREAK[sInfo.next]} coins`}</Btn>
+            </section>)}
+          {open && (
+            <section className="tcard tquests" aria-label="Quests">
+              <header><h2>Quests</h2><Btn v="ghost" onClick={p.onQuests}>View all <Icon name="arrow" /></Btn></header>
+              <div className="hq-list">
+                {nextQuests.map(({ x, done, pr }) => (
+                  <button key={x.id} type="button" className={`hq${done ? ' done' : ''}`} onClick={() => done ? takeQuest(x.id, x.title) : p.onQuests()} title={x.desc}>
+                    <span className="hq-ico"><QuestIcon icon={x.icon} size={17} /></span>
+                    <span className="hq-t"><b>{x.title}</b><i><u style={{ width: `${Math.round(pr * 100)}%` }} /></i></span>
+                    <span className="hq-r">{done ? 'Claim' : <><Coin size={16} />+{x.coins}</>}</span>
+                  </button>))}
+              </div>
+            </section>)}
+          {idn.access === 'locked' && (
+            <section className="tcard lockcard" aria-label="Link Discord">
+              <span className="lk-ico"><Lock size={20} /></span>
+              <h2>Daily rewards and quests</h2>
+              <p>Link Discord to earn coins and keep your cosmetics on your own account.</p>
+              <LinkButton account={p.account} />
+            </section>)}
+          <section className="tnews" aria-label="Latest news">
+            <div className="spread sectionhead"><h2>Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></div>
+            {items.length === 0 && <div className="empty">Nothing new right now. Announcements will appear here.</div>}
+            {items.slice(0, 2).map(x => (
+              <button key={x.version} type="button" className="newscard" onClick={() => x.type === 'release' ? p.onCreateVersion(x.version) : p.onNews()}>
+                {x.image && <div className="newsbg" style={{ backgroundImage: `url(${x.image})` }} />}
+                <span className={`tag ${x.type === 'release' ? 'red' : ''}`}>{x.type === 'release' ? 'Release' : 'Snapshot'}</span>
+                <b>{x.title.replace(/^Minecraft:? (Java Edition )?/, '')}</b>
+                <small>{timeAgo(x.date)}{x.type === 'release' ? ' · Create this version' : ''}</small>
+              </button>))}
+          </section>
         </aside>
       </div>
       {editing && <CustomizeHome skinUrl={skin?.dataUrl} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} loadout={equipped} onClose={() => setEditing(false)} />}

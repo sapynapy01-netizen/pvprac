@@ -15,7 +15,7 @@ export function LinkButton({ account, label = 'Link Discord', className = '' }: 
     const r = await linkDiscord(account.id)
     setBusy(false)
     toast(r.ok ? `Discord linked: ${r.user.globalName ?? r.user.username}`
-      : r.reason === 'taken' ? `Already linked to the offline account “${r.by}” on this PC`
+      : r.reason === 'taken' ? `That Discord is already linked to the account “${r.by}” on this PC`
         : r.reason === 'closed' ? 'Open the Discord app on this PC, then try again' : 'Sign in to an account first')
   }
   return <Btn v="primary" className={className} disabled={busy || !account} onClick={() => void go()}><Globe size={16} /> {busy ? 'Looking…' : label}</Btn>
@@ -32,7 +32,7 @@ export function LinkGate({ account, what = 'coins and cosmetics' }: { account: P
     setBusy(false)
     if (r.ok) toast(`Discord linked: ${r.user.globalName ?? r.user.username}`)
     else setMsg(r.reason === 'taken'
-      ? `That Discord account is already linked to the offline account “${r.by}” on this PC. Sign in with that account, or unlink it there first.`
+      ? `That Discord account is already linked to the account “${r.by}” on this PC. Sign in with that account, or unlink it there first.`
       : r.reason === 'closed'
         ? 'Discord is not running. Open the Discord app on this PC, sign in, then press Link Discord again.'
         : 'Sign in to an account first.')
@@ -57,8 +57,8 @@ export function LinkGate({ account, what = 'coins and cosmetics' }: { account: P
         <p>Offline accounts keep their {what} on a linked Discord account. That keeps them yours: nobody else who signs in on this PC with an offline account can use them.</p>
         <ul>
           <li><Check size={15} />Your coins, items and quest progress are saved to your Discord account</li>
-          <li><Check size={15} />Another offline account on this PC starts empty until it links its own Discord</li>
-          <li><Check size={15} />Microsoft accounts do not need this</li>
+          <li><Check size={15} />Everything is saved by your Discord id; another account on this PC starts empty until it links its own</li>
+          <li><Check size={15} />Microsoft accounts do not need this, but can link Discord to save by it too</li>
         </ul>
         <div className="lg-act">
           <Btn v="primary" className="big" disabled={busy} onClick={() => void link()}><Globe size={17} /> {busy ? 'Looking for Discord…' : 'Link Discord'}</Btn>

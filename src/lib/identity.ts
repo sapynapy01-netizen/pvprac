@@ -25,7 +25,7 @@ const emit = () => subs.forEach(f => f())
 function resolve(account: PublicAccount | null): Identity {
   if (!account) return NONE
   const discord = links[account.id] ?? null
-  if (account.type === 'msa') return { account, key: `msa:${account.uuid}`, access: 'premium', discord }
+  if (account.type === 'msa') return { account, key: discord ? `dc:${discord.id}` : `msa:${account.uuid}`, access: 'premium', discord }
   return discord ? { account, key: `dc:${discord.id}`, access: 'linked', discord } : { account, key: null, access: 'locked', discord: null }
 }
 const sig = (i: Identity) => `${i.account?.id}|${i.account?.type}|${i.account?.uuid}|${i.account?.name}|${i.key}|${i.discord?.id}|${i.discord?.username}`
@@ -45,6 +45,10 @@ export const useIdentity = (): Identity => useSyncExternalStore(subscribeIdentit
 function save() { try { localStorage.setItem(LINKS, JSON.stringify(links)) } catch { /* storage unavailable */ } }
 const refresh = (accountId: string) => { if (current.account?.id === accountId) { current = resolve(current.account); emit() } }
 
+/** Stores register a function that moves everything saved under one identity key to another (used when a Microsoft account links Discord). */
+const migrators: Array<(from: string, to: string) => void> = []
+export const onMigrate = (fn: (from: string, to: string) => void) => { migrators.push(fn) }
+
 export type LinkResult = { ok: true; user: DiscordUser } | { ok: false; reason: 'closed' | 'taken' | 'noaccount'; by?: string }
 
 /** Links the Discord account that is signed in to the Discord app on this PC. No login window and no token are involved,
@@ -55,16 +59,17 @@ export async function linkDiscord(accountId: string): Promise<LinkResult> {
   let u: DiscordUser | null = null
   try { u = await window.api.discord.user() } catch { u = null }
   if (!u) return { ok: false, reason: 'closed' }
-  if (acc.type === 'offline') {
-    // One Discord account belongs to one offline account on this PC, so a second offline account cannot take its items.
-    const other = accounts.find(a => a.id !== acc.id && a.type === 'offline' && links[a.id]?.id === u!.id)
-    if (other) return { ok: false, reason: 'taken', by: other.name }
-  }
+  // One Discord account belongs to one account on this PC, so a second account cannot take its coins and items.
+  const other = accounts.find(a => a.id !== acc.id && links[a.id]?.id === u!.id)
+  if (other) return { ok: false, reason: 'taken', by: other.name }
+  // A Microsoft account brings what it had to the Discord id: from now on everything is saved there.
+  if (acc.type === 'msa' && !links[accountId]) { const from = `msa:${acc.uuid}`, to = `dc:${u.id}`; for (const m of migrators) { try { m(from, to) } catch { /* keep going */ } } }
   links = { ...links, [accountId]: u }; save(); refresh(accountId)
   return { ok: true, user: u }
 }
 
-/** Removes the link. An offline account is locked again (its items stay saved under the Discord account and come back when it is linked again). */
+/** Removes the link. The account no longer has the coins, items and quests: an offline account is locked again and a Microsoft account starts
+ *  empty. They stay saved under the Discord id and come back when that Discord account is linked again. */
 export function unlinkDiscord(accountId: string) {
   const { [accountId]: _gone, ...rest } = links
   void _gone
@@ -78,4 +83,8 @@ export function claimLegacy(key: string): boolean {
     if (!owner) { localStorage.setItem('pvprac-legacy-owner', key); return true }
     return owner === key
   } catch { return false }
+}
+/** The old data follows its owner when the owner moves to a Discord id. */
+export function moveLegacy(from: string, to: string) {
+  try { if (localStorage.getItem('pvprac-legacy-owner') === from) localStorage.setItem('pvprac-legacy-owner', to) } catch { /* storage unavailable */ }
 }

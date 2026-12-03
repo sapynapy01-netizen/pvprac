@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { COSMETICS, byId, type Cat } from './cosmetics'
-import { claimLegacy, getActive, subscribeIdentity } from './identity'
+import { claimLegacy, getActive, moveLegacy, onMigrate, subscribeIdentity } from './identity'
 
 /** Coins, owned items and the equipped loadout of ONE identity (a Microsoft account, or the Discord account linked to an offline account).
  *  An offline account that has not linked Discord has nothing: `getStore()` returns an empty, read-only state for it.
@@ -40,6 +40,19 @@ function commit(next: StoreState) {
   try { localStorage.setItem(keyFor(id), JSON.stringify(next)) } catch { /* storage unavailable */ }
   subs.forEach(f => f())
 }
+
+/** Moves everything saved under `from` to `to` (coins add up, items are combined) and clears `from`. */
+function migrate(from: string, to: string) {
+  if (from === to) return
+  const a = load(from)
+  const hadTo = !!localStorage.getItem(keyFor(to)) || cache.has(to)
+  const b = hadTo ? load(to) : null
+  const merged = b ? clean({ coins: a.coins + b.coins, owned: [...a.owned, ...b.owned], equipped: { ...a.equipped, ...b.equipped } }) : a
+  cache.set(to, merged)
+  try { localStorage.setItem(keyFor(to), JSON.stringify(merged)); localStorage.removeItem(keyFor(from)) } catch { /* storage unavailable */ }
+  cache.delete(from); moveLegacy(from, to)
+}
+onMigrate(migrate)
 
 export const getStore = (): StoreState => { const id = getActive().key; return id ? load(id) : LOCKED }
 function subscribe(f: () => void) { subs.add(f); const off = subscribeIdentity(f); return () => { subs.delete(f); off() } }

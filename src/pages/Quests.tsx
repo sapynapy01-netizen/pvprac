@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Check, Clock, Globe, House, Layers, Lock, Package, Play, ShoppingBag, Shirt, Star, ArrowRight } from 'lucide-react'
+import { Check, Lock, ArrowRight } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
 import { Btn } from '../components/N'
 import { Banner } from '../components/Banner'
+import { QuestIcon } from '../components/QuestIcon'
 import { Coin } from '../components/Coin'
 import { LinkGate } from '../components/LinkGate'
 import type { Page } from '../components/TitleBar'
@@ -10,11 +11,6 @@ import { useStore } from '../lib/loadout'
 import { useIdentity, linkDiscord } from '../lib/identity'
 import { toast } from '../lib/toast'
 import { QUESTS, STREAK, claim, claimDaily, isClaimed, isDone, progress, resetsIn, streakInfo, useQuests, type Quest } from '../lib/quests'
-
-const ICONS: Record<Quest['icon'], React.ReactNode> = {
-  play: <Play size={20} />, clock: <Clock size={20} />, mod: <Package size={20} />, version: <Layers size={20} />, shirt: <Shirt size={20} />,
-  bag: <ShoppingBag size={20} />, home: <House size={20} />, discord: <Globe size={20} />, star: <Star size={20} />
-}
 
 /** Quests: a daily reward with a streak, and quests that finish by themselves when the player does the thing in the launcher. */
 export function Quests({ account, onPage }: { account: PublicAccount | null; onPage: (p: Page) => void }) {
@@ -51,7 +47,7 @@ export function Quests({ account, onPage }: { account: PublicAccount | null; onP
     const done = isDone(x, q, linked), got = isClaimed(x, q)
     return (
       <div key={x.id} className={`qcard${done ? ' done' : ''}${got ? ' got' : ''}`}>
-        <span className="qico">{ICONS[x.icon]}</span>
+        <span className="qico"><QuestIcon icon={x.icon} /></span>
         <div className="qtxt">
           <b>{x.title}</b>
           <small>{x.id === 's-discord' && idn.discord ? `Linked as ${idn.discord.globalName ?? idn.discord.username}` : x.desc}</small>
@@ -114,7 +110,7 @@ export function Quests({ account, onPage }: { account: PublicAccount | null; onP
       <div className="qsec"><h2>Getting started</h2><small>{doneCount} of {QUESTS.length} quests claimed</small></div>
       <div className="qgrid">{starter.map(card)}</div>
 
-            <p className="qnote"><Lock size={13} /> Coins and quest progress belong to {idn.access === 'premium' ? 'your Microsoft account' : 'the linked Discord account'} and stay on this device until PvpRac servers launch.</p>
+            <p className="qnote"><Lock size={13} /> Coins and quest progress belong to {idn.discord ? 'your linked Discord account' : 'your Microsoft account'} and stay on this device until PvpRac servers launch.</p>
     </div>
   )
 }

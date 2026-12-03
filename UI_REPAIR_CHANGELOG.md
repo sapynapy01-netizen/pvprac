@@ -102,6 +102,14 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.6 - Discord id owns the data, Home redesign, full-width pages
+- Coins, cosmetics, quests and the daily streak are saved by Discord id whenever a Discord account is linked, for Microsoft and offline accounts alike. Linking a Microsoft account moves what it had to its Discord id; unlinking takes everything off the account (an offline account is locked again, a Microsoft account starts empty) and it all comes back when that Discord account is linked again. One Discord account can be linked to one account on this PC.
+- Pages fill the window: the centred 1250px column that left a gap beside the rail is gone; every page starts next to the rail and reaches the right edge (capped at 1880px on very wide screens).
+- Home redesigned: a greeting row, three stat chips on the hero (play time, launches, day streak), the account type under the name, and a right column with the daily reward (seven tiles, claim button), the next three quests with progress (a finished one can be claimed right there) and the latest news. An offline account without Discord sees a "Link Discord" card instead.
+- Name tag background is a light, see-through black with a blur, so the scene shows through.
+- The gear on the Last played card is the standard settings icon (the hand-drawn one looked broken). The subtitle no longer says "Not played yet" next to a play time.
+- The arrow on the account chip in the title bar is removed.
+
 ## 0.9.5 - profile, per-account coins and cosmetics
 - The name tag on Home is one line, sits higher above the head and opens the player profile. It carries no hint text; the button label says what it does for screen readers.
 - The coin pill on Home is a button that opens Quests. The coin icon is a plain gold coin with no letter.
