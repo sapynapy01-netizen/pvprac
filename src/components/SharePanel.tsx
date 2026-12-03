@@ -40,7 +40,7 @@ export function SharePanel({ s, state, share, onChanged }: { s: HostedServer; st
           <div className="shr-txt">
             <h3>Share this server</h3>
             <p>Let other players start, stop and restart it. Whoever presses Start runs the server on <b>their</b> PC, and whoever started it stops it. You decide what each person may do.</p>
-            <ol>
+            <ol className="shr-steps">
               <li>Pick a folder that syncs between your PCs (OneDrive, Dropbox, Google Drive, Syncthing or a network drive). The server is moved into it.</li>
               <li>Give the others access to that folder with your sync app, and ask them to press <b>Join shared server</b> and pick it.</li>
               <li>Accept their request here and choose what they may do.</li>

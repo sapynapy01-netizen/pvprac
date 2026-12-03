@@ -1506,3 +1506,6 @@ input.cp-vol{flex:none;width:96px}
 .shr-perm{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#cfcfcf;cursor:pointer}
 .shr-none{margin:0;color:var(--tx2);font-size:13px}
 .shr-note{margin:0;color:var(--tx3);font-size:12px;line-height:1.55}
+.shr-txt ol.shr-steps{list-style:decimal;margin:8px 0 0;padding-left:20px;color:#cfcfcf}
+.shr-steps li{margin:0 0 3px;padding-left:4px}
+.shr-steps li::marker{color:#9a9a9a;font-weight:700}
