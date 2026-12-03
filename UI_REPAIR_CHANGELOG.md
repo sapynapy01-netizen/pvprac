@@ -102,6 +102,10 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.8.4
+- Legs now match the reference pose: they hang from the hips angled 4 degrees outward, with a small gap at the hips that widens towards the feet. The old
+  pose rotated the legs the wrong way (towards each other) so they crossed and looked broken. Applies to every 3D player when it is not walking or running.
+
 ## 0.8.3
 - Fixed the glitchy overlay bars (dark / cyan / purple slivers at the waist, collar and shoulders) on every player preview. The outer layer
   (hat, jacket, sleeves, pants) is slightly larger than the body, but its texture was not scaled with it, so each face also showed a strip of the

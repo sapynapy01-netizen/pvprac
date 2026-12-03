@@ -550,7 +550,10 @@ html,body,#root{background:#09090a!important;background-image:none!important}
 
 /* ===== 0.8.1 ===== */
 /* legs: plain default pose */
-.stage.stand .leg.right,.stage.stand .leg.left{rotate:none!important;translate:none!important}
+/* 0.8.4 legs: hang straight from the hips, angled a few degrees outward with a small gap (reference pose). 'leg left' is the screen-left leg:
+   a positive z-rotation swings its feet to the left, so the two angles are opposite and always point outward. The pants layer shares the class. */
+.model:not(.walk):not(.run) .leg.left{rotate:z 4deg!important;translate:-.6px 0!important}
+.model:not(.walk):not(.run) .leg.right{rotate:z -4deg!important;translate:.6px 0!important}
 /* rail: bigger red icons on a grey active square, no tooltip overlay */
 .rail button{width:50px;height:48px}
 .rail button svg{width:24px;height:24px}
