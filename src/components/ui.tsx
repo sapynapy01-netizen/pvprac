@@ -21,8 +21,8 @@ export function InfoTip({ text }: { text: string }) {
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${on ? 'border-accent bg-accent' : 'border-line bg-black/40'}`}>
-      <span className={`absolute top-[2px] h-[18px] w-[18px] rounded-full shadow transition-all ${on ? 'left-[22px] bg-accent-ink/90' : 'left-[2px] bg-mist/70'}`} />
+      className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${on ? 'border-[#8a8a8a] bg-[#5a5a5a]' : 'border-line bg-black/40'}`}>
+      <span className={`absolute top-[2px] h-[18px] w-[18px] rounded-full shadow transition-all ${on ? 'left-[22px] bg-white' : 'left-[2px] bg-mist/70'}`} />
     </button>
   )
 }

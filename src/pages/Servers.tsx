@@ -185,7 +185,7 @@ function ServerSettings({ s, state, onChanged, onRemoved }: { s: HostedServer; s
       <Row title="Whitelist" help="Only listed players can join. Use the console: whitelist add Name.">{bool('white-list')}</Row>
       <Row title="PvP">{bool('pvp', true)}</Row>
       <Row title="Delete server" help="Removes the server and all of its files, including worlds and backups.">
-        <button className={ghostBtn + ' flex items-center gap-2 hover:!border-red-400'} disabled={!stopped} onClick={async () => { if (confirm(`Delete ${s.name} and every file in it?`)) { await window.api.servers.remove(s.id); onRemoved() } }}><Trash2 size={15} />Delete</button>
+        <button className={ghostBtn + ' flex items-center gap-2'} disabled={!stopped} onClick={async () => { if (confirm(`Delete ${s.name} and every file in it?`)) { await window.api.servers.remove(s.id); onRemoved() } }}><Trash2 size={15} />Delete</button>
       </Row>
     </div>)
 }
@@ -250,7 +250,7 @@ export function Servers() {
               <button className={`${b} btn-green`} disabled={state !== 'stopped' || !!prep?.label} onClick={() => act(() => window.api.servers.start(cur.id))}><Play size={14} fill="currentColor" />Start</button>
               <button className={`${b} border border-reed hover:border-white/25`} disabled={state !== 'running' && state !== 'starting'} onClick={() => act(() => window.api.servers.stop(cur.id))}><Square size={13} />Stop</button>
               <button className={`${b} border border-reed hover:border-white/25`} disabled={state === 'stopping'} onClick={() => act(() => window.api.servers.restart(cur.id))}><RotateCw size={14} />Restart</button>
-              <button className={`${b} border border-red-400/40 text-red-300 hover:bg-red-500/15`} disabled={state === 'stopped'} onClick={() => act(() => window.api.servers.kill(cur.id))}><Skull size={14} />Kill</button>
+              <button className={`${b} border border-reed text-red-300 hover:bg-white/10`} disabled={state === 'stopped'} onClick={() => act(() => window.api.servers.kill(cur.id))}><Skull size={14} />Kill</button>
             </div>
           </div>
           {prep?.label && <div className="mt-3 rounded-lg bg-white/5 px-3 py-2 text-sm text-mist/80">{prep.label}…</div>}

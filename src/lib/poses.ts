@@ -1,7 +1,3 @@
-import scene1 from '../assets/nocturne/scene1.svg'
-import scene2 from '../assets/nocturne/scene2.svg'
-import scene3 from '../assets/nocturne/scene3.svg'
-import firePoster from '../assets/fireplace.jpg'
 
 export interface PoseDef { id: string; label: string; desc: string }
 /** Poses for the Home character. 'wave' keeps its own animation class; every other pose is `pose-<id>` (see nocturne.css, "Poses"). */
@@ -20,10 +16,3 @@ const launchPick = POSES[Math.floor(Math.random() * POSES.length)].id
 export const resolvePose = (id: string): string => id === 'random' ? launchPick : POSES.some(p => p.id === id) ? id : DEFAULT_POSE
 /** The animation class for NModel. */
 export const poseAnimation = (id: string): string => { const r = resolvePose(id); return r === 'wave' ? 'wave' : `pose-${r}` }
-
-export const HOME_BGS = [
-  { name: 'Fireplace', src: firePoster, video: true },
-  { name: 'Ashen Citadel', src: scene1, video: false },
-  { name: 'Silent Expanse', src: scene2, video: false },
-  { name: 'Crimson Woods', src: scene3, video: false }
-]

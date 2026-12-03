@@ -212,7 +212,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
                 {confirmDelete
                   ? <div className="flex gap-2"><button className={ghostBtn} onClick={async () => { await window.api.profiles.remove(profile.id, false); await onChanged(); onBack() }}>Keep files</button>
                       <button className="rounded-md bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-500" onClick={async () => { await window.api.profiles.remove(profile.id, true); await onChanged(); onBack() }}>Delete everything</button></div>
-                  : <button className={ghostBtn + ' flex items-center gap-2 hover:!border-red-400'} onClick={() => setConfirmDelete(true)}><Trash2 size={15} />Delete</button>}
+                  : <button className={ghostBtn + ' flex items-center gap-2'} onClick={() => setConfirmDelete(true)}><Trash2 size={15} />Delete</button>}
               </Row>
             </div>)}
         </section>

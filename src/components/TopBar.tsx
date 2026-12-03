@@ -1,15 +1,14 @@
 import { Icon, Logo } from './Icon'
 import { Head } from './Head'
-import { PAGE_NAMES, type Page } from './TitleBar'
+import type { Page } from './TitleBar'
 
 /** The top bar: brand, current page, notifications bell, account (with your skin's head) and window controls. */
-export function TopBar({ page, accountName, skinUrl, unread, onAccount, onBell }: {
+export function TopBar({ accountName, skinUrl, unread, onAccount, onBell }: {
   page: Page; accountName: string; skinUrl?: string; unread?: boolean; onAccount: () => void; onBell: () => void
 }) {
   return (
     <header data-tauri-drag-region className="top drag">
       <div data-tauri-drag-region className="brand"><Logo /><span>PvpRac <small>v{__APP_VERSION__}</small></span></div>
-      <span data-tauri-drag-region className="tiny">{PAGE_NAMES[page]}</span>
       <div data-tauri-drag-region className="spacer" />
       <button type="button" className="nb ghost bell no-drag" aria-label="Notifications" title="Notifications" onClick={onBell}><Icon name="bell" size={18} />{unread && <i className="pip" />}</button>
       <button type="button" className="nb nflex acct no-drag" aria-label={accountName || 'No account'} onClick={onAccount}><Head skinUrl={skinUrl} size={32} /><span className="aname">{accountName || 'No account'}</span><span className="chev" aria-hidden="true">⌄</span></button>

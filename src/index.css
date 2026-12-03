@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --accent: 228 59 81; --accent-hi: 240 90 110; --accent-lo: 160 28 50; --accent-ink: 255 255 255; }
+:root { --accent: 163 163 163; --accent-hi: 212 212 212; --accent-lo: 82 82 82; --accent-ink: 250 250 250; }
 
 html, body, #root { height: 100%; }
 body { @apply antialiased; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
