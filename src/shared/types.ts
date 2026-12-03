@@ -88,7 +88,7 @@ export interface MigrateResult { updated: string[]; failed: { title: string; rea
 export interface WorldEntry { name: string; modified: number }
 export interface AnyWorld { profileId: string; profileName: string; mcVersion: string; name: string; size: number; modified: number; icon: string | null }
 
-export type LaunchStage = 'idle' | 'account' | 'java' | 'mods' | 'game' | 'starting' | 'running' | 'error'
+export type LaunchStage = 'idle' | 'account' | 'java' | 'mods' | 'game' | 'starting' | 'running' | 'error' | 'assets'
 export interface LaunchState {
   profileId: string
   stage: LaunchStage

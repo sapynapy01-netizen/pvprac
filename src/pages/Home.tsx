@@ -75,7 +75,8 @@ export function Home(p: {
   onAll: () => void; onServers: () => void; onMods: () => void; onProfile: () => void; onQuests: () => void; onIngame: () => void
   onNews: () => void; onCreateVersion: (v: string) => void
 }) {
-  useTicker(1000)
+  // "x seconds ago" only needs a one-second clock while something was played in the last two minutes; otherwise it ticks slowly.
+  useTicker(p.profiles.some(x => x.lastPlayed && Date.now() - Date.parse(x.lastPlayed) < 120_000) ? 1000 : 20_000)
   const [n] = useNocturne()
   const imageUrl = useStoredBg('image', n.hasImage, n.bgRev)
   const animatedUrl = useStoredBg('animated', n.hasAnimated, n.bgRev)

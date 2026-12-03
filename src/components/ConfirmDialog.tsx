@@ -10,10 +10,18 @@ export function ConfirmDialog({ title, icon, subject, children, confirmLabel, ca
 }) {
   const id = useId()
   const noRef = useRef<HTMLButtonElement>(null)
+  const yesRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     noRef.current?.focus()
     // Capture phase: this dialog can sit on top of another one, and Escape must only close the top one.
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); onCancel() } }
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); onCancel() }
+      else if (e.key === 'Tab') {   // keep the focus inside the dialog: it moves between the two answers only
+        e.preventDefault()
+        const a = document.activeElement
+        ;(a === noRef.current ? yesRef.current : noRef.current)?.focus()
+      }
+    }
     window.addEventListener('keydown', h, true)
     return () => window.removeEventListener('keydown', h, true)
   }, [onCancel])
@@ -28,7 +36,7 @@ export function ConfirmDialog({ title, icon, subject, children, confirmLabel, ca
           <button ref={noRef} type="button" className="cfm-btn no" onClick={onCancel} disabled={busy}>
             <span className="cfm-badge"><X size={22} strokeWidth={3} /></span><span>{cancelLabel}</span>
           </button>
-          <button type="button" className="cfm-btn yes" onClick={onConfirm} disabled={busy}>
+          <button ref={yesRef} type="button" className="cfm-btn yes" onClick={onConfirm} disabled={busy}>
             <span className="cfm-badge"><Check size={22} strokeWidth={3} /></span><span>{confirmLabel}</span>
           </button>
         </div>
