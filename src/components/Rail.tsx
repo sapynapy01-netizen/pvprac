@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { House, LayoutGrid, Server, Box, Shirt, Settings, ShoppingBag } from 'lucide-react'
+import { House, LayoutGrid, Server, Box, Shirt, Settings, ShoppingBag, ScrollText } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Page } from './TitleBar'
 
@@ -7,7 +7,7 @@ type Ico = ComponentType<{ size?: number; strokeWidth?: number }>
 // One icon family, one size, one stroke weight: the rail reads as a balanced set.
 const ITEMS: [Page, string, Ico][] = [
   ['home', 'Home', House], ['profiles', 'Versions', LayoutGrid], ['servers', 'Servers', Server], ['browse', 'Mods & Packs', Box],
-  ['wardrobe', 'Wardrobe', Shirt], ['store', 'Store', ShoppingBag]
+  ['wardrobe', 'Wardrobe', Shirt], ['store', 'Store', ShoppingBag], ['quests', 'Quests', ScrollText]
 ]
 
 export function Rail({ page, onPage }: { page: Page; onPage: (p: Page) => void }) {

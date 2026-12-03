@@ -1,4 +1,5 @@
 import { NSelect } from '../components/NSelect'
+import { track } from '../lib/quests'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FolderPlus, Layers, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import type { BrowseHit, InstalledItem, Profile, ProjectType } from '@shared/types'
@@ -70,6 +71,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
       setNote(type === 'modpack'
         ? `Downloaded ${title} to this profile's Modpacks folder. Open the profile folder to find the .mrpack file.`
         : done.length === 0 ? `${title} is already installed.` : `Installed ${title}${done.length > 1 ? ` and ${done.length - 1} required ${done.length === 2 ? 'dependency' : 'dependencies'}` : ''}.`)
+      if (done.length > 0 || type === 'modpack') track('mod')
       await refreshInstalled()
     } catch (e) { setNote(clean(e)) } finally { setWorking(w => { const n = new Set(w); n.delete(ref); return n }) }
   }

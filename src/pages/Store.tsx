@@ -3,14 +3,16 @@ import { Search, ArrowRight, ArrowLeft, Lock } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
 import { Btn, Modal } from '../components/N'
 import { CosmeticArt } from '../components/CosmeticArt'
+import { Coin } from '../components/Coin'
 import { CATS, COSMETICS, RARITY, type Cat, type Cosmetic } from '../lib/cosmetics'
 import { buy, saveEquipped, timeLeft, useStore } from '../lib/loadout'
 import { NModel } from '../components/NModel'
 import { useSkin } from './Home'
 import { toast } from '../lib/toast'
+import { track } from '../lib/quests'
 import type { Page } from '../components/TitleBar'
 
-export const Coin = ({ size = 18 }: { size?: number }) => <i className="coin" style={{ width: size, height: size }} aria-hidden="true" />
+export { Coin }
 
 /** Item card shared by the store (price / owned) and the wardrobe (equip). */
 export function CosmeticCard({ item, foot, onOpen, art = 112 }: { item: Cosmetic; foot: React.ReactNode; onOpen?: () => void; art?: number }) {
@@ -43,7 +45,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
     // Offline (cracked) accounts must link Discord first so purchases can be saved; Microsoft accounts need nothing extra.
     if (!premium) { setGate(true); return }
     const r = buy(c.id)
-    if (r === 'ok') toast(`${c.name} added to your wardrobe`)
+    if (r === 'ok') { track('buy'); toast(`${c.name} added to your wardrobe`) }
     else if (r === 'coins') toast('Not enough coins')
   }
   const price = (c: Cosmetic) => owned(c.id) ? <span className="cown">Owned</span> : c.price === 0 ? <span className="cown">Free</span> : <span className="cprice"><Coin />{c.price.toLocaleString()}</span>
@@ -73,7 +75,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
             <div className="sdrar"><span><b>{RARITY[open.rarity].label}</b></span><span>Visible to PvpRac users only</span><span>Works on every Java Edition version</span></div>
             {!owned(open.id) && <div className="sdprice">{open.price === 0 ? 'Free' : <><Coin size={28} />{open.price.toLocaleString()}</>}</div>}
             {owned(open.id)
-              ? <Btn v="primary" className="big" disabled={equippedNow} onClick={() => { saveEquipped({ ...st.equipped, [open.cat]: open.id }); toast(`${open.name} equipped`) }}>{equippedNow ? 'Equipped' : 'Equip'}</Btn>
+              ? <Btn v="primary" className="big" disabled={equippedNow} onClick={() => { saveEquipped({ ...st.equipped, [open.cat]: open.id }); track('equip'); toast(`${open.name} equipped`) }}>{equippedNow ? 'Equipped' : 'Equip'}</Btn>
               : <Btn v="primary" className="big" onClick={() => doBuy(open)}>{open.price === 0 ? 'Get' : 'Buy'}</Btn>}
             {equippedNow && <Btn className="big" onClick={() => { const e = { ...st.equipped }; delete e[open.cat]; saveEquipped(e) }}>Remove</Btn>}
             <Btn className="big" onClick={() => onPage('wardrobe')}>Open wardrobe</Btn>

@@ -102,6 +102,21 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.4 - coins, Quests, Home backgrounds, banner Settings
+- **Glasses are gone.** The Glasses category and every pair of glasses were removed from the Wardrobe, the Store and the 3D character. Saved loadouts that had glasses equipped are cleaned up on load.
+- **Customize Home has a Background tab again** (Character / Background). The PvpRac fireplace scene is the default and stays the default: it is the first card, selected, and "Reset to Default" returns to it. Your own Image and Animated (WebP / GIF) backgrounds are optional extras, saved on this PC.
+- **Home:** the last-played settings icon beside Play is now a proper square button; the "View all" chip is no longer clipped; the player's name sits above the character (with a small "Go to Wardrobe" hint); a coin balance is in the top right. There is no Trade button.
+- **Coins** have a hand-made pixel-art coin icon (16x16, drawn for PvpRac) used everywhere a balance or a price is shown.
+- **Quests** (new page, icon below Store): a 7-day daily reward with a streak (20, 30, 40, 50, 60, 80, 150 coins), four daily quests and seven starter quests. Quests finish by themselves from real launcher events: launching the game, minutes the game stays open, installing a mod, creating a version, equipping a cosmetic, buying in the Store, saving Customize Home. Finished quests pay coins when you press Claim.
+- **Connect Discord quest:** the launcher asks the Discord desktop app on this PC which account is signed in (a local check, no login window, no token). If Discord is not running it says so. This links the Discord app on this PC, it is not an online account link.
+- **Settings, rebuilt:** opens on a wall of banner tiles (one per category) that show what is currently set; each category opens as its own page with a banner header and a chip row to jump between categories. Search also matches the settings inside a category (try "memory" or "fullscreen"). Every existing setting is kept. New switch: **Fast Play** (Performance), which controls the launcher's existing "get the selected version ready before you press Play" feature; it had no switch in Settings before. Fixed the licenses text, which said the launcher was built with Electron (it is Tauri).
+- **While the game runs** the launcher now pauses the Home video and the 3D animations, so it does not compete with the game for the GPU.
+
+### Not verified
+- The Rust change (Discord check) is only compiled by CI; it has not been run against a real Discord app, and nothing here has been run on Windows.
+- Coins and quest progress live on this device only (like the Store), so they can be edited by someone who knows how. They become real when PvpRac servers exist.
+- Launch speed and FPS were not measured: there is no Minecraft install here. See the audit notes in the release message.
+
 ## 0.9.3 - grey details, Traveller Pack bag, Home without scrolling
 - Dropdowns (Create version "Other versions", Versions "Recently played", Settings): #303030 fill with #525252 border at rest, lighter grey on hover, light grey border when open. The maroon hover border came from a leftover tint (`#5a3340`) the 0.9.2 colour pass missed; every leftover maroon tint in the stylesheet is now grey.
 - Tabs, pills and filters (Versions Pinned / Vanilla / Fabric, Mods Modpacks / Resource Packs / Shader Packs, Wardrobe, Settings): normal colour #303030 on #525252, hover #3a3a3a, selected #454545 with a light border.

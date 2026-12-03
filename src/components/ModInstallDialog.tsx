@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { track } from '../lib/quests'
 import { Check, X } from 'lucide-react'
 import type { ModPlan, ModVersion, PlanDep, Profile } from '@shared/types'
 
@@ -82,6 +83,7 @@ export function ModInstallDialog({ profile, projectId, title, icon, pickVersion 
       const deps = p.deps.filter(d => chosen.has(d.id) && d.status === 'missing').map(d => d.id)
       const enable = p.deps.filter(d => chosen.has(d.id) && d.status === 'disabled').map(d => d.id)
       const done = await window.api.browse.install({ ref: projectId, type: 'mod', profileId: profile.id, versionId: vid ?? p.version.id, deps, enable })
+      track('mod')
       const extra = done.length - 1
       onDone(`${p.direction === 'downgrade' ? 'Downgraded' : p.direction === 'upgrade' ? 'Upgraded' : 'Installed'} ${p.project.title} ${p.version.number}${extra > 0 ? ` and added ${extra} required mod${extra === 1 ? '' : 's'}` : ''}${enable.length ? `, switched on ${enable.length}` : ''}.`)
     } catch (e) { setErr(clean(e)); setBusy(false) }

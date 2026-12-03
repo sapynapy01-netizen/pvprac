@@ -6,6 +6,9 @@ import { ProfileRow } from '../components/ProfileRow'
 import { useNews, SHOW_NEWS } from '../lib/news'
 import { useStore } from '../lib/loadout'
 import { Icon } from '../components/Icon'
+import { Coin } from '../components/Coin'
+import { HomeBg } from '../components/HomeBg'
+import { useStoredBg } from '../lib/homebg'
 import { NModel } from '../components/NModel'
 import { useNocturne } from '../lib/prefs'
 import { CustomizeHome } from '../components/CustomizeHome'
@@ -60,16 +63,19 @@ export function useSkin(account: PublicAccount | null) {
 
 
 export function Home(p: {
-  states: Record<string, LaunchState>; profiles: Profile[]; selected: string; account: PublicAccount | null; animate: boolean
+  states: Record<string, LaunchState>; profiles: Profile[]; selected: string; account: PublicAccount | null; animate: boolean; gameRunning?: boolean
   onLaunch: (id: string) => void; onAddAccount: () => void; onOpenProfile: (id: string) => void; onNew: () => void; onSelect: (id: string) => void
   onAll: () => void; onServers: () => void; onMods: () => void; onWardrobe: () => void; onIngame: () => void
   onNews: () => void; onCreateVersion: (v: string) => void
 }) {
   useTicker(1000)
   const [n] = useNocturne()
+  const imageUrl = useStoredBg('image', n.hasImage, n.bgRev)
+  const animatedUrl = useStoredBg('animated', n.hasAnimated, n.bgRev)
   const skin = useSkin(p.account)
   const { news } = useNews()
-  const equipped = useStore().equipped
+  const store = useStore()
+  const equipped = store.equipped
   const [yaw, setYaw] = useState(0)
   const [editing, setEditing] = useState(false)
   // The character scales with the hero's real height, so a tall window gets a big character instead of a small one in empty space.
@@ -89,13 +95,14 @@ export function Home(p: {
   const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   return (
     <div className="page home">
+      <div className="homebar"><span className="coinpill" title="Your coins" aria-label={`${store.coins.toLocaleString()} coins`}><Coin size={28} /><span>{store.coins.toLocaleString()}</span></span></div>
       <div className="homegrid fill">
         <div className="homemain">
           <div className="hero" ref={heroRef}>
-            <HeroVideo play={p.animate} offset={12} />
+            <HomeBg mode={n.bgMode} imageUrl={imageUrl} animatedUrl={animatedUrl} play={p.animate && !p.gameRunning} animate={n.bgAnimate} offset={12} />
             <div className="fog" />
             <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation={poseAnimation(n.pose)} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
-            {p.account && <button type="button" className="nametag" onClick={p.onWardrobe}><b>{p.account.name}</b><small>→ Wardrobe</small></button>}
+            {p.account && <button type="button" className="nametag" onClick={p.onWardrobe}><b>{p.account.name}</b><small>→ Go to Wardrobe</small></button>}
             <div className="hero-bottom">
               <div className="herowel">
                 {p.account && <Head skinUrl={skin?.dataUrl} size={38} />}

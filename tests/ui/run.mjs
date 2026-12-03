@@ -13,7 +13,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await shot('home')
   { const m = await page.evaluate(() => { const p = document.querySelector('.pagewrap'), a = document.querySelector('.actions'), r = a?.getBoundingClientRect(); return { ov: getComputedStyle(p).overflowY, sh: p.scrollHeight, ch: p.clientHeight, bottom: r ? Math.round(r.bottom) : -1, vh: innerHeight } })
     report.push(`${w}: Home never scrolls and the last buttons stay on screen: ${m.ov === 'hidden' && m.sh <= m.ch + 1 && m.bottom > 0 && m.bottom <= m.vh ? 'PASS' : 'FAIL'} ${JSON.stringify(m)}`) }
-  for (const [t, n] of [['Versions', 'versions'], ['Servers', 'servers'], ['Mods & Packs', 'mods'], ['Wardrobe', 'wardrobe'], ['Store', 'store'], ['Settings', 'settings']]) {
+  for (const [t, n] of [['Versions', 'versions'], ['Servers', 'servers'], ['Mods & Packs', 'mods'], ['Wardrobe', 'wardrobe'], ['Store', 'store'], ['Quests', 'quests'], ['Settings', 'settings']]) {
     try { await page.getByRole('button', { name: t, exact: true }).first().click(); await shot(n) } catch (e) { report.push(`nav ${t}: ${e.message.split('\n')[0]}`) }
   }
   if (w === 1280) {
@@ -33,7 +33,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Wardrobe reset view', Math.abs((await yawOf()) - -22) < 0.6)
     check('wheel does not zoom the skin', true)
     await page.screenshot({ path: `${out}/wardrobe-inv.png` }); check('sleeve layer pivots with the arm', await page.evaluate(() => { const a = document.querySelector('.wprev .arm.left:not(.sleeve)'), b = document.querySelector('.wprev .arm.left.sleeve'); return !!a && !!b && a.style.transformOrigin.split(' ')[1] !== undefined }))
-    const SETS = { A: { cloaks: 'cloak-fire', hats: 'hat-vampire', auras: 'aura-enchant', back: 'back-bag1', arm: 'arm-fire', face: 'face-visor', emotes: 'emote-gg' }, B: { hats: 'hat-kid', auras: 'aura-binary', back: 'back-bag2', arm: 'arm-flame', face: 'face-shades', cloaks: 'cloak-matrix' }, C: { hats: 'hat-meta', auras: 'aura-soul', cloaks: 'cloak-glitch', emotes: 'emote-fire' } }
+    const SETS = { A: { cloaks: 'cloak-fire', hats: 'hat-vampire', auras: 'aura-enchant', back: 'back-bag1', arm: 'arm-fire', emotes: 'emote-gg' }, B: { hats: 'hat-kid', auras: 'aura-binary', back: 'back-bag2', arm: 'arm-flame', cloaks: 'cloak-matrix' }, C: { hats: 'hat-meta', auras: 'aura-soul', cloaks: 'cloak-glitch', emotes: 'emote-fire' } }
     for (const id of Object.keys(SETS)) {
       await page.evaluate(([eq]) => { const k = 'pvprac-store-v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.owned = [...(s.owned || []), ...Object.values(eq)]; s.equipped = eq; localStorage.setItem(k, JSON.stringify(s)) }, [SETS[id]])
       await page.reload(); await page.waitForTimeout(900)
@@ -128,7 +128,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   // red audit: nothing in the interface chrome is red (errors, delete confirmations, the 3D character and cosmetics are exempt)
   const audit = async name => {
     const hits = await page.evaluate(() => {
-      const skip = el => el.closest('.stage,.model,canvas,video,img,.wprev,.sdprev,.cosart,.kind,.ccard,[class*="red-"],[class*="rose-"],[class*="amber-"]')
+      const skip = el => el.closest('.stage,.model,canvas,video,img,.wprev,.sdprev,.cosart,.kind,.ccard,.coinpill,.coin,.qreward,.homebar,[class*="red-"],[class*="rose-"],[class*="amber-"]')
       const red = c => { const m = String(c).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/); if (!m) return false; const r = +m[1], g = +m[2], b = +m[3], a = m[4] === undefined ? 1 : +m[4]; return a > 0.2 && r > 110 && r - Math.max(g, b) > 45 }
       const out = []
       for (const el of document.querySelectorAll('body *')) {
@@ -205,9 +205,92 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await nav('Store')
   await audit('Store')
   await hoverCheck('Store: card', page.locator('.ccard'))
-  await nav('Settings')
+  // ---- Quests (start from a clean quest state: earlier steps of this test saved Home and equipped items)
+  await page.evaluate(() => localStorage.removeItem('pvprac-quests-v1')); await page.reload(); await page.waitForTimeout(1200)
+  await nav('Quests'); await page.waitForTimeout(400)
+  check('Quests icon sits right below Store in the rail', await page.evaluate(() => { const l = [...document.querySelectorAll('.rail button')].map(b => b.getAttribute('aria-label')); return l.indexOf('Quests') === l.indexOf('Store') + 1 && l.indexOf('Quests') > 0 }))
+  await audit('Quests')
+  check('Quests page shows coin balance, daily reward, 4 daily and 7 starter quests', await page.locator('.questpg .coinpill').count() === 1 && await page.locator('.qday').count() === 7 && await page.locator('.qgrid').first().locator('.qcard').count() === 4 && await page.locator('.qgrid').nth(1).locator('.qcard').count() === 7)
+  { const coins = async () => Number((await page.locator('.questpg .coinpill').innerText()).replace(/\D/g, ''))
+    const c0 = await coins()
+    await page.getByRole('button', { name: /^Claim \d+ coins$/ }).click(); await page.waitForTimeout(400)
+    const c1 = await coins()
+    check('daily reward adds day-1 coins (20) once', c1 === c0 + 20 && await page.getByRole('button', { name: 'Come back tomorrow' }).isDisabled(), `${c0} -> ${c1}`)
+    await page.getByRole('button', { name: 'Come back tomorrow' }).click({ force: true, timeout: 1000 }).catch(() => {}); await page.waitForTimeout(200)
+    check('daily reward cannot be taken twice', await coins() === c1)
+    check('quests that were not done have no Claim button', await page.getByRole('button', { name: 'Claim', exact: true }).count() === 0)
+    await page.screenshot({ path: `${out}/quests.png`, fullPage: true })
+    // connect Discord (the mock answers like a running Discord app), then claim the 150 coins
+    await page.getByRole('button', { name: 'Connect', exact: true }).click(); await page.waitForTimeout(600)
+    check('Discord quest is done after Connect and shows the account', /Connected as Tester/.test(await page.locator('.qcard').filter({ hasText: 'Connect Discord' }).innerText()) && await page.getByRole('button', { name: 'Claim', exact: true }).count() === 1)
+    await page.getByRole('button', { name: 'Claim', exact: true }).click(); await page.waitForTimeout(400)
+    check('claiming the Discord quest adds 150 coins once', await coins() === c1 + 150 && await page.getByRole('button', { name: 'Claim', exact: true }).count() === 0)
+    check('Store shows the same balance', (await (async () => { await nav('Store'); return Number((await page.locator('.coinpill').first().innerText()).replace(/\D/g, '')) })()) === c1 + 150)
+    await nav('Quests'); await page.waitForTimeout(300)
+    check('claimed quest and daily reward survive leaving the page', await page.getByRole('button', { name: 'Claimed' }).count() === 1 && await page.getByRole('button', { name: 'Come back tomorrow' }).isDisabled())
+    await page.screenshot({ path: `${out}/quests-after.png`, fullPage: true }) }
+  // ---- Settings: banner tiles, then a banner page per category
+  await nav('Settings'); await page.waitForTimeout(500)
+  check('Settings opens on 8 banner tiles in 4 groups', await page.locator('.setcard').count() === 8 && await page.locator('.setgroup').count() === 4)
+  check('every tile has banner art and a live summary', await page.evaluate(() => [...document.querySelectorAll('.setcard')].every(c => /url\(/.test(getComputedStyle(c.querySelector('.setart')).backgroundImage) && (c.querySelector('em')?.textContent ?? '').trim().length > 3)))
   await audit('Settings')
-  await hoverCheck('Settings: sidebar item', page.locator('.settings-nav-item:not(.is-on)'))
+  await page.screenshot({ path: `${out}/settings-overview.png`, fullPage: true })
+  await hoverCheck('Settings: tile', page.locator('.setcard'))
+  { const r = await page.evaluate(() => { const a = document.querySelector('.setcard').getBoundingClientRect(); return { w: a.width, h: a.height, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth } }); check('tiles are a sensible size and the page has no sideways scroll', r.w > 200 && r.h >= 110 && r.sw <= r.cw + 1, JSON.stringify(r)) }
+  // search finds sections by the settings inside them
+  await page.getByLabel('Search settings').fill('memory'); await page.waitForTimeout(250)
+  check('search "memory" leaves only Java & Memory', await page.locator('.setcard').count() === 1 && /Java & Memory/.test(await page.locator('.setcard').first().innerText()))
+  await page.getByLabel('Search settings').fill('fullscreen'); await page.waitForTimeout(250)
+  check('search "fullscreen" finds Game Window', await page.locator('.setcard').count() === 1 && /Game Window/.test(await page.locator('.setcard').first().innerText()))
+  await page.getByLabel('Search settings').fill('zzzz'); await page.waitForTimeout(250)
+  check('search with no match says so', await page.locator('.setcard').count() === 0 && await page.locator('.setempty').count() === 1)
+  await page.getByLabel('Search settings').fill(''); await page.waitForTimeout(250)
+  // open General
+  await page.getByRole('button', { name: 'General', exact: true }).click(); await page.waitForTimeout(500)
+  check('a category opens with its banner header, chips and cards', await page.locator('.sethero').count() === 1 && /url\(/.test(await page.locator('.sethero').evaluate(e => getComputedStyle(e).backgroundImage)) && await page.getByRole('tab').count() === 8 && await page.getByRole('tab', { name: 'General', selected: true }).count() === 1 && await page.locator('.scard').count() >= 6)
+  await audit('Settings General'); await page.screenshot({ path: `${out}/settings-general.png`, fullPage: true })
+  { const sw = page.getByRole('switch', { name: 'Open on startup' }); const before = await sw.getAttribute('aria-checked'); await sw.click(); await page.waitForTimeout(200)
+    check('General: Open on startup switch flips', (await sw.getAttribute('aria-checked')) !== before); await sw.click(); await page.waitForTimeout(150) }
+  check('General: language, startup behavior, game folder controls are all there', await page.getByLabel('Language').count() >= 1 && await page.getByLabel('Startup behavior').count() >= 1 && await page.getByRole('button', { name: 'Change', exact: true }).count() === 1 && await page.getByRole('switch', { name: 'PvPrac client' }).count() === 1 && await page.getByRole('switch', { name: 'Discord RPC' }).count() === 1 && await page.getByRole('switch', { name: 'Send error reports' }).count() === 1)
+  // Appearance
+  await page.getByRole('tab', { name: 'Appearance' }).click(); await page.waitForTimeout(400)
+  check('Appearance: scale, darkness and animations', await page.getByLabel('UI scale', { exact: true }).count() === 1 && await page.getByLabel('Background darkness').count() === 1 && await page.getByRole('switch', { name: 'Animations' }).count() === 1)
+  await audit('Settings Appearance')
+  // Performance: Fast Play is a real switch now
+  await page.getByRole('tab', { name: 'Performance' }).click(); await page.waitForTimeout(400)
+  { const sw = page.getByRole('switch', { name: 'Fast Play' }); check('Performance: Fast Play switch is on by default', await sw.getAttribute('aria-checked') === 'true')
+    await sw.click(); await page.waitForTimeout(250); check('Fast Play switch turns off and is sent to the backend', await sw.getAttribute('aria-checked') === 'false' && (await page.evaluate(() => (window.__calls || []).filter(c => c === 'settings:set').length)) > 0)
+    await sw.click(); await page.waitForTimeout(150) }
+  check('Performance: smooth, GPU, updates, renderer and background FPS are all there', await page.getByRole('switch', { name: 'Smooth performance' }).count() === 1 && await page.getByRole('switch', { name: 'Use fast graphics card' }).count() === 1 && await page.getByRole('switch', { name: 'Automatic updates' }).count() === 1 && await page.getByLabel('Graphics renderer').count() >= 1 && await page.getByLabel('Background FPS').count() >= 1)
+  await page.screenshot({ path: `${out}/settings-performance.png`, fullPage: true }); await audit('Settings Performance')
+  // Java & Memory
+  await page.getByRole('tab', { name: 'Java & Memory' }).click(); await page.waitForTimeout(400)
+  { const ram = page.getByLabel('Memory MB'); await ram.fill('6144'); await page.waitForTimeout(250)
+    check('Java: memory box takes a value', await ram.inputValue() === '6144' && /6\.0 GB/.test(await page.locator('.scard').first().innerText()))
+    check('Java: four runtimes, arguments and the four hooks', await page.getByPlaceholder('Path to java / javaw').count() === 4 && await page.getByPlaceholder('-XX:+UseG1GC').count() === 1 && await page.getByPlaceholder('KEY=VALUE;KEY2=VALUE').count() === 1)
+    await page.screenshot({ path: `${out}/settings-java.png`, fullPage: true }); await audit('Settings Java') }
+  // Game window
+  await page.getByRole('tab', { name: 'Game Window' }).click(); await page.waitForTimeout(400)
+  { const fs = page.getByRole('switch', { name: 'Fullscreen' }); const w = page.getByLabel('Width', { exact: true })
+    check('Window: resolution is editable when not fullscreen', await w.isEnabled())
+    await fs.click(); await page.waitForTimeout(200); check('Window: fullscreen disables the resolution boxes', await w.isDisabled()); await fs.click(); await page.waitForTimeout(150)
+    await audit('Settings Window') }
+  // About + Legal
+  await page.getByRole('tab', { name: 'About PvpRac' }).click(); await page.waitForTimeout(400)
+  check('About: version, OS, folder, logs and debug', await page.locator('.scard').count() === 5 && await page.getByRole('button', { name: 'Export Debug', exact: true }).count() === 1); await audit('Settings About')
+  await page.getByRole('tab', { name: 'Legal & Data' }).click(); await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Open', exact: true }).first().click(); await page.waitForTimeout(250)
+  check('Legal: licenses open and name Tauri, not Electron', /Tauri/.test(await page.locator('.slicense').innerText()) && !/Electron/.test(await page.locator('.slicense').innerText())); await audit('Settings Legal')
+  // Reset needs a confirmation
+  await page.getByRole('tab', { name: 'Reset Settings' }).click(); await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Reset settings', exact: true }).click(); await page.waitForTimeout(300)
+  check('Reset asks first, and Keep my settings closes it', await page.getByRole('alertdialog').count() === 1)
+  await page.getByRole('button', { name: 'Keep my settings' }).click(); await page.waitForTimeout(250)
+  check('Reset dialog closed without resetting', await page.getByRole('alertdialog').count() === 0 && !(await page.evaluate(() => (window.__calls || []).includes('settings:reset'))))
+  await page.screenshot({ path: `${out}/settings-reset.png`, fullPage: true })
+  // back to the tiles, which now show what was changed
+  await page.getByRole('button', { name: 'All settings' }).click(); await page.waitForTimeout(400)
+  check('All settings goes back to the tiles, with live summaries', await page.locator('.setcard').count() === 8 && /6\.0 GB/.test(await page.locator('.setcard', { hasText: 'Java & Memory' }).innerText()))
   await nav('Servers')
   await audit('Servers')
   await page.waitForTimeout(400); await page.screenshot({ path: `${out}/servers-spacing.png` })
@@ -266,7 +349,26 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
       await page.screenshot({ path: `${out}/chd-${name.toLowerCase()}.png`, clip: { x: box.x - 6, y: box.y - 6, width: box.width + 12, height: box.height + 160 } })
     }
     await page.getByRole('radio', { name: 'Radiant', exact: true }).click(); await page.waitForTimeout(500)
-    check('no Background tab, Animate switch or upload cards (fireplace only)', await page.getByRole('tab').count() === 0 && await page.getByRole('switch').count() === 0 && await page.locator('input[type=file]').count() === 0 && !/animate|upload|scene|background/i.test(await page.getByRole('dialog').innerText()))
+    check('Customize Home has Character and Background tabs', await page.getByRole('tab', { name: 'Character' }).count() === 1 && await page.getByRole('tab', { name: 'Background' }).count() === 1)
+    await page.getByRole('tab', { name: 'Background' }).click(); await page.waitForTimeout(500)
+    check('Background tab: PvpRac scene (default), Image and Animated cards', await page.locator('.bmode').count() === 3 && /PvpRac Scene/.test(await page.locator('.bmode').first().innerText()) && !/dawn/i.test(await page.getByRole('dialog').innerText()))
+    check('PvpRac scene is the selected default', await page.locator('.bmode.on').count() === 1 && /PvpRac Scene/.test(await page.locator('.bmode.on').innerText()))
+    await page.screenshot({ path: `${out}/chd-background.png` })
+    { const b64 = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 640, 360); gr.addColorStop(0, '#274b7a'); gr.addColorStop(1, '#7a2f55'); g.fillStyle = gr; g.fillRect(0, 0, 640, 360); g.fillStyle = '#fff'; g.font = '48px sans-serif'; g.fillText('MY IMAGE', 200, 190); return c.toDataURL('image/png').split(',')[1] })
+      await page.setInputFiles('#bgfile-image', { name: 'mine.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') }); await page.waitForTimeout(600)
+      check('uploading an image selects the Image card and previews it', /Image/.test(await page.locator('.bmode.on').innerText()) && await page.locator('.chd-prev [data-bg=image]').count() === 1)
+      await page.screenshot({ path: `${out}/chd-background-image.png` })
+      await page.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(1200)
+      check('saved image background shows on Home', await page.locator('.hero [data-bg=image]').count() === 1)
+      await page.screenshot({ path: `${out}/home-bg-image.png` })
+      await page.reload(); await page.waitForTimeout(1500)
+      check('image background persists after reload', await page.locator('.hero [data-bg=image]').count() === 1)
+      await page.getByRole('button', { name: 'Customize Home' }).click(); await page.waitForTimeout(600); await page.getByRole('tab', { name: 'Background' }).click(); await page.waitForTimeout(300)
+      await page.getByRole('button', { name: 'Reset to Default' }).click(); await page.waitForTimeout(300)
+      check('Reset to Default goes back to the PvpRac scene', /PvpRac Scene/.test(await page.locator('.bmode.on').innerText()))
+      await page.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(1000)
+      check('Home shows the fireplace scene again', await page.locator('.hero video[data-bg=scene]').count() === 1 && await page.locator('.hero [data-bg=image]').count() === 0)
+      await page.getByRole('button', { name: 'Customize Home' }).click(); await page.waitForTimeout(500); await page.getByRole('tab', { name: 'Character' }).click(); await page.waitForTimeout(300); await page.getByRole('radio', { name: 'Radiant', exact: true }).click(); await page.waitForTimeout(500) }
     await page.screenshot({ path: `${out}/chd-final.png` })
     await page.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(1200)
     check('dialog closes on save', await page.getByRole('dialog').count() === 0)

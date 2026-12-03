@@ -14,7 +14,6 @@ const H: Record<string, string[]> = {
   'hat-top': ['........', '........', '....oooo', '...oaaaa', '...oaaaa', '...oaaaa', '...oaaaa', '...odddd', '...oaaaa', 'oooooooo', 'obbbbbbb', 'oaaaaaaa', '.ooooooo', '........', '........', '........'],
   'hat-wiz': ['........', '.......o', '......oa', '......oa', '....ooaa', '....oaaa', '...oaaaa', '...oaadd', '..oaaaaa', 'oooooooo', 'obbbbbbb', 'oaaaaaaa', '.ooooooo', '........', '........', '........'],
   'hat-crown': ['........', '........', 'o..o..o.', 'oo.oo.oo', 'oaooaoao', 'oaaaaaaa', 'obbdbbdb', 'oaaaaaaa', 'oooooooo', '........', '........', '........', '........', '........', '........', '........'],
-  glasses: ['........', '........', '........', '........', '........', 'oooooo..', 'oeebbboo', 'oebbbbo.', 'obbbbbo.', 'oooooo..', '........', '........', '........', '........', '........', '........'],
   gaunt: ['........', '........', '..oooooo', '..oaaaaa', '..oabbbb', '..oaaaaa', '..ooooo.', '..odddd.', '..oaaaa.', '..oaaaa.', '..oabba.', '..oaaaa.', '..ooooo.', '........', '........', '........'],
   boots: ['........', '........', '........', '..oooooo', '..oaaaaa', '..oabbbb', '..oabbbb', '..oaaaaa', '..oaaaaa', '.oaaaaaa', 'oaaaaaaa', 'obbbbbbb', 'oooooooo', '........', '........', '........'],
   trim: ['........', '..oooooo', '.oaaaaaa', 'oaaddddd', 'oaaaaaaa', 'oabbbbbb', 'oabddddd', 'oabbbbbb', 'oaaaaaaa', 'oaaddddd', 'oaaaaaaa', '.oaaaaaa', '..oooooo', '........', '........', '........']

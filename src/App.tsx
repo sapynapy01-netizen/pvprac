@@ -11,6 +11,7 @@ import { useNews, SHOW_NEWS } from './lib/news'
 import { useNocturne } from './lib/prefs'
 import { toast, useToast } from './lib/toast'
 import { BigTip } from './components/BigTip'
+import { track } from './lib/quests'
 const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
 const AccountDialog = lazy(() => import('./components/AccountDialog').then(m => ({ default: m.AccountDialog })))
 const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => ({ default: m.CreateProfile })))
@@ -22,7 +23,7 @@ const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => 
 const Store = lazy(() => import('./pages/Store').then(m => ({ default: m.Store })))
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then(m => ({ default: m.Wardrobe })))
 const Practice = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Practice })))
-const Quests = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.Quests })))
+const Quests = lazy(() => import('./pages/Quests').then(m => ({ default: m.Quests })))
 const InGame = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.InGame })))
 const ClientMods = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.ClientMods })))
 const HudEditor = lazy(() => import('./pages/ClientPages').then(m => ({ default: m.HudEditor })))
@@ -63,6 +64,8 @@ export default function App() {
   useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('global-search')?.focus() } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
   useEffect(() => { document.documentElement.classList.toggle('game-running', gameRunning) }, [gameRunning])
+  // Play time for the quests: one minute is counted for every minute the game stays open.
+  useEffect(() => { if (!gameRunning) return; const t = setInterval(() => track('minute'), 60000); return () => clearInterval(t) }, [gameRunning])
   useEffect(() => {
     if (!settings) return
     { const z = settings.uiScale ?? 100; if (z === 100) document.documentElement.style.removeProperty('zoom'); else document.documentElement.style.zoom = String(z / 100) }
@@ -85,13 +88,14 @@ export default function App() {
     if (isBusy(states[id])) return
     setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
     setHidden('')
+    track('launch')
     void window.api.game.launch(id)
   }
   const openProfile = (id: string, tab: 'content' | 'worlds' | 'settings' = 'content') => { setOpenId(id); setProfileTab(tab); setPage('profile') }
   const current = profiles.find(p => p.id === openId) ?? profiles[0] ?? null
   const newVersion = (v = '') => { setCreateVersion(v); setCreateDialog(true) }
-  // Practice, Quests, in-game preview, client mods and the HUD editor wait for the real client; they are kept in the code but not reachable.
-  const go = (p: Page) => setPage(['practice', 'quests', 'ingame', 'gamemods', 'hud'].includes(p) ? 'home' : p)
+  // Practice, in-game preview, client mods and the HUD editor wait for the real client; they are kept in the code but not reachable.
+  const go = (p: Page) => setPage(['practice', 'ingame', 'gamemods', 'hud'].includes(p) ? 'home' : p)
   const bigPage = page === 'profile' || page === 'browse' || page === 'servers'
   const wrap = (el: React.ReactNode) => <div className="pagefull"><div className="h-full"><div className="h-full overflow-hidden rounded-[14px] border border-line bg-night">{el}</div></div></div>
 
@@ -105,14 +109,14 @@ export default function App() {
         <Suspense fallback={null}>
           {!bigPage && (
             <main className={`pagewrap${page === 'home' ? ' homelock' : ''}`}>
-              {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
+              {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} gameRunning={gameRunning} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
                 onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
               {page === 'wardrobe' && <Wardrobe account={account} />}
               {page === 'store' && <Store account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
-              {page === 'quests' && <Quests />}
+              {page === 'quests' && <Quests onPage={go} />}
               {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}
               {page === 'gamemods' && <ClientMods onPage={go} />}
               {page === 'hud' && <HudEditor onPage={go} />}

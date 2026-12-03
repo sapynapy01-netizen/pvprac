@@ -118,3 +118,6 @@ export interface BackupEntry { name: string; size: number; time: string }
 export interface SkinInfo { dataUrl: string; slim: boolean }
 
 export interface NewsEntry { version: string; type: string; title: string; date: string; text: string; image: string }
+
+/** The Discord account signed in to the Discord desktop app on this PC (read from Discord itself, no login window). */
+export interface DiscordUser { id: string; username: string; globalName: string | null; avatar: string | null }

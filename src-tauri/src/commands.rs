@@ -190,6 +190,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         }
         "shell:openPath" => open_path(&app, &s(a, 0)),
         "shell:openLogs" => open_path(&app, &store::game_dir().join("logs").to_string_lossy()),
+        "discord:user" => { let r = tokio::task::spawn_blocking(discord::local_user).await.map_err(|e| e.to_string())?; ok(r) }
         "shell:openExternal" => { let u = s(a, 0); if u.starts_with("https://") { let _ = app.opener().open_url(u, None::<&str>); } Ok(Value::Null) }
 
         // ---- window chrome

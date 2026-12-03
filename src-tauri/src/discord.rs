@@ -63,6 +63,24 @@ fn recv(p: &mut dyn Pipe) -> std::io::Result<String> {
     Ok(String::from_utf8_lossy(&b).to_string())
 }
 
+/// Asks the Discord desktop app who is signed in. Discord answers its own handshake with the account on this PC, so no
+/// login window or token is needed. Returns `None` when Discord is not running or does not answer within 3 seconds.
+pub fn local_user() -> Option<serde_json::Value> {
+    let (done, rx) = mpsc::channel();
+    std::thread::Builder::new().name("discord-probe".into()).spawn(move || {
+        let r = (|| {
+            let mut p = connect()?;
+            send(&mut *p, 0, &format!(r#"{{"v":1,"client_id":"{CLIENT_ID}"}}"#)).ok()?;
+            let reply: serde_json::Value = serde_json::from_str(&recv(&mut *p).ok()?).ok()?;
+            let u = reply.get("data")?.get("user")?;
+            let text = |k: &str| u.get(k).and_then(|x| x.as_str()).map(String::from);
+            Some(serde_json::json!({ "id": text("id")?, "username": text("username")?, "globalName": text("global_name"), "avatar": text("avatar") }))
+        })();
+        let _ = done.send(r);
+    }).ok()?;
+    rx.recv_timeout(Duration::from_secs(3)).ok().flatten()
+}
+
 fn activity(game: &Option<String>, started: u64, nonce: u64) -> String {
     let (details, state) = match game { Some(g) => ("Playing Minecraft".to_string(), format!("Profile: {g}")), None => ("Using PvpRac Client".to_string(), "In the launcher".to_string()) };
     serde_json::json!({ "cmd": "SET_ACTIVITY", "nonce": nonce.to_string(), "args": { "pid": std::process::id(), "activity": {

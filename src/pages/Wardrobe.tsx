@@ -11,6 +11,7 @@ import { useNocturne } from '../lib/prefs'
 import { toast } from '../lib/toast'
 import { CATS, COSMETICS, byId, type Cat } from '../lib/cosmetics'
 import { saveEquipped, useStore } from '../lib/loadout'
+import { track } from '../lib/quests'
 import { useSkin } from './Home'
 import { CosmeticCard } from './Store'
 import steve from '../assets/nocturne/steve.png'
@@ -75,7 +76,7 @@ export function Wardrobe({ account }: { account: PublicAccount | null }) {
   const changed = draft !== n.skin || !same(eq, st.equipped)
   const toggle = (id: string) => { const it = byId(id); if (!it) return; setEq(e => { const next = { ...e }; if (next[it.cat] === id) delete next[it.cat]; else next[it.cat] = id; return next }) }
 
-  const save = () => { setN({ skin: draft }); saveEquipped(eq); toast('Saved') }
+  const save = () => { setN({ skin: draft }); if (Object.entries(eq).some(([k, id]) => id && st.equipped[k as keyof typeof st.equipped] !== id)) track('equip'); saveEquipped(eq); toast('Saved') }
   const cancel = () => { setDraft(n.skin); setEq(st.equipped) }
   const doImport = () => {
     if (!file) { toast('Choose a PNG'); return }

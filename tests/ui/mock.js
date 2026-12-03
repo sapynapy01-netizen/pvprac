@@ -14,6 +14,7 @@
   const f = (c, a) => {
     switch (c) {
       case 'settings:get': case 'settings:set': return settings
+      case 'discord:user': return { id: '1', username: 'tester', globalName: 'Tester', avatar: null }
       case 'accounts:list': return [{ id: 'a1', type: 'msa', name: 'Steve_Test', uuid: '8667ba71b85a4004af54457a9734eed7' }, { id: 'a2', type: 'offline', name: 'Alt', uuid: 'x' }]
       case 'profiles:list': return profiles
       case 'versions:list': return { versions: vers, latestLoader: '0.16.9' }

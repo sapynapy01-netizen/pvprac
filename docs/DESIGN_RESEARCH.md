@@ -47,3 +47,9 @@ Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guide
 - Selected tabs are lighter than resting tabs (#454545 vs #303030) and get a bright border, so selection does not depend on colour hue.
 - A search icon is sized from the text (1.15em) and centred with flexbox, never positioned with a fixed offset.
 - Home is a single screen: a launcher dashboard that scrolls hides its main action. The flexible element (the hero) absorbs height changes; fixed elements keep their size.
+
+## 0.9.4 - coins, quests, banner settings
+- Coin: a 16x16 pixel icon, drawn on a hard pixel grid and shown with `image-rendering: pixelated` so it stays crisp at any size. The gold is the only warm colour in the interface chrome; it marks currency, the way red marks errors.
+- Quests reward what the launcher can really observe (launching, play time, mods, versions, cosmetics) instead of asking players to press "I did it". A finished quest waits for a Claim press, so the reward feels earned.
+- Daily reward: seven tiles, today's tile highlighted, past tiles dimmed with a tick, day seven larger. Missing a day resets the streak, and the page says so before it happens.
+- Settings: banner tiles carry the current value ("4.0 GB memory"), so a player can check most settings without opening them. A category is a page with a banner header; the other categories stay one click away as chips.

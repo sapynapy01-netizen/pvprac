@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
   BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
-  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo
+  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser
 } from '@shared/types'
 
 const INIT = (window as unknown as { __PVPRAC_INIT__?: Record<string, unknown> }).__PVPRAC_INIT__
@@ -114,6 +114,7 @@ const api = {
     deleteBackup: (id: string, name: string) => call<void>('srv:backups:delete', id, name),
     address: () => call<{ lan: string | null }>('srv:address')
   },
+  discord: { user: () => call<DiscordUser | null>('discord:user') },
   system: () => call<SystemInfo>('system:info'),
   pickDirectory: () => call<string | null>('dialog:pickDirectory'),
   openPath: (p: string) => call<string>('shell:openPath', p),

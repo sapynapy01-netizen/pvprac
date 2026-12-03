@@ -3,7 +3,7 @@ import capeSharp from '../assets/cosmetics/cape-sharp.png'
 import capeGlitch from '../assets/cosmetics/cape-glitch.png'
 import capeFire from '../assets/cosmetics/cape-fire.png'
 /** The cosmetics catalogue: 12 categories x 3 items, each drawn as animated pixel art (see CosmeticArt). */
-export type Cat = 'cloaks' | 'wings' | 'auras' | 'shields' | 'pets' | 'back' | 'hats' | 'face' | 'arm' | 'boots' | 'trims' | 'emotes'
+export type Cat = 'cloaks' | 'wings' | 'auras' | 'shields' | 'pets' | 'back' | 'hats' | 'arm' | 'boots' | 'trims' | 'emotes'
 export type Rarity = 'common' | 'rare' | 'epic'
 export type Anim = 'float' | 'pulse' | 'sparkle' | 'flap'
 export interface Pal { o: string; a: string; b: string; c: string; d: string; e: string }
@@ -13,7 +13,7 @@ export interface Cosmetic { id: string; cat: Cat; name: string; rarity: Rarity; 
 
 export const CATS: { id: Cat; label: string }[] = [
   { id: 'cloaks', label: 'Cloaks' }, { id: 'auras', label: 'Auras' }, { id: 'back', label: 'Back' }, { id: 'hats', label: 'Hats' },
-  { id: 'arm', label: 'Arm' }, { id: 'face', label: 'Glasses' }, { id: 'emotes', label: 'Emotes' }
+  { id: 'arm', label: 'Arm' }, { id: 'emotes', label: 'Emotes' }
 ]
 export const RARITY: Record<Rarity, { label: string; color: string }> = {
   common: { label: 'Starter', color: '#5b8bd9' }, rare: { label: 'Rare', color: '#9a6bd8' }, epic: { label: 'Epic', color: '#e0508f' }
@@ -48,9 +48,6 @@ export const COSMETICS: Cosmetic[] = [
   m('hat-vampire', 'hats', 'Vampire Hat', 'epic', 3800, 'hat-vampire', 'A tall hat with swept-back flaps.'),
   m('hat-kid', 'hats', 'Hat Kid', 'rare', 1500, 'hat-kid', 'A small top hat with stars.'),
   m('hat-meta', 'hats', 'Metaanie', 'common', 0, 'hat-meta', 'A cosy pointed beanie.'),
-  c('face-shades', 'face', 'Pixel Shades', 'common', 0, 'float', 'glasses', P.night, 'Sunglasses, 8-bit style.'),
-  c('face-visor', 'face', 'Cyber Visor', 'rare', 1700, 'pulse', 'glasses', P.frost, 'A scanning blue visor.'),
-  c('face-neon', 'face', 'Neon Mask', 'epic', 3900, 'sparkle', 'glasses', P.rose, 'Glows in the dark.'),
   m('arm-fire', 'arm', 'Fire Arm', 'common', 0, 'arm-fire', 'Your arm wrapped in flame.'),
   m('arm-flame', 'arm', 'Purple Flame Arm', 'epic', 3600, 'arm-flame', 'An animated purple fire on your arm.'),
   c('emote-smile', 'emotes', 'Smile', 'common', 0, 'float', 'emote-smile', P.gold, 'A friendly bubble.'),
