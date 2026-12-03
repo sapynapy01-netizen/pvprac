@@ -932,3 +932,11 @@ input::placeholder{color:var(--tx3)}
 .homemain .sectionhead{margin:22px 0 12px}
 .ccard:hover,.wcard:hover,.scard:hover,.bcard:hover,.bmode:hover{transform:none}
 .coin:after{background:#e43b51}
+
+/* ---- 0.9.1 alignment polish ---- */
+.sectionhead .nb.ghost{margin-right:-14px}
+.chd-prev .model{scale:1}
+.bmode{position:relative}
+.bhead .pbadge{position:absolute;right:14px;top:14px}
+.btxt{padding-right:30px}
+.btxt small{font-size:11.5px}

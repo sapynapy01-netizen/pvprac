@@ -155,7 +155,7 @@ export function ProfilePage({ profile, state, initialTab = 'content', onBack, on
                       : <span className="truncate text-xs text-white/55">{i.version || '-'}</span>}
                     <Toggle on={i.enabled !== false} label={`Enable ${i.title}`} onChange={v => { void window.api.browse.toggle(profile.id, i.id, v).then(reload).catch(e => setMsg(clean(e))) }} />
                     <button aria-label={`Remove ${i.title}`} onClick={async () => { if (confirmId !== i.id) { setConfirmId(i.id); return } setConfirmId(null); await window.api.browse.remove(profile.id, i.id); await reload() }} onBlur={() => setConfirmId(null)}
-                      className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${confirmId === i.id ? 'border-red-400 bg-red-500 text-white' : 'border-white/12 bg-white/[0.06] text-white/60 hover:border-white/25 hover:text-white'}`}>{confirmId === i.id ? <X size={16} /> : <Trash2 size={15} />}</button>
+                      className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${confirmId === i.id ? 'border-red-400 bg-red-500 text-white' : 'border-[#404040] bg-[#262626] text-white/70 hover:border-[#525252] hover:bg-[#303030] hover:text-white'}`}>{confirmId === i.id ? <X size={16} /> : <Trash2 size={15} />}</button>
                   </div>))}
               </div>
               <p className="mt-2 text-xs text-white/35">Tip: click a mod's version to upgrade or downgrade it. The red button asks once more before removing. Switch a mod off to keep it without loading it.</p>
