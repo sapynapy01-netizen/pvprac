@@ -1172,7 +1172,7 @@ html.game-running .stage,html.game-running .stage *{animation-play-state:paused!
 button.coinpill{cursor:pointer;font-family:inherit;transition:filter .15s,box-shadow .15s}
 button.coinpill:hover{filter:brightness(1.08)}
 button.coinpill:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.coinpill.link{background:var(--btn)!important;border:1px solid var(--btn-bd)!important;color:#fff!important;padding:0 18px;gap:9px;font-size:15px;font-weight:650;text-shadow:none}
+.coinpill.link{background:var(--btn)!important;border:1px solid var(--btn-bd)!important;color:#fff!important;padding:0 18px;gap:9px;font-size:15px;font-weight:650;text-shadow:none;box-shadow:none!important;height:44px}
 .coinpill.link:hover{background:var(--btn-h)!important;border-color:var(--btn-hbd)!important;filter:none}
 .coinpill.link svg{color:#d4d4d4}
 

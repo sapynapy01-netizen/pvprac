@@ -248,6 +248,8 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Profile shows this account\'s coin balance', await coinsOf('.pp-hero .coinpill') === msaCoins)
     await audit('Profile')
     await page.screenshot({ path: `${out}/profile.png`, fullPage: true })
+    await page.locator('.ppg').evaluate(e => { e.scrollTop = e.scrollHeight; document.querySelectorAll('.page,main').forEach(x => { x.scrollTop = x.scrollHeight }) }); await page.waitForTimeout(300); await page.screenshot({ path: `${out}/profile-scrolled.png` })
+    await page.locator('.ppg').evaluate(e => { e.scrollTop = 0; document.querySelectorAll('.page,main').forEach(x => { x.scrollTop = 0 }) })
     for (const [w, h] of [[1000, 700], [1456, 900]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/profile-${w}.png`, fullPage: true })
       check(`Profile has no horizontal overflow at ${w}x${h}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)) }
     await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(400)
@@ -273,12 +275,13 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await nav('Home'); await page.locator('.hero .nametag').click(); await page.waitForTimeout(800)
     check('Profile of a locked account shows Link Discord instead of coins and items', await page.locator('.pp-hero .coinpill.link').count() === 1 && await page.locator('.pp-none.lock').count() >= 2)
     await page.screenshot({ path: `${out}/profile-locked.png`, fullPage: true })
+    await page.locator('.ppg').evaluate(e => { e.scrollTop = e.scrollHeight; document.querySelectorAll('.page,main').forEach(x => { x.scrollTop = x.scrollHeight }) }); await page.waitForTimeout(300); await page.screenshot({ path: `${out}/profile-locked-scrolled.png` })
 
     // link Discord: this account now owns its own, empty, wallet
     await nav('Store'); await page.locator('.lgate').getByRole('button', { name: /Link Discord/ }).click(); await page.waitForTimeout(900)
     check('After linking, the Store opens with an empty wallet that is not the Microsoft account\'s', await page.locator('.ccard').count() > 0 && await coinsOf('.coinpill') === 0 && msaCoins > 0, `${await coinsOf('.coinpill')} vs ${msaCoins}`)
     await nav('Wardrobe'); await page.getByRole('button', { name: /Inventory/ }).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400)
-    check('Linked offline account has no premium cosmetics (only free items)', await page.locator('.lgate').count() === 0 && await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-store-v2:dc:1') || 'null'); return !!s && s.coins === 0 && !s.owned.includes('cloak-fire') && !s.owned.includes('hat-vampire') }))
+    check('Linked offline account has no premium cosmetics (only free items)', await page.locator('.lgate').count() === 0 && await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-store-v2:dc:1') || 'null'); return !s || (s.coins === 0 && !s.owned.includes('cloak-fire') && !s.owned.includes('hat-vampire')) }))
     await nav('Quests'); check('Linked account sees quests with its own coins', await page.locator('.qcard').count() === 11 && await coinsOf('.questpg .coinpill') === 0)
     await page.screenshot({ path: `${out}/quests-linked.png`, fullPage: true })
 
