@@ -53,26 +53,82 @@ fn entropy(b: &[u8]) -> f64 {
     c.iter().filter(|&&v| v > 0).map(|&v| { let p = v as f64 / n; -p * p.log2() }).sum()
 }
 
-fn read_entry(z: &mut zip::ZipArchive<fs::File>, name: &str, max: u64) -> Option<Vec<u8>> {
-    let f = z.by_name(name).ok()?;
-    let mut buf = Vec::new();
-    f.take(max).read_to_end(&mut buf).ok()?;
-    Some(buf)
+/// A minimal zip reader that follows the central directory the way the JVM does and ignores every extra field. The `zip` crate refuses archives
+/// whose extra fields are odd; the JVM loads them anyway, so a cheat jar can be built that only a strict reader cannot open. This one cannot be tricked that way.
+struct Raw { data: Vec<u8>, ents: Vec<RawEnt> }
+struct RawEnt { name: String, method: u16, csize: usize, size: u64, off: usize }
+fn u16le(d: &[u8], p: usize) -> Option<usize> { Some(u16::from_le_bytes(d.get(p..p + 2)?.try_into().ok()?) as usize) }
+fn u32le(d: &[u8], p: usize) -> Option<usize> { Some(u32::from_le_bytes(d.get(p..p + 4)?.try_into().ok()?) as usize) }
+impl Raw {
+    fn open(path: &Path) -> Option<Raw> {
+        if fs::metadata(path).ok()?.len() > 600 * 1024 * 1024 { return None; }
+        let data = fs::read(path).ok()?;
+        let n = data.len();
+        if n < 22 { return None; }
+        let from = n.saturating_sub(22 + 65535);
+        let e = (from..=n - 22).rev().find(|&i| &data[i..i + 4] == b"PK\x05\x06")?;
+        let mut p = u32le(&data, e + 16)?;
+        let mut ents = Vec::new();
+        while data.get(p..p + 4).map_or(false, |x| x == b"PK\x01\x02") {
+            let (nl, el, cl) = (u16le(&data, p + 28)?, u16le(&data, p + 30)?, u16le(&data, p + 32)?);
+            let name = String::from_utf8_lossy(data.get(p + 46..p + 46 + nl)?).to_string();
+            ents.push(RawEnt { name, method: u16le(&data, p + 10)? as u16, csize: u32le(&data, p + 20)?, size: u32le(&data, p + 24)? as u64, off: u32le(&data, p + 42)? });
+            p += 46 + nl + el + cl;
+        }
+        if ents.is_empty() { None } else { Some(Raw { data, ents }) }
+    }
+    fn read(&self, name: &str, max: u64) -> Option<Vec<u8>> {
+        let e = self.ents.iter().find(|e| e.name == name)?;
+        if self.data.get(e.off..e.off + 4)? != b"PK\x03\x04" { return None; }
+        let start = e.off + 30 + u16le(&self.data, e.off + 26)? + u16le(&self.data, e.off + 28)?;
+        let body = self.data.get(start..start.checked_add(e.csize)?)?;
+        let mut out = Vec::new();
+        match e.method {
+            0 => out.extend_from_slice(&body[..body.len().min(max as usize)]),
+            8 => { flate2::read::DeflateDecoder::new(body).take(max).read_to_end(&mut out).ok()?; }
+            _ => return None,
+        }
+        Some(out)
+    }
 }
+
+enum Arch { Std(zip::ZipArchive<fs::File>), Raw(Raw) }
+impl Arch {
+    /// The normal reader first; the tolerant one when the normal one cannot open the file or cannot list all of it.
+    fn open(path: &Path) -> Option<(Arch, Vec<(String, u64)>)> {
+        if let Some(mut z) = fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) {
+            let mut list = Vec::new();
+            let mut ok = true;
+            for i in 0..z.len() { match z.by_index(i) { Ok(f) => list.push((f.name().to_string(), f.size())), Err(_) => { ok = false; break; } } }
+            if ok { return Some((Arch::Std(z), list)); }
+        }
+        let r = Raw::open(path)?;
+        let list = r.ents.iter().map(|e| (e.name.clone(), e.size)).collect();
+        Some((Arch::Raw(r), list))
+    }
+    fn read(&mut self, name: &str, max: u64) -> Option<Vec<u8>> {
+        match self {
+            Arch::Std(z) => { let f = z.by_name(name).ok()?; let mut buf = Vec::new(); f.take(max).read_to_end(&mut buf).ok()?; Some(buf) }
+            Arch::Raw(r) => r.read(name, max),
+        }
+    }
+}
+fn read_entry(z: &mut Arch, name: &str, max: u64) -> Option<Vec<u8>> { z.read(name, max) }
 
 /// Judges one jar. `None` when it cannot be read as a zip (the game will refuse it by itself).
 pub fn scan_jar(path: &Path) -> Option<Finding> {
     let file = path.file_name()?.to_string_lossy().to_string();
     let ex = extra();
     if !ex.allow.is_empty() { if let Ok(bytes) = fs::read(path) { if ex.allow.contains(&format!("{:x}", Sha256::digest(&bytes))) { return None; } } }
-    let mut z = zip::ZipArchive::new(fs::File::open(path).ok()?).ok()?;
+    let Some((mut z, entries)) = Arch::open(path) else {
+        // Not readable even by the tolerant reader. A real jar always is, so a file that starts like a zip but cannot be read is built to resist scanners.
+        let head = fs::read(path).ok().map(|b| b.starts_with(b"PK")).unwrap_or(false);
+        return head.then(|| Finding { file: file.clone(), title: file.trim_end_matches(".jar").to_string(), score: 40, cheat: false, reasons: vec!["Its archive is damaged in a way that blocks scanning.".into()] });
+    };
     let mut score = 0u32;
     let mut why: Vec<String> = Vec::new();
     let mut add = |pts: u32, text: String| { score += pts; why.push(text); };
 
-    // (name, size) of every entry once, so nothing below has to walk the archive again.
-    let mut entries: Vec<(String, u64)> = Vec::new();
-    for i in 0..z.len() { if let Ok(f) = z.by_index(i) { entries.push((f.name().to_string(), f.size())); } }
 
     let fm: Value = read_entry(&mut z, "fabric.mod.json", 256 * 1024).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
     let id = fm["id"].as_str().unwrap_or("").to_lowercase();
@@ -172,6 +228,31 @@ mod tests {
         p
     }
 
+    const WEIRD: &[u8] = &[80,75,3,4,20,0,8,8,8,0,0,0,33,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,13,0,77,69,84,65,45,73,78,70,47,77,65,78,73,70,69,83,84,46,77,70,85,84,9,0,6,192,72,175,86,192,72,175,86,243,77,204,203,76,75,45,46,209,13,75,45,42,206,204,207,179,82,48,212,51,224,229,10,40,74,205,77,204,204,211,117,206,73,44,46,182,82,72,212,75,226,229,226,229,2,0,80,75,7,8,217,107,29,42,47,0,0,0,45,0,0,0,80,75,3,4,20,0,8,8,8,0,0,0,33,0,0,0,0,0,0,0,0,0,0,0,0,0,15,0,13,0,102,97,98,114,105,99,46,109,111,100,46,106,115,111,110,85,84,9,0,6,192,72,175,86,192,72,175,86,171,86,202,76,81,178,82,74,73,81,170,5,0,80,75,7,8,27,22,19,109,13,0,0,0,11,0,0,0,80,75,1,2,20,0,20,0,8,8,8,0,0,0,33,0,217,107,29,42,47,0,0,0,45,0,0,0,20,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,77,69,84,65,45,73,78,70,47,77,65,78,73,70,69,83,84,46,77,70,85,84,1,0,6,80,75,1,2,20,0,20,0,8,8,8,0,0,0,33,0,27,22,19,109,13,0,0,0,11,0,0,0,15,0,5,0,0,0,0,0,0,0,0,0,0,0,126,0,0,0,102,97,98,114,105,99,46,109,111,100,46,106,115,111,110,85,84,1,0,6,80,75,5,6,0,0,0,0,2,0,2,0,137,0,0,0,213,0,0,0,0,0];
+
+    #[test]
+    fn tolerant_reader_opens_archives_with_odd_extra_fields() {
+        let p = std::env::temp_dir().join(format!("pvprac-modscan-{}-weird.jar", std::process::id()));
+        fs::write(&p, WEIRD).unwrap();
+        let raw = Raw::open(&p).expect("raw reader opens it");
+        assert!(String::from_utf8_lossy(&raw.read("META-INF/MANIFEST.MF", 1000).unwrap()).contains("Premain-Class"));
+        assert_eq!(raw.read("fabric.mod.json", 1000).unwrap(), b"{\"id\":\"dd\"}");
+        // whichever reader opens it, the Java agent is seen
+        assert!(scan_jar(&p).is_some());
+    }
+    #[test]
+    fn both_readers_agree_on_a_normal_jar() {
+        let p = jar("d.jar", &[("fabric.mod.json", br#"{"id":"x"}"#), ("a/B.class", b"zzzzzzzzzzzzzzzzzzzz")]);
+        let raw = Raw::open(&p).unwrap();
+        assert_eq!(raw.read("fabric.mod.json", 100).unwrap(), br#"{"id":"x"}"#);
+        assert_eq!(raw.read("a/B.class", 100).unwrap(), b"zzzzzzzzzzzzzzzzzzzz");
+    }
+    #[test]
+    fn unreadable_zip_is_reported() {
+        let p = std::env::temp_dir().join(format!("pvprac-modscan-{}-bad.jar", std::process::id()));
+        fs::write(&p, b"PK\x03\x04 not really a zip, built to break scanners").unwrap();
+        assert!(scan_jar(&p).is_some());
+    }
     #[test]
     fn renamed_cheat_client_is_found_by_its_modules() {
         let p = jar("a.jar", &[("fabric.mod.json", br#"{"id":"cute-mod","name":"Cute"}"#), ("x/KillAura.class", b"x"), ("x/TriggerBot.class", b"x"), ("x/ClickGui.class", b"x")]);
