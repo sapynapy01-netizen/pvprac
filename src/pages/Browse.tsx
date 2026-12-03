@@ -100,7 +100,7 @@ export function Browse({ profiles, profileId, onProfile, onInstalled, seed = '' 
         <div className="tabs">
           {TYPES.map(t => <button key={t.id} onClick={() => { setType(t.id); setCategory(''); setNote('') }} className={`tab ${type === t.id ? 'on' : ''}`}>{t.label}</button>)}
         </div>
-        <div className="relative w-64"><Search size={16} className="absolute left-3 top-[9px] text-mist/45" /><input className="w-full !pl-9" placeholder={`Search ${TYPES.find(t => t.id === type)!.singular}`} value={query} onChange={e => setQuery(e.target.value)} /></div>
+        <label className="searchbox"><Search size={16} /><input aria-label="Search" placeholder={`Search ${TYPES.find(t => t.id === type)!.singular}`} value={query} onChange={e => setQuery(e.target.value)} /></label>
       </div>
       {note && <p role="status" className="mt-3 rounded-lg border border-line bg-white/[0.04] px-3 py-2 text-sm text-mist/75">{note}</p>}
 

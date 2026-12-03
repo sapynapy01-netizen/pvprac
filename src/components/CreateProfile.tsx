@@ -15,7 +15,7 @@ const worldKey = (w: AnyWorld) => `${w.profileId}::${w.name}`
 /** Minecraft colour codes (like §6) in world folder names are noise in a list. */
 const plain = (s: string) => s.replace(/§./g, '')
 
-/** "Choose a version": the banner, loader, version, name, and optional worlds to copy over. */
+/** "Choose a version": the banner, loader, version, and optional worlds to copy over. The name is generated. */
 export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrowse }: { initialVersion?: string; onClose: () => void; onCreated: (p: Profile) => void; onBrowse?: () => void }) {
   const [versions, setVersions] = useState<McVersionInfo[] | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -24,7 +24,6 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrows
   const [version, setVersion] = useState(initialVersion)
   const [loader, setLoader] = useState<'vanilla' | 'fabric'>('fabric')
   const kindName = loader === 'fabric' ? 'Modded' : 'Vanilla'
-  const [name, setName] = useState('')
   const [worlds, setWorlds] = useState<AnyWorld[]>([])
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [choosing, setChoosing] = useState(false)
@@ -46,7 +45,8 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrows
   const latest = shown[0]?.id ?? ''
   // Keep the chosen version valid when the loader changes (e.g. Modded has no 1.x release without Fabric).
   useEffect(() => { if (versions && shown.length && !shown.some(v => v.id === version)) setVersion(shown[0].id) }, [shown]) // eslint-disable-line react-hooks/exhaustive-deps
-  const finalName = name.trim() || `${loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${version}`
+  // Names are always generated ("Fabric 1.21.4", "Vanilla 1.21.4"); there is no name field.
+  const finalName = `${loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${version}`
 
   const create = async () => {
     setBusy(true); setError('')
@@ -126,8 +126,6 @@ export function CreateProfile({ initialVersion = '', onClose, onCreated, onBrows
       </>)}
       {step === 'finish' && (<>
         <div className="vhero short" style={{ position: 'relative', isolation: 'isolate' }}><Banner mc={version} /><div className="vhero-t"><b>{finalName}</b><small>{kindName} · Minecraft {version}</small></div></div>
-        <label>Name</label>
-        <input placeholder="Automatically generated" maxLength={32} value={name} onChange={e => setName(e.target.value)} />
         <Field title="Copy worlds" desc={picked.size ? `${picked.size} selected` : 'Optional: bring worlds over from your other versions'}><Btn onClick={() => setChoosing(true)}>Choose</Btn></Field>
         {error && <p role="alert" style={{ color: '#ff8fa0', marginTop: 8 }}>{error}</p>}
       </>)}

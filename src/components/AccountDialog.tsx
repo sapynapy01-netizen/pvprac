@@ -46,7 +46,7 @@ export function AccountDialog({ accounts, selected, onClose, onChanged }: {
               <button aria-label={`Remove ${a.name}`} className="nb ghost" onClick={async () => { await window.api.accounts.remove(a.id); await onChanged() }}><Trash2 size={15} /></button>
             </div>))}
         </div>)}
-      <div className="tabs" style={{ marginBottom: 12 }}>
+      <div className="tabs acct-tabs" style={{ marginBottom: 12 }}>
         <button className={`tab ${tab === 'msa' ? 'on' : ''}`} onClick={() => setTab('msa')}>Microsoft</button>
         <button className={`tab ${tab === 'offline' ? 'on' : ''}`} onClick={() => setTab('offline')}>Offline</button>
       </div>

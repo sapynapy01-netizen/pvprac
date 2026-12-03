@@ -76,7 +76,7 @@ export function Home(p: {
   const heroRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = heroRef.current; if (!el) return
-    const set = () => el.style.setProperty('--s', String(Math.max(0.9, Math.min(1.5, (el.clientHeight - 70) / 255))))
+    const set = () => el.style.setProperty('--s', String(Math.max(0.62, Math.min(1.5, (el.clientHeight - 70) / 255))))
     set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect()
   }, [])
 

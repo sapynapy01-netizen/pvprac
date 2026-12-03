@@ -104,7 +104,7 @@ export default function App() {
         <Rail page={page} onPage={go} />
         <Suspense fallback={null}>
           {!bigPage && (
-            <main className="pagewrap">
+            <main className={`pagewrap${page === 'home' ? ' homelock' : ''}`}>
               {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
                 onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} onWardrobe={() => go('wardrobe')} onIngame={() => go('ingame')} />}

@@ -50,13 +50,15 @@ function Face({ m, side, el, w, h, d }: { m: CModelData; side: Side; el: CEl; w:
   return <div className={`cf ${side === 'up' ? 'cf-up' : side === 'down' ? 'cf-down' : side === 'east' || side === 'west' ? 'cf-side' : ''}`} style={{ width: pw, height: ph, left: (w - pw) / 2, top: (h - ph) / 2, transform }}><i style={inner} /></div>
 }
 
-function Elem({ m, el, a }: { m: CModelData; el: CEl; a: number[] }) {
+function Elem({ m, el, a, front }: { m: CModelData; el: CEl; a: number[]; front?: number }) {
   const w = Math.abs(el.b[0] - el.a[0]) * U, h = Math.abs(el.b[1] - el.a[1]) * U, d = Math.abs(el.b[2] - el.a[2]) * U
   const c = [(el.a[0] + el.b[0]) / 2, (el.a[1] + el.b[1]) / 2, (el.a[2] + el.b[2]) / 2]
   const o = el.r ? el.r.origin : c
   // Block-model space has y up; the player scene has y down. A rotation about y keeps its sign, about x or z it flips.
   const spin = el.r ? ` rotate${el.r.axis.toUpperCase()}(${el.r.axis === 'y' ? el.r.angle : -el.r.angle}deg)` : ''
-  const wrap = `translate3d(${(o[0] - a[0]) * U}px, ${-(o[1] - a[1]) * U}px, ${(o[2] - a[2]) * U}px)${spin}`
+  // Parts that sit on the front of the torso (shoulder straps) are lifted 2px forward so a skin's jacket layer (1.5px thick) cannot hide them. Local -z is forward.
+  const lift = front !== undefined && Math.max(el.a[2], el.b[2]) <= front + 0.001 ? -2 : 0
+  const wrap = `translate3d(${(o[0] - a[0]) * U}px, ${-(o[1] - a[1]) * U}px, ${(o[2] - a[2]) * U + lift}px)${spin}`
   const ex = (c[0] - o[0]) * U, ey = -(c[1] - o[1]) * U, ez = (c[2] - o[2]) * U
   return (
     <div className="cw" style={{ transform: wrap }}>
@@ -67,11 +69,11 @@ function Elem({ m, el, a }: { m: CModelData; el: CEl; a: number[] }) {
 }
 
 /** The model positioned by an anchor: `a` is the model-space point that lands on the group's origin. */
-export function CGroup({ id, a, at, flip = false, scale = 1, still = false }: { id: string; a: number[]; at: string; flip?: boolean; scale?: number; still?: boolean }) {
+export function CGroup({ id, a, at, flip = false, scale = 1, still = false, front }: { id: string; a: number[]; at: string; flip?: boolean; scale?: number; still?: boolean; front?: number }) {
   const m = CMODELS[id]; if (!m) return null
   return (
     <div data-m={id} className={`cg ${m.frames > 1 && !still ? "cg-anim" : ""}`} style={{ transform: `${at}${flip ? ' rotateY(180deg)' : ''}${scale !== 1 ? ` scale(${scale})` : ''}`, ['--cn' as string]: m.frames, ['--cms' as string]: `${m.ms * m.frames}ms` }}>
-      {m.els.map((el, i) => <Elem key={i} m={m} el={el} a={a} />)}
+      {m.els.map((el, i) => <Elem key={i} m={m} el={el} a={a} front={front} />)}
     </div>)
 }
 
@@ -83,7 +85,7 @@ export function wornModel(slot: Slot, id: string, armW = 20): ReactNode {
   const b = bounds(m)
   if (slot === 'hats') return <CGroup key={id} id={id} a={[8, b.minY, 8]} at="translate3d(44px, 3px, 0)" />
   if (slot === 'auras') return <CGroup key={id} id={id} a={[8, 0, 8]} at="translate3d(44px, 160px, 0)" />
-  if (slot === 'back') return <CGroup key={id} id={id} a={[8, (b.minY + b.maxY) / 2, b.minZ]} at="translate3d(44px, 70px, -10px)" flip />
+  if (slot === 'back') return <CGroup key={id} id={id} a={m.anc ?? [8, (b.minY + b.maxY) / 2, b.minZ]} at="translate3d(44px, 70px, -10px)" flip front={m.anc ? m.anc[2] - 4 : undefined} />
   return <CGroup key={id} id={id} a={[(b.minX + b.maxX) / 2, b.maxY, (b.minZ + b.maxZ) / 2]} at={`translate3d(${armW / 2}px, 0, 0)`} />
 }
 

@@ -102,6 +102,16 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.3 - grey details, Traveller Pack bag, Home without scrolling
+- Dropdowns (Create version "Other versions", Versions "Recently played", Settings): #303030 fill with #525252 border at rest, lighter grey on hover, light grey border when open. The maroon hover border came from a leftover tint (`#5a3340`) the 0.9.2 colour pass missed; every leftover maroon tint in the stylesheet is now grey.
+- Tabs, pills and filters (Versions Pinned / Vanilla / Fabric, Mods Modpacks / Resource Packs / Shader Packs, Wardrobe, Settings): normal colour #303030 on #525252, hover #3a3a3a, selected #454545 with a light border.
+- Search boxes (Mods, Versions, Wardrobe, Store): #303030 on #525252; one text size; the magnifier is grey, 1.15 x the text size (16 px) and centred on the text line. The Mods box now uses the same component as the others instead of an absolutely placed icon.
+- Account chip in the title bar: a little darker than the buttons (#202020 on #3a3a3a). Account dialog tabs (Microsoft / Offline): dark.
+- Wardrobe "Equipped" button: green.
+- Create version: the Name field is gone; names are always generated ("Fabric 1.21.4", "Vanilla 1.21.4").
+- Home never scrolls and has no scrollbar. The old minimum height was 11 px taller than the window, which is what produced the scroll line. The hero now takes the height that is left; on short windows fewer "Last played" rows are shown, and under 1181 px width the news column is hidden (the bell still opens news).
+- Traveller Pack bag: the model.json from Cosmetica was already what the launcher had, but the bag floated 4 units behind the back and sat 1.5 units low. It is now anchored on the torso's back face and centred on the torso; shoulder straps are lifted 2 px so a skin's jacket layer cannot hide them.
+
 ## 0.9.2 - grey chrome, fireplace-only Home background
 - **No red accent in the interface.** Every button is one grey (fill #303030, border #525252), primary buttons (Play, New version, Save, Install...) included. Hover is a lighter grey. Selected tabs/chips/cards are marked with a lighter border and white text; the active side-rail icon is white; toggles, check badges, the pencil button and the dialog icon are grey. Red is kept only for errors, delete confirmations and the "Not included" marks.
 - **Customize Home** now only chooses the character pose. The Background tab is gone: no Animate switch, no Animated or Image upload, no other scenes. The Home background is the fireplace, as before. (Anything stored by the 0.9.1 upload feature is cleared on start.)

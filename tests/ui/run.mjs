@@ -11,6 +11,8 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await page.goto('http://localhost:4173/'); await page.waitForTimeout(1200)
   const shot = async n => { await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${w}-${n}.png` }) }
   await shot('home')
+  { const m = await page.evaluate(() => { const p = document.querySelector('.pagewrap'), a = document.querySelector('.actions'), r = a?.getBoundingClientRect(); return { ov: getComputedStyle(p).overflowY, sh: p.scrollHeight, ch: p.clientHeight, bottom: r ? Math.round(r.bottom) : -1, vh: innerHeight } })
+    report.push(`${w}: Home never scrolls and the last buttons stay on screen: ${m.ov === 'hidden' && m.sh <= m.ch + 1 && m.bottom > 0 && m.bottom <= m.vh ? 'PASS' : 'FAIL'} ${JSON.stringify(m)}`) }
   for (const [t, n] of [['Versions', 'versions'], ['Servers', 'servers'], ['Mods & Packs', 'mods'], ['Wardrobe', 'wardrobe'], ['Store', 'store'], ['Settings', 'settings']]) {
     try { await page.getByRole('button', { name: t, exact: true }).first().click(); await shot(n) } catch (e) { report.push(`nav ${t}: ${e.message.split('\n')[0]}`) }
   }
@@ -140,7 +142,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await audit('Home')
   await page.getByRole('button', { name: 'Customize Home' }).click(); await page.waitForTimeout(800); await audit('Customize Home dialog'); await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   await hoverCheck('Home: pencil (ghost)', page.getByRole('button', { name: 'Customize Home' }))
-  { const r = await hoverCheck('Title bar: account chip', page.locator('.top .acct')); check('account chip is the standard grey', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
+  { const r = await hoverCheck('Title bar: account chip', page.locator('.top .acct')); check('account chip is a dark grey (#202020), darker than the buttons', !!r && r.rest.bg === 'rgb(32, 32, 32)' && grey(r.rest.bd), JSON.stringify(r?.rest ?? {})) }
   await hoverCheck('Title bar: bell', page.locator('.top .bell'))
   await hoverCheck('Side rail item', page.locator('.rail button:not(.on)'))
   await hoverCheck('Home: news card', page.locator('.newscard'))
@@ -148,16 +150,39 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await audit('Versions')
   await hoverCheck('Versions: version card', page.locator('.vcard, .prow'))
   await hoverCheck('Versions: New version', page.locator('.vnew, .nb.primary'))
+  { const sel = page.locator('.sortsel').first()
+    if (await sel.count()) {
+      const r = await hoverCheck('Versions: sort dropdown', sel)
+      check('sort dropdown rests at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {}))
+      check('sort dropdown hover is a lighter grey, not maroon', !!r && grey(r.hov.bg) && grey(r.hov.bd) && tuples(r.hov.bd)[0][0] > 82, JSON.stringify(r?.hov ?? {}))
+      await sel.click(); await page.waitForTimeout(300); const o = await probe(sel)
+      check('open sort dropdown has a grey border', grey(o.bd) && grey(o.bg), JSON.stringify(o)); await page.screenshot({ path: `${out}/versions-sort-open.png` })
+      await page.locator('.nsel-menu .nsel-o.sel').first().click(); await page.waitForTimeout(250)
+    } else report.push('Versions: sort dropdown: SKIP (not on page)') }
+  { const r = await hoverCheck('Versions: filter tab', page.locator('.tabs .tab:not(.on)'))
+    check('Versions filter tabs rest at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
+  { const r = await hoverCheck('Versions: search field', page.locator('.searchbox'))
+    check('Versions search box rests at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
   await nav('Mods & Packs')
   await audit('Mods')
   await hoverCheck('Mods: filter chip', page.locator('.nfilters .chip:not(.on):not(.tagonly)'))
-  await hoverCheck('Mods: tab', page.locator('.tabs .tab:not(.on)'))
-  await hoverCheck('Mods: search field', page.locator('input[type=text], input:not([type])').first())
+  { const r = await hoverCheck('Mods: tab', page.locator('.tabs .tab:not(.on)'))
+    check('Mods tabs rest at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
+  { const r = await hoverCheck('Mods: search field', page.locator('.searchbox'))
+    check('Mods search box rests at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {}))
+    const g = await page.evaluate(() => { const b = document.querySelector('.searchbox'), s = b.querySelector('svg'), i = b.querySelector('input'), br = b.getBoundingClientRect(), sr = s.getBoundingClientRect(), ir = i.getBoundingClientRect(); return { box: Math.round(br.height), icon: Math.round(sr.width * 10) / 10, iconDy: Math.round((sr.top + sr.height / 2 - (br.top + br.height / 2)) * 10) / 10, textDy: Math.round((ir.top + ir.height / 2 - (br.top + br.height / 2)) * 10) / 10, gap: Math.round(ir.left - sr.right), stroke: getComputedStyle(s).stroke } })
+    check('search icon is grey, sized to the text (about 16px) and centred on it', Math.abs(g.icon - 16) <= 2 && Math.abs(g.iconDy) <= 1.5 && Math.abs(g.textDy) <= 1.5 && grey(g.stroke) && g.gap >= 6 && g.gap <= 14, JSON.stringify(g)) }
   await nav('Wardrobe')
   await audit('Wardrobe')
   await hoverCheck('Wardrobe: tab', page.locator('.wtab:not(.on)'))
   { const on = page.locator('.wtab.on').first(); if (await on.count()) { const q = await probe(on); check('selected tab has no red underline', noRed(q.sh) && q.ul === 'none', JSON.stringify(q)) } }
   { const r = await hoverCheck('Wardrobe: Equip', page.locator('.equip:not(.on)')); check('Equip button is the standard grey', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
+  { const r = await hoverCheck('Wardrobe: tab (again)', page.locator('.wtab:not(.on)')); check('Wardrobe tabs rest at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
+  try {
+    if (!(await page.locator('.equip.on').count())) { await page.locator('.equip:not(.on)').first().click(); await page.waitForTimeout(500) }
+    const q = await probe(page.locator('.equip.on').first()); const [er, eg, eb] = tuples(q.bg)[0]
+    check('"Equipped" button is green', eg > er + 40 && eg > eb + 40, JSON.stringify(q)); await page.screenshot({ path: `${out}/wardrobe-equipped.png` })
+  } catch (e) { report.push('Equipped button: ' + e.message.split('\n')[0]) }
   await nav('Store')
   await audit('Store')
   await hoverCheck('Store: card', page.locator('.ccard'))
@@ -167,6 +192,39 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await nav('Servers')
   await audit('Servers')
   await page.waitForTimeout(400); await page.screenshot({ path: `${out}/servers-spacing.png` })
+  // Create version dialog: the "Other versions" dropdown is grey on hover and open, and there is no Name field (names are generated)
+  try {
+    await nav('Versions'); await page.getByRole('button', { name: 'New version' }).first().click(); await page.waitForTimeout(500)
+    let dd = false
+    for (let i = 0; i < 4; i++) {
+      const nsel = page.locator('.modal .nsel')
+      if (!dd && await nsel.count()) {
+        dd = true
+        const r = await hoverCheck('Create version: Other versions dropdown', nsel)
+        check('Other versions dropdown rests at #303030 / #525252', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {}))
+        check('Other versions dropdown hover is a lighter grey, not maroon', !!r && grey(r.hov.bg) && grey(r.hov.bd) && tuples(r.hov.bd)[0][0] > 82, JSON.stringify(r?.hov ?? {}))
+        await nsel.first().click(); await page.waitForTimeout(250); const o = await probe(nsel.first())
+        check('open Other versions dropdown has a grey border', grey(o.bd) && noRed(o.bd), JSON.stringify(o)); await page.screenshot({ path: `${out}/create-dropdown-open.png` })
+        await page.locator('.nsel-menu .nsel-o.sel').first().click(); await page.waitForTimeout(250)
+      }
+      if (await page.getByRole('button', { name: 'Create version' }).count()) break
+      await page.locator('.modal footer .primary').click(); await page.waitForTimeout(500)
+    }
+    check('Create version dialog reached its last step', await page.getByRole('button', { name: 'Create version' }).count() === 1)
+    check('no Name field in the Create version dialog', await page.locator('.modal input:not([type=checkbox])').count() === 0 && await page.locator('.modal label', { hasText: /^Name$/ }).count() === 0 && !/Automatically generated/.test(await page.locator('.modal').innerText()))
+    await page.screenshot({ path: `${out}/create-finish.png` })
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400)
+  } catch (e) { report.push('create dialog: ' + e.message.split('\n')[0]) }
+  // Account dialog: both tabs (Microsoft / Offline) are dark
+  try {
+    if (await page.locator('.modal').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(300) }
+    await page.locator('.top .acct').click(); await page.waitForTimeout(500)
+    const off = page.locator('.acct-tabs .tab').filter({ hasText: 'Offline' }); const q1 = await probe(off)
+    check('Offline tab is dark', grey(q1.bg) && tuples(q1.bg)[0][0] <= 40, JSON.stringify(q1)); await page.screenshot({ path: `${out}/account-tabs-a.png` })
+    await off.click(); await page.waitForTimeout(300); const q2 = await probe(off)
+    check('Offline tab stays dark when open', grey(q2.bg) && tuples(q2.bg)[0][0] <= 40 && grey(q2.bd), JSON.stringify(q2)); await page.screenshot({ path: `${out}/account-tabs-b.png` })
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300)
+  } catch (e) { report.push('account dialog: ' + e.message.split('\n')[0]) }
   await page.close()
 }
 // Customize Home dialog: open from the pencil, try every pose + background, save, reset

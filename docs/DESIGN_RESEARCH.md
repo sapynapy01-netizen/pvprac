@@ -40,3 +40,10 @@ Sources: Material Design 3 (spacing / state layers), Apple Human Interface Guide
 - Selected state: lighter border (#a3a3a3), brighter fill and white text. Active navigation icon: white. Inactive icons stay mid grey.
 - Red is reserved for errors and destructive confirmations. Item-rarity colours (blue / purple / pink) and the 3D character are content, not interface chrome, and are unchanged.
 - Fewer moving parts: no rising particles on Home, no page-name label in the title bar (the page heading and the highlighted side-rail icon already say where you are).
+
+## 0.9.3 - consistency pass on controls
+- Controls that look like buttons (dropdowns, tabs, pills, search boxes) share the button grey, so the whole launcher has one resting colour (#303030 on #525252) and one hover step (#3a3a3a on #6b6b6b). Text fields where you type longer input (dialogs) stay darker so they read as fields.
+- Two deliberate exceptions, both requested by the owner: the title-bar account chip and the account-dialog tabs are darker, and the "Equipped" state is green (the only green in the interface chrome, so it reads as a status, not a button style).
+- Selected tabs are lighter than resting tabs (#454545 vs #303030) and get a bright border, so selection does not depend on colour hue.
+- A search icon is sized from the text (1.15em) and centred with flexbox, never positioned with a fixed offset.
+- Home is a single screen: a launcher dashboard that scrolls hides its main action. The flexible element (the hero) absorbs height changes; fixed elements keep their size.
