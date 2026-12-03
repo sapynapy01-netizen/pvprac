@@ -142,3 +142,7 @@ export interface AccountStats {
 /** A video the clip recorder saved. `trimStart`/`trimEnd` (seconds) are the part the player chose to keep; the file itself is never cut. */
 export interface Clip { id: string; title: string; path: string; size: number; modified: number; trimStart: number | null; trimEnd: number | null }
 export interface ClipList { dir: string; clips: Clip[] }
+
+/** A mod the launcher judged to be a cheat client (switched off when `disabled`) or only suspicious. */
+export interface BlockedMod { file: string; title: string; score: number; level: 'cheat' | 'suspicious'; reasons: string[]; disabled: boolean }
+export interface BlockedMods { profileId: string; items: BlockedMod[] }

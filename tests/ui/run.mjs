@@ -434,6 +434,16 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await nav('Servers')
   await audit('Servers')
   await page.waitForTimeout(400); await page.screenshot({ path: `${out}/servers-spacing.png` })
+  // ---- 0.9.10: cheat clients are switched off with a warning
+  try {
+    await nav('Home'); await page.waitForTimeout(200)
+    await page.evaluate(() => window.__fire('mods:blocked', { profileId: 'p1', items: [{ file: 'wurst.jar', title: 'Wurst Client', score: 280, level: 'cheat', reasons: ['It is the cheat client "Wurst Client".', 'It contains combat cheat modules (killaura, aimbot).'], disabled: true }] })); await page.waitForTimeout(400)
+    check('A switched-off cheat client shows a notice that names it', await page.getByRole('alertdialog', { name: 'Cheat client found' }).count() === 1 && /Wurst Client/.test(await page.getByRole('alertdialog').innerText()) && /switched off/.test(await page.getByRole('alertdialog').innerText()))
+    await page.screenshot({ path: `${out}/cheat-notice.png` })
+    await audit('Cheat notice')
+    await page.keyboard.press('Escape'); await page.waitForTimeout(250)
+    check('Escape closes the notice', await page.getByRole('alertdialog').count() === 0)
+  } catch (e) { report.push('cheat notice: ' + e.message.split('\n')[0]) }
   // ---- 0.9.8: Clips
   try {
     await nav('Clips'); await page.waitForTimeout(500)

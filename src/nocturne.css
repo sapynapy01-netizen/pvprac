@@ -1478,3 +1478,10 @@ input.cp-vol{flex:none;width:96px}
 .mrow:hover{background:#2a2a2a;border-color:var(--bd)}
 
 /* ---- 0.9.8: shared servers */
+.cheatn .cfm-body{display:grid;gap:10px;width:100%;text-align:left}
+.cheatn-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:36vh;overflow:auto}
+.cheatn-list li{display:grid;gap:3px;padding:10px 12px;border-radius:12px;background:var(--s3);border:1px solid var(--bd)}
+.cheatn-list b{color:#fff;font-size:14px}
+.cheatn-list small{color:var(--tx3);font-size:11.5px}
+.cheatn-list span{color:#c4c4c4;font-size:12.5px;line-height:1.45}
+.cheatn-ok{width:100%;margin-top:6px}

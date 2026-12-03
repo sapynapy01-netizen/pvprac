@@ -418,6 +418,8 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     let inst = profiles::instance_dir(&prof.id);
     fs::create_dir_all(&inst).map_err(|e| e.to_string())?;
     crate::log(&format!("=== launch {} ({} {}) root={}", prof.name, prof.mc_version, prof.loader, root.display()));
+    // Cheat clients in the mods folder are switched off before the game is built, so it starts without them (the window shows a notice).
+    { let (app2, pid2, inst2) = (app.clone(), prof.id.clone(), inst.clone()); let _ = tokio::task::spawn_blocking(move || crate::modscan::enforce(&app2, &pid2, &inst2)).await; }
 
     step("account", "Checking your account", Some(0.03), None);
     // Account refresh and version metadata are independent; run them together to shorten cold starts.

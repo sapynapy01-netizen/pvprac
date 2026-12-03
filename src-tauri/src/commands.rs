@@ -1,5 +1,5 @@
 //! One dispatcher that mirrors the old Electron `ipcMain.handle(...)` channel names, so the UI code did not have to change.
-use crate::{auth, crash, discord, java, launcher, meta, modhelper, profiles, servers, store};
+use crate::{auth, crash, discord, java, launcher, meta, modhelper, modscan, profiles, servers, store};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt as _;
@@ -144,7 +144,12 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "setup:prepare" => { tauri::async_runtime::spawn(launcher::prewarm(app.clone())); Ok(Value::Null) }
         "app:installUpdate" => { crate::update::install(app.clone()).await?; Ok(Value::Null) }
         "app:checkUpdate" => Ok(crate::update::check().await),
-        "browse:installed" => { let d = inst(&s(a, 0))?; meta::backfill_icons(&d).await; ok(meta::list_installed(&d)) }
+        "browse:installed" => {
+            let d = inst(&s(a, 0))?;
+            // Cheat clients put into the mods folder (by hand or from a download) are switched off the moment the list is read.
+            { let (app2, pid, d2) = (app.clone(), s(a, 0), d.clone()); let _ = tokio::task::spawn_blocking(move || modscan::enforce(&app2, &pid, &d2)).await; }
+            meta::backfill_icons(&d).await; ok(meta::list_installed(&d))
+        }
         "browse:remove" => { meta::remove_installed(&inst(&s(a, 0))?, &s(a, 1))?; Ok(Value::Null) }
 
         // ---- logs

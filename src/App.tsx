@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
+import type { BlockedMod, CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
 import { TopBar } from './components/TopBar'
 import { Rail } from './components/Rail'
 import type { Page } from './components/TitleBar'
@@ -18,6 +18,7 @@ const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => 
 const Profiles = lazy(() => import('./pages/Profiles').then(m => ({ default: m.Profiles })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const Browse = lazy(() => import('./pages/Browse').then(m => ({ default: m.Browse })))
+import { CheatNotice } from './components/CheatNotice'
 const CrashHelper = lazy(() => import('./components/CrashHelper').then(m => ({ default: m.CrashHelper })))
 const SettingsModal = lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })))
 const Store = lazy(() => import('./pages/Store').then(m => ({ default: m.Store })))
@@ -70,6 +71,15 @@ export default function App() {
       if (st.stage === 'running' || st.stage === 'idle' || st.stage === 'error') void refresh()
     })
   }, [refresh])
+  const [blocked, setBlocked] = useState<{ profile: string; items: BlockedMod[] } | null>(null)
+  // A cheat client in a profile's mods folder was switched off (or looked suspicious): tell the player once per set of files.
+  const seenBlocked = useRef('')
+  useEffect(() => window.api.onModsBlocked(m => {
+    const key = m.profileId + '|' + m.items.map(i => i.file + i.disabled).join(',')
+    if (m.items.length === 0 || seenBlocked.current === key) return
+    seenBlocked.current = key
+    setBlocked({ profile: profiles.find(p => p.id === m.profileId)?.name ?? 'Your profile', items: m.items })
+  }), [profiles])
   useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
   useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('global-search')?.focus() } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
@@ -143,6 +153,7 @@ export default function App() {
       </div>
       <Suspense fallback={null}>
         {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
+        {blocked && <CheatNotice profile={blocked.profile} items={blocked.items} onClose={() => setBlocked(null)} />}
         {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
         {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onBrowse={() => { setCreateDialog(false); setBrowseSeed(''); setBrowseId(selected); go('browse') }} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}
       </Suspense>

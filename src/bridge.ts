@@ -4,8 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
   BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
-  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser, AccountStats, ClipList
-} from '@shared/types'
+  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser, AccountStats, ClipList, BlockedMods } from '@shared/types'
 
 const INIT = (window as unknown as { __PVPRAC_INIT__?: Record<string, unknown> }).__PVPRAC_INIT__
 const INIT_KEYS: Record<string, string> = { 'settings:get': 'settings', 'accounts:list': 'accounts', 'profiles:list': 'profiles' }
@@ -142,6 +141,7 @@ const api = {
   onGameState: (cb: (s: LaunchState) => void) => on('game:state', cb),
   onGameStats: (cb: (m: { profileId: string; osPid: number; elapsed: number; cpu: number; memMb: number; startSecs: number | null; ended: boolean }) => void) => on('game:stats', cb),
   onStatsChanged: (cb: (m: { account: string; stats: AccountStats }) => void) => on('stats:changed', cb),
+  onModsBlocked: (cb: (m: BlockedMods) => void) => on('mods:blocked', cb),
   onGameCrash: (cb: (a: CrashAnalysis) => void) => on('game:crash', cb),
   onGameLog: (cb: (m: { id: string; line: string }) => void) => on('game:log', cb),
   onServerLog: (cb: (m: { id: string; line: string }) => void) => on('srv:log', cb),
