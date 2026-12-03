@@ -901,3 +901,8 @@ input::placeholder{color:var(--tx3)}
 .chd-prev{height:clamp(180px,28vh,260px)}
 .chd-grid.poses{height:clamp(200px,30vh,260px)}
 .page>h1.wtitle{margin:6px 0 20px}
+.equip{background:var(--btn);border:1px solid var(--btn-bd);color:#fff}
+.equip:hover{background:var(--btn-h);border-color:var(--btn-hbd)}
+.equip.on{background:var(--acc-bg);border-color:var(--acc-bd)}
+.top .acct{background:var(--btn);border-color:var(--btn-bd)}
+.top .acct:hover{background:var(--btn-h);border-color:var(--btn-hbd)}

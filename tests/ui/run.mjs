@@ -140,7 +140,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await audit('Home')
   await page.getByRole('button', { name: 'Customize Home' }).click(); await page.waitForTimeout(800); await audit('Customize Home dialog'); await page.keyboard.press('Escape'); await page.waitForTimeout(300)
   await hoverCheck('Home: pencil (ghost)', page.getByRole('button', { name: 'Customize Home' }))
-  await hoverCheck('Title bar: account chip', page.locator('.top .acct'))
+  { const r = await hoverCheck('Title bar: account chip', page.locator('.top .acct')); check('account chip is the standard grey', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
   await hoverCheck('Title bar: bell', page.locator('.top .bell'))
   await hoverCheck('Side rail item', page.locator('.rail button:not(.on)'))
   await hoverCheck('Home: news card', page.locator('.newscard'))
@@ -157,7 +157,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await audit('Wardrobe')
   await hoverCheck('Wardrobe: tab', page.locator('.wtab:not(.on)'))
   { const on = page.locator('.wtab.on').first(); if (await on.count()) { const q = await probe(on); check('selected tab has no red underline', noRed(q.sh) && q.ul === 'none', JSON.stringify(q)) } }
-  await hoverCheck('Wardrobe: Equip', page.locator('.equip:not(.on)'))
+  { const r = await hoverCheck('Wardrobe: Equip', page.locator('.equip:not(.on)')); check('Equip button is the standard grey', !!r && r.rest.bg === 'rgb(48, 48, 48)' && r.rest.bd === 'rgb(82, 82, 82)', JSON.stringify(r?.rest ?? {})) }
   await nav('Store')
   await audit('Store')
   await hoverCheck('Store: card', page.locator('.ccard'))
