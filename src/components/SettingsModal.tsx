@@ -28,7 +28,10 @@ const art = (n: number) => allBanners[n - 1] ?? ''
 
 const LANGS: [S['language'], string][] = [['en', 'English'], ['ur', 'اردو — Urdu'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt-BR', 'Português (Brasil)'], ['ru', 'Русский'], ['zh-CN', '简体中文'], ['ja', '日本語'], ['ko', '한국어'], ['ar', 'العربية'], ['hi', 'हिन्दी'], ['tr', 'Türkçe'], ['id', 'Bahasa Indonesia'], ['it', 'Italiano'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['bn', 'বাংলা'], ['fa', 'فارسی'], ['vi', 'Tiếng Việt']]
 
-const field = 'h-9 w-full rounded-lg border border-line bg-[#101013] px-3 text-sm text-mist outline-none focus:border-accent disabled:opacity-40'
+const base = 'h-9 rounded-lg border border-line bg-[#101013] px-3 text-sm text-mist outline-none focus:border-accent disabled:opacity-40'
+const field = base + ' w-full'
+const small = base + ' w-20 shrink-0'
+const small24 = base + ' w-24 shrink-0'
 
 /** One setting: its name and what it does on the left, the control on the right (or underneath when `wide`). */
 function Card({ title, help, children, wide }: { title: string; help?: string; children?: ReactNode; wide?: boolean }) {
@@ -88,23 +91,26 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
         <label className="searchbox"><Search size={16} /><input aria-label={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} placeholder={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} value={q} onChange={e => setQ(e.target.value)} /></label>
       </header>
       {matches.length === 0 && <p className="setempty">Nothing matches “{q}”. Try a word like memory, language or fullscreen.</p>}
-      {NAV.map(g => {
-        const items = g.items.filter(hit)
-        if (!items.length) return null
-        return (
-          <section key={g.group} className="setgroup" aria-label={g.group}>
-            <h2 className="setgrp">{g.group}</h2>
-            <div className={`setcards${g.items.length === 1 ? ' one' : ''}`}>
-              {items.map(i => (
-                <button key={i.id} type="button" className="setcard" aria-label={label(i.label)} onClick={() => setTab(i.id)}>
-                  <span className="setart" style={{ backgroundImage: `url(${art(i.art)})` }} />
-                  <span className="setico"><i.icon size={22} /></span>
-                  <span className="setinfo"><b>{label(i.label)}</b><small>{i.desc}</small><em>{summary[i.id]}</em></span>
-                  <ArrowRight size={18} className="setgo" />
-                </button>))}
-            </div>
-          </section>)
-      })}
+      {(() => {
+        const group = (g: typeof NAV[number]) => {
+          const items = g.items.filter(hit)
+          if (!items.length) return null
+          return (
+            <section key={g.group} className="setgroup" aria-label={g.group}>
+              <h2 className="setgrp">{g.group}</h2>
+              <div className="setcards">
+                {items.map(i => (
+                  <button key={i.id} type="button" className="setcard" aria-label={label(i.label)} onClick={() => setTab(i.id)}>
+                    <span className="setart" style={{ backgroundImage: `url(${art(i.art)})` }} />
+                    <span className="setico"><i.icon size={22} /></span>
+                    <span className="setinfo"><b>{label(i.label)}</b><small>{i.desc}</small><em>{summary[i.id]}</em></span>
+                    <ArrowRight size={18} className="setgo" />
+                  </button>))}
+              </div>
+            </section>)
+        }
+        return <>{group(NAV[0])}<div className="setrest">{NAV.slice(1).map(group)}</div></>
+      })()}
       <footer className="setfoot">
         <span>PvpRac Launcher {sys.appVersion}</span>
         <button type="button" className="nb" onClick={() => window.api.openLogs()}>Changelog / Logs</button>
@@ -144,7 +150,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
         {tab === 'appearance' && (<>
           <Section>INTERFACE</Section>
           <Card title="UI Scale" help="Make controls smaller to fit more on screen. 100 is the default size for your window." wide>
-            <div className="flex items-center gap-4"><input className={field + ' w-20'} inputMode="numeric" aria-label="UI scale value" value={settings.uiScale} onChange={e => onChange({ uiScale: Math.min(100, Math.max(50, num(e.target.value, 100))) })} />
+            <div className="flex items-center gap-4"><input className={small} inputMode="numeric" aria-label="UI scale value" value={settings.uiScale} onChange={e => onChange({ uiScale: Math.min(100, Math.max(50, num(e.target.value, 100))) })} />
               <input type="range" aria-label="UI scale" className="flex-1" min={50} max={100} step={5} value={settings.uiScale} onChange={e => onChange({ uiScale: +e.target.value })} /></div></Card>
           <Card title="Background darkness" help="Black overlay on top of the background artwork. Lower it to see more of the image, raise it for readability." wide><TintSlider /></Card>
           <Card title="Animations" help="Turns launcher motion on or off, including the moving banner. Turn off to save battery."><Toggle label="Animations" on={settings.animations} onChange={v => onChange({ animations: v, bgMode: v ? 'smooth' : 'off' })} /></Card></>)}
@@ -164,7 +170,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
         {tab === 'java' && (<>
           <Section>MEMORY</Section>
           <Card title="Memory Allocation" help="How much RAM the game may use, in MB. 4096 suits most players; too much can cause lag." wide>
-            <div className="flex items-center gap-4"><input className={field + ' w-24'} inputMode="numeric" aria-label="Memory MB" value={settings.ramMb} onChange={e => onChange({ ramMb: Math.min(maxRam, Math.max(512, num(e.target.value, 4096))) })} />
+            <div className="flex items-center gap-4"><input className={small24} inputMode="numeric" aria-label="Memory MB" value={settings.ramMb} onChange={e => onChange({ ramMb: Math.min(maxRam, Math.max(512, num(e.target.value, 4096))) })} />
               <input type="range" aria-label="Memory" className="flex-1" min={2048} max={maxRam} step={512} value={Math.min(Math.max(settings.ramMb, 2048), maxRam)} onChange={e => onChange({ ramMb: +e.target.value })} /></div>
             <div className="mt-2 text-xs text-mist/50">{gb} GB of {(sys.totalMemMb / 1024).toFixed(0)} GB installed</div></Card>
           <Section>JAVA RUNTIMES</Section>
@@ -185,8 +191,8 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
           <Section>GAME WINDOW</Section>
           <Card title="Fullscreen" help="Opens the game in fullscreen."><Toggle label="Fullscreen" on={settings.fullscreen} onChange={v => onChange({ fullscreen: v })} /></Card>
           <Card title="Resolution" help="Width and height of the game window. Default is 854 × 480."><div className="flex items-center gap-2 text-sm">
-            <input className={field + ' w-20'} inputMode="numeric" aria-label="Width" value={settings.width} disabled={settings.fullscreen} onChange={e => onChange({ width: num(e.target.value, 854) })} /><span className="text-mist/50">×</span>
-            <input className={field + ' w-20'} inputMode="numeric" aria-label="Height" value={settings.height} disabled={settings.fullscreen} onChange={e => onChange({ height: num(e.target.value, 480) })} /></div></Card>
+            <input className={small} inputMode="numeric" aria-label="Width" value={settings.width} disabled={settings.fullscreen} onChange={e => onChange({ width: num(e.target.value, 854) })} /><span className="text-mist/50">×</span>
+            <input className={small} inputMode="numeric" aria-label="Height" value={settings.height} disabled={settings.fullscreen} onChange={e => onChange({ height: num(e.target.value, 480) })} /></div></Card>
           <Card title="Open Game Console on Launch" help="Shows the live game log window when you press Play, and on which screen." wide>
             <Select label="Game console" value={settings.consoleOnLaunch} onChange={v => onChange({ consoleOnLaunch: v, showGameLog: v !== 'off' })} options={[['off', 'Off'], ['primary', 'Primary Screen'], ['secondary', 'Secondary Screen']]} /></Card>
           <Section>WHILE YOU PLAY</Section>

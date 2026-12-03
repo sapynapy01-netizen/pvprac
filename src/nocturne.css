@@ -1131,3 +1131,24 @@ html.game-running .stage,html.game-running .stage *{animation-play-state:paused!
 .ssafe p{margin:0;color:var(--tx2);font-size:13.5px;line-height:1.5}
 .ssafe strong{color:#fff}
 @media (max-width:900px){.setcards{grid-template-columns:repeat(2,minmax(0,1fr))}.setbody{grid-template-columns:1fr}}
+
+/* ---- 0.9.4 fixes from the first CI screenshots ---- */
+/* the name tag keeps a clear gap above the character's head at every window size */
+.nametag{top:max(8px,calc(50% - 60px*var(--s) - 68px))}
+@media(max-height:699px){.nametag{top:max(8px,calc(50% - 60px*var(--s) - 46px))}}
+/* Customize Home: both tabs fit an 800px-high window without cutting the hint line */
+.chd .chd-prev{height:clamp(164px,23vh,236px)}
+.chd .chd-tabs{margin:12px 0 10px}
+.chd-grid.bgmodes{height:clamp(190px,28vh,260px)}
+/* Settings: tile content is centred, and the lower groups sit side by side so the whole overview fits one screen */
+.setcard{align-items:center}
+.setrest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px;align-items:start}
+.setrest .setcards{grid-template-columns:minmax(0,1fr)}
+.setrest .setgrp{margin-top:18px}
+@media (max-width:900px){.setrest{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Settings tiles: icon and arrow on top, the text across the full width underneath (nothing wraps in narrow windows) */
+.setcard{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0;min-height:142px;padding:14px 16px}
+.setcard .setico{position:absolute;left:14px;top:12px;width:38px;height:38px}
+.setcard .setgo{position:absolute;right:14px;top:14px;align-self:auto}
+.setcard .setinfo{padding-top:46px;width:100%}
+.setinfo em{border-radius:10px;max-width:100%}

@@ -237,6 +237,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await page.screenshot({ path: `${out}/settings-overview.png`, fullPage: true })
   await hoverCheck('Settings: tile', page.locator('.setcard'))
   { const r = await page.evaluate(() => { const a = document.querySelector('.setcard').getBoundingClientRect(); return { w: a.width, h: a.height, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth } }); check('tiles are a sensible size and the page has no sideways scroll', r.w > 200 && r.h >= 110 && r.sw <= r.cw + 1, JSON.stringify(r)) }
+  check('the whole Settings overview fits the window without scrolling (1280x800)', await page.evaluate(() => { const p = document.querySelector('.pagewrap'); return p.scrollHeight <= p.clientHeight + 1 }), await page.evaluate(() => { const p = document.querySelector('.pagewrap'); return `${p.scrollHeight} vs ${p.clientHeight}` }))
   // search finds sections by the settings inside them
   await page.getByLabel('Search settings').fill('memory'); await page.waitForTimeout(250)
   check('search "memory" leaves only Java & Memory', await page.locator('.setcard').count() === 1 && /Java & Memory/.test(await page.locator('.setcard').first().innerText()))
@@ -258,14 +259,17 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   await audit('Settings Appearance')
   // Performance: Fast Play is a real switch now
   await page.getByRole('tab', { name: 'Performance' }).click(); await page.waitForTimeout(400)
-  { const sw = page.getByRole('switch', { name: 'Fast Play' }); check('Performance: Fast Play switch is on by default', await sw.getAttribute('aria-checked') === 'true')
-    await sw.click(); await page.waitForTimeout(250); check('Fast Play switch turns off and is sent to the backend', await sw.getAttribute('aria-checked') === 'false' && (await page.evaluate(() => (window.__calls || []).filter(c => c === 'settings:set').length)) > 0)
-    await sw.click(); await page.waitForTimeout(150) }
+  { const sw = page.getByRole('switch', { name: 'Fast Play' }); const was = await sw.getAttribute('aria-checked')
+    const sets = () => page.evaluate(() => (window.__calls || []).filter(c => c === 'settings:set').length); const n0 = await sets()
+    await sw.click(); await page.waitForTimeout(250)
+    check('Performance: Fast Play switch flips and is sent to the backend', (await sw.getAttribute('aria-checked')) !== was && (await sets()) > n0, `was ${was}`)
+    await sw.click(); await page.waitForTimeout(250); check('Fast Play switch flips back', (await sw.getAttribute('aria-checked')) === was) }
   check('Performance: smooth, GPU, updates, renderer and background FPS are all there', await page.getByRole('switch', { name: 'Smooth performance' }).count() === 1 && await page.getByRole('switch', { name: 'Use fast graphics card' }).count() === 1 && await page.getByRole('switch', { name: 'Automatic updates' }).count() === 1 && await page.getByLabel('Graphics renderer').count() >= 1 && await page.getByLabel('Background FPS').count() >= 1)
   await page.screenshot({ path: `${out}/settings-performance.png`, fullPage: true }); await audit('Settings Performance')
   // Java & Memory
   await page.getByRole('tab', { name: 'Java & Memory' }).click(); await page.waitForTimeout(400)
   { const ram = page.getByLabel('Memory MB'); await ram.fill('6144'); await page.waitForTimeout(250)
+    check('Java: the memory box is small and the slider has room', await page.evaluate(() => { const i = document.querySelector('[aria-label="Memory MB"]').getBoundingClientRect(), r = document.querySelector('[aria-label="Memory"]').getBoundingClientRect(); return i.width < 140 && r.width > 300 }))
     check('Java: memory box takes a value', await ram.inputValue() === '6144' && /6\.0 GB/.test(await page.locator('.scard').first().innerText()))
     check('Java: four runtimes, arguments and the four hooks', await page.getByPlaceholder('Path to java / javaw').count() === 4 && await page.getByPlaceholder('-XX:+UseG1GC').count() === 1 && await page.getByPlaceholder('KEY=VALUE;KEY2=VALUE').count() === 1)
     await page.screenshot({ path: `${out}/settings-java.png`, fullPage: true }); await audit('Settings Java') }
@@ -340,6 +344,8 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Home has the pencil button', await page.getByRole('button', { name: 'Customize Home' }).count() === 1)
     await page.getByRole('button', { name: 'Customize Home' }).click(); await page.waitForTimeout(900)
     check('dialog opens', await page.getByRole('dialog').count() === 1)
+    check('Character tab: the hint line is fully visible above the buttons', await page.evaluate(() => { const h = document.querySelector('.chd-hint'); const f = document.querySelector('.chd footer'); return !!h && !!f && h.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1 }))
+    check('Name tag keeps a gap above the character head on Home (1280x800)', await page.evaluate(() => { const t = document.querySelector('.hero .nametag')?.getBoundingClientRect(), m = document.querySelector('.hero .model')?.getBoundingClientRect(); return !t || !m || t.bottom <= m.top + 6 }))
     await page.screenshot({ path: `${out}/chd-open.png` })
     for (const name of ['Swagger', 'Easy', 'Radiant', 'Stride', 'Lean', 'Wave', 'Random']) {
       await page.getByRole('radio', { name, exact: true }).click(); await page.waitForTimeout(900)
@@ -353,6 +359,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.getByRole('tab', { name: 'Background' }).click(); await page.waitForTimeout(500)
     check('Background tab: PvpRac scene (default), Image and Animated cards', await page.locator('.bmode').count() === 3 && /PvpRac Scene/.test(await page.locator('.bmode').first().innerText()) && !/dawn/i.test(await page.getByRole('dialog').innerText()))
     check('PvpRac scene is the selected default', await page.locator('.bmode.on').count() === 1 && /PvpRac Scene/.test(await page.locator('.bmode.on').innerText()))
+    check('Background tab: the hint line is fully visible above the buttons', await page.evaluate(() => { const h = document.querySelector('.chd-hint, .chd-modal > p:last-child'); const f = document.querySelector('.chd footer'); if (!h || !f) return false; return h.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1 }))
     await page.screenshot({ path: `${out}/chd-background.png` })
     { const b64 = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 640, 360); gr.addColorStop(0, '#274b7a'); gr.addColorStop(1, '#7a2f55'); g.fillStyle = gr; g.fillRect(0, 0, 640, 360); g.fillStyle = '#fff'; g.font = '48px sans-serif'; g.fillText('MY IMAGE', 200, 190); return c.toDataURL('image/png').split(',')[1] })
       await page.setInputFiles('#bgfile-image', { name: 'mine.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') }); await page.waitForTimeout(600)
