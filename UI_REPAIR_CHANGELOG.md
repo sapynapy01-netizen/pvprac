@@ -102,6 +102,13 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.21 - Accounts redesign, slim scrollbar, chat without a database
+- Accounts page redesigned: search, cards with a generated banner and tilted head, selected tick, Skins button (opens Wardrobe > Skins with a back button) and a ... menu; Add account card opens the Microsoft/Offline window.
+- PvpRac account settings are back in the account window, with confirmations (sign out, remove account).
+- One slim scrollbar on every page: just a small rounded thumb on the right, no outline.
+- Social no longer uses any database: friend requests and chat are end-to-end encrypted (ECDH + AES-GCM) and pass through the public ntfy.sh relay (`relay:post` / `relay:poll` in Rust).
+  Messages wait on the relay for about 12 hours; history is kept on each PC.
+
 ## 0.9.20 - Social and Accounts pages, friend requests, real chat
 - New **Social** page (rail + Home "Friends" button): Chats, Friends and **Requests** tabs, search, add by UID, unread badges (tab + rail), conversation view
   (Enter sends, Shift+Enter new line, 1000 characters, "Sending…", Not sent with Retry/Delete, newest message kept in view, day separators).
