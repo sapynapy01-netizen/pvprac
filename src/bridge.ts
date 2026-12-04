@@ -134,6 +134,12 @@ const api = {
   appReady: () => call<void>('app:ready'),
   checkUpdate: () => call<{ available: boolean; current: string; version?: string; url?: string; notes?: string }>('app:checkUpdate'),
   openExternal: (url: string) => call<void>('shell:openExternal', url),
+  pvauth: {
+    start: () => call<{ port: number; verifier: string; challenge: string }>('pvauth:start'),
+    wait: () => call<string>('pvauth:wait'),
+    cancel: () => call<void>('pvauth:cancel'),
+    exchange: (url: string, key: string, code: string, verifier: string) => call<Record<string, unknown>>('pvauth:exchange', url, key, code, verifier)
+  },
   win: {
     minimize: () => call<void>('win:minimize'),
     toggleMaximize: () => call<void>('win:toggleMaximize'),

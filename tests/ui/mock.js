@@ -16,6 +16,11 @@
       case 'settings:set': if (a && a[0]) Object.assign(settings, a[0]); return settings
       case 'settings:get': return settings
       case 'accounts:select': { if (a && a[0]) settings.selectedAccount = a[0]; return settings }
+      case 'pvauth:start': return { port: 53682, verifier: 'v'.repeat(64), challenge: 'c'.repeat(43) }
+      case 'pvauth:wait': if (window.__pvfail) return 'error=access_denied&error_description=The+user+denied+access'; return 'code=abc123'
+      case 'pvauth:cancel': return null
+      case 'pvauth:exchange': return { access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { email: 'tester@example.com', user_metadata: { full_name: 'Tester One' }, app_metadata: { provider: 'google' } } }
+      case 'shell:openExternal': window.__opened = a[0]; return null
       case 'discord:user': { const id = localStorage.getItem('__dc') || '1'; return { id, username: 'tester' + id, globalName: 'Tester' + (id === '1' ? '' : ' ' + id), avatar: null } }
       case 'accounts:list': return [{ id: 'a1', type: 'msa', name: 'Steve_Test', uuid: '8667ba71b85a4004af54457a9734eed7' }, { id: 'a2', type: 'offline', name: 'Alt', uuid: 'x' }, ...(localStorage.getItem('__a3') ? [{ id: 'a3', type: 'offline', name: 'Alt2', uuid: 'y' }] : [])]
       case 'profiles:list': return profiles

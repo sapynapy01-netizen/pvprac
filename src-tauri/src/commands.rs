@@ -1,5 +1,5 @@
 //! One dispatcher that mirrors the old Electron `ipcMain.handle(...)` channel names, so the UI code did not have to change.
-use crate::{auth, crash, discord, java, launcher, meta, modhelper, modscan, profiles, servers, store};
+use crate::{auth, crash, discord, java, launcher, meta, modhelper, modscan, profiles, pvauth, servers, store};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt as _;
@@ -228,6 +228,11 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "shell:openPath" => open_path(&app, &s(a, 0)),
         "shell:openLogs" => open_path(&app, &store::game_dir().join("logs").to_string_lossy()),
         "discord:user" => { let r = tokio::task::spawn_blocking(discord::local_user).await.map_err(|e| e.to_string())?; ok(r) }
+        // ---- PvpRac account sign-in (Supabase, PKCE)
+        "pvauth:start" => ok(pvauth::start().await?),
+        "pvauth:wait" => ok(pvauth::wait().await?),
+        "pvauth:cancel" => { pvauth::cancel(); Ok(Value::Null) }
+        "pvauth:exchange" => ok(pvauth::exchange(&s(a, 0), &s(a, 1), &s(a, 2), &s(a, 3)).await?),
         "shell:openExternal" => { let u = s(a, 0); if u.starts_with("https://") { let _ = app.opener().open_url(u, None::<&str>); } Ok(Value::Null) }
 
         // ---- window chrome

@@ -14,6 +14,7 @@ mod launcher;
 mod meta;
 mod modhelper;
 mod procstats;
+mod pvauth;
 mod profiles;
 mod servers;
 mod stats;

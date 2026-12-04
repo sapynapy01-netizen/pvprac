@@ -1759,3 +1759,8 @@ input.cp-vol{flex:none;width:96px}
 .soc-empty small{max-width:240px;color:var(--muted)}
 .soc-empty .nb{margin-top:8px;display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:#303030;border-color:#525252;height:38px;padding:0 16px}
 .social>footer{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.35;padding:0 6px}
+.top .signup span{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.si-me{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:14px;background:#202020;border:1px solid #3a3a3a}
+.si-me small{display:block}
+.si-av{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#303030;border:1px solid #525252;font-size:20px;font-weight:700}
+.modal .si-btn:disabled{opacity:.6}
