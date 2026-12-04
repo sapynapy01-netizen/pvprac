@@ -6,7 +6,7 @@ export interface Nocturne {
   modules: Record<string, boolean>; hud: Record<string, [number, number]>; points: number; claimed: boolean; auto: boolean; tint: number; inertia: boolean; autoRotate: boolean; slim: 'auto' | 'classic' | 'slim'
   /** Home character pose ('random' picks a new one each launch). */
   pose: string
-  /** Home background: the PvpRac scene (the desk picture), an uploaded image, or an uploaded animated image. `bgAnimate` drifts the picture slowly. */
+  /** Home background: the PvpRac scene (the cinema picture), an uploaded image, or an uploaded animated image. `bgAnimate` drifts the picture slowly. */
   bgMode: 'scene' | 'image' | 'animated'; bgAnimate: boolean; hasImage: boolean; hasAnimated: boolean; bgRev: number
 }
 const KEY = 'pvprac-nocturne-v1'

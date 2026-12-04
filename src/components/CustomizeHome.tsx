@@ -7,7 +7,7 @@ import { Toggle } from './ui'
 import type { Loadout } from './Worn'
 import { setNocturne, useNocturne } from '../lib/prefs'
 import { POSES, DEFAULT_POSE, poseAnimation } from '../lib/poses'
-import scenePoster from '../assets/banners/b02.webp'
+import scenePoster from '../assets/banners/b04.webp'
 import { BG_RULES, checkBgFile, saveBg, deleteBg, useStoredBg, type BgKind } from '../lib/homebg'
 
 /** One small, locked, animated character. Used for the pose cards and for the big preview. */
@@ -111,11 +111,11 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
         ) : (
           <>
             <div className="chd-grid bgmodes">
-              {/* PvpRac scene: the default, the desk picture */}
+              {/* PvpRac scene: the default, the cinema picture */}
               <section className={`bmode ${effective === 'scene' ? 'on' : ''}`}>
                 <button type="button" role="radio" aria-checked={effective === 'scene'} aria-label="PvpRac scene background" className="bhead" onClick={() => setMode('scene')}>
                   <span className="bico"><Icon name="scene" /></span>
-                  <span className="btxt"><b>PvpRac Scene</b><small>A cosy Minecraft desk by the window</small></span>
+                  <span className="btxt"><b>PvpRac Scene</b><small>A cinema full of Minecraft friends</small></span>
                   <span className="pbadge"><Icon name="check" /></span>
                 </button>
                 <div className="bdrop has bscenepic" data-testid="scene-pic"><i style={{ backgroundImage: `url(${scenePoster})` }} /></div>

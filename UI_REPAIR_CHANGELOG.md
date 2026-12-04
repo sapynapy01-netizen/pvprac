@@ -103,7 +103,7 @@
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
 ## 0.9.15 - Home redesign
-- **New Home background**: the fireplace video is gone. Home now uses the cosy Minecraft desk-by-the-window picture (it drifts very slowly while animations are on and is still when they are off). That picture is no longer a version banner: 1.10 got a different one.
+- **New Home background**: the fireplace video is gone. Home now uses the Minecraft cinema picture (the crowd of characters in the red seats). It drifts very slowly while animations are on and is still otherwise. No version uses this picture as its banner any more (1.12 got another one).
 - **Whole Home layout redone**: the right column is removed. The character stands in the middle, with the name tag above and a slim version dock at the bottom centre (version icon, name, last played, Play, settings). Customize Home is the pencil in the bottom-right corner, the coin balance is top-right.
 - **One row of chips under the scene** instead of cards: Mod shield (click to open Mods), Daily reward with its Claim button, Game memory (opens a small slider), PvP tune-up (opens the list with Fix and Undo; only shown when there is something to fix) and the latest news.
 - **New coin icon** (vector gold coin) in a dark glass pill.
