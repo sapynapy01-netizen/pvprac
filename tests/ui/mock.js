@@ -34,6 +34,9 @@
       case 'srv:address': return { lan: '192.168.1.5' }
       case 'srv:props:get': return { 'server-port': '25565', motd: 'A Minecraft Server' }
       case 'browse:search': return { hits, total: hits.length }
+      case 'options:audit': return window.__tune || (window.__tune = { items: [{ key: 'enableVsync', label: 'VSync', current: 'true', suggested: 'false', why: 'VSync holds each frame back until the screen is ready, which adds input delay.' }, { key: 'maxFps', label: 'Frame cap', current: '60', suggested: '260', why: 'A low cap limits how often the game can react to you. 260 means unlimited.' }], canUndo: false })
+      case 'options:apply': { const k = a[1]; window.__tune = { items: window.__tune.items.filter(i => i.key !== k), canUndo: true }; return window.__tune }
+      case 'options:undo': return window.__tune = { items: [], canUndo: false }
       case 'mods:scanAll': case 'mods:lastScan': return { at: Math.floor(Date.now() / 1000) - 30, jars: 14, flagged: 0 }
       case 'browse:installed': return [{ id: 'i1', title: 'Fabric API', type: 'mod', file: 'fabric-api.jar', version: '0.100', enabled: true }, { id: 'i2', title: 'Sodium', type: 'mod', file: 'sodium.jar', version: '0.6', enabled: true }]
       case 'logs:get': return '[INFO] Launcher log line one\n[WARN] A warning\n[ERROR] An error'

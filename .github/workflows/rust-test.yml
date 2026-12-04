@@ -13,4 +13,4 @@ jobs:
         with: { workspaces: src-tauri }
       - run: npm install
       - run: npm run build:ui
-      - run: cargo test --manifest-path src-tauri/Cargo.toml modscan -- --nocapture
+      - run: cargo test --manifest-path src-tauri/Cargo.toml -- modscan tuneup --nocapture

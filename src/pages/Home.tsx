@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Head } from '../components/Head'
-import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/types'
+import type { LaunchState, OptionAudit, Profile, PublicAccount, SkinInfo } from '@shared/types'
 import { Btn } from '../components/N'
 import { useNews, SHOW_NEWS } from '../lib/news'
 import { Clock, Lock, Play, ShieldAlert, ShieldCheck } from 'lucide-react'
@@ -8,7 +8,7 @@ import { PlayButton, isBusy } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { useScan } from '../lib/protect'
 import { Banner } from '../components/Banner'
-import { MemoryStick } from 'lucide-react'
+import { MemoryStick, Undo2, Zap } from 'lucide-react'
 import { LinkButton } from '../components/LinkGate'
 import { COOLDOWN_MS, MAX_DAY, claimDaily, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
 import { toast } from '../lib/toast'
@@ -106,6 +106,12 @@ export function Home(p: {
   const others = [...p.profiles].filter(x => x.id !== sel?.id).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).slice(0, 3)
   const selState = sel ? p.states[sel.id] : undefined
   const selRunning = selState?.stage === 'running'
+  // PvP tune-up: settings in this version's options.txt that cost reaction time. Shown only when there is something to say.
+  const [tune, setTune] = useState<OptionAudit | null>(null)
+  const [tuneErr, setTuneErr] = useState('')
+  const tuneId = sel?.id
+  useEffect(() => { if (!tuneId) { setTune(null); return }; let live = true; void window.api.options.audit(tuneId).then(a => { if (live) setTune(a) }).catch(() => undefined); return () => { live = false } }, [tuneId, selState?.stage === 'running'])
+  const tuneDo = (run: () => Promise<OptionAudit>) => { setTuneErr(''); run().then(setTune).catch(e => setTuneErr(e instanceof Error ? e.message : String(e))) }
   const scan = useScan()
   // Game memory: the slider changes this version's own setting when it has one, otherwise the launcher-wide one.
   const [totalMb, setTotalMb] = useState(16384)
@@ -209,6 +215,17 @@ export function Home(p: {
             <input type="range" aria-label="Game memory" min={2048} max={maxRam} step={512} value={Math.min(Math.max(ram, 2048), maxRam)} onChange={e => setRam(Number(e.target.value))} />
             <small>{ramNote}{ownRam ? ` · only for ${sel?.name}` : ' · all versions'}</small>
           </section>
+          {sel && tune && (tune.items.length > 0 || tune.canUndo) && (
+            <section className="tcard tune" aria-label="PvP tune-up">
+              <header><h2><Zap size={16} aria-hidden="true" /> PvP tune-up</h2>{tune.canUndo && <button type="button" className="nb ghost" onClick={() => tuneDo(() => window.api.options.undo(sel.id))}><Undo2 size={14} /> Undo</button>}</header>
+              {tune.items.map(t => (
+                <div key={t.key} className="tune-row">
+                  <div><b>{t.label}</b><small>{t.current} → {t.suggested}. {t.why}</small></div>
+                  <button type="button" className="nb" aria-label={`Fix ${t.label}`} onClick={() => tuneDo(() => window.api.options.apply(sel.id, t.key))}>Fix</button>
+                </div>))}
+              {tune.items.length === 0 && <small>All set. Your changes can be undone.</small>}
+              {tuneErr && <small className="tune-err" role="alert">{tuneErr}</small>}
+            </section>)}
           <section className="tnews" aria-label="Latest news">
             <div className="spread sectionhead"><h2>Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></div>
             {items.length === 0 && <div className="empty">Nothing new right now. Announcements will appear here.</div>}

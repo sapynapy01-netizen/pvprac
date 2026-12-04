@@ -148,4 +148,7 @@ export interface ClipList { dir: string; clips: Clip[] }
 export interface BlockedMod { file: string; title: string; score: number; level: 'cheat' | 'suspicious'; reasons: string[]; disabled: boolean }
 /** What the last mod scan looked at: unix seconds (0 = not yet), jars checked, and how many were flagged. */
 export interface ScanInfo { at: number; jars: number; flagged: number }
+/** A setting in a version's options.txt that costs reaction time, and what the tune-up suggests instead. */
+export interface OptionTip { key: string; label: string; current: string; suggested: string; why: string }
+export interface OptionAudit { items: OptionTip[]; canUndo: boolean }
 export interface BlockedMods { profileId: string; items: BlockedMod[] }

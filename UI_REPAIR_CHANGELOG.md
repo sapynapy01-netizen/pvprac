@@ -102,13 +102,16 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
-## 0.9.14 - instant warning, harder scanner, new Home
+## 0.9.14 - instant warning, harder scanner, new Home and art
 - **Instant warning**: every profile's mods are checked when the launcher opens and whenever you come back to it, so a cheat jar you dropped in while it was closed is switched off and the warning is on screen straight away. No need to open the Mods page. They are checked once more right before the game starts.
 - **Scanner**: looks inside jars that sit inside a jar (Fabric's jar-in-jar folder, or a payload hidden under a data-looking name), reports an archive that lists one file name twice (a trick that shows scanners different code than the game loads), and follows sub-folders of `mods`. Links in `mods` are ignored.
 - **Launch arguments**: `-javaagent`, `-agentpath`, `-agentlib`, `-Xbootclasspath`, `-Dfabric.addMods` and similar arguments from the custom Java arguments are removed (with a notice). `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `JDK_JAVA_OPTIONS` and `JAVA_OPTS` are removed from the game's environment, and on Java 21+ the game starts with `-XX:-EnableDynamicAgentLoading`, so nothing can attach itself to the running game as an agent.
 - **Fewer false alarms**: a mod that only looks odd (never a cheat client) is checked against Modrinth by its file hash (only the hash is sent; Settings > Performance > Mod safety turns it off). Published mods are left alone.
 - **Home**: the selected version is now one big Play block in the hero (name, version, last played, playtime, Play / Launch another / Stop, settings). Other versions are a row of small cards with their own Play button. A "Mod shield" card shows what the last check covered. The character moved right so nothing covers it.
 - **Faster open**: the window is shown as soon as the first screen has painted (with a safety net), so it opens drawn instead of empty.
+- **Game memory** card on Home: one slider for the selected version (its own setting if it has one, otherwise the launcher-wide one), with a plain note (low / good for PvP / very high).
+- **PvP tune-up** card on Home (only shown when there is something to say): reads the version's `options.txt` and points out VSync on, a frame cap under 120 and raw mouse input off, each with a Fix button. Changes are made only while the game is closed, and Undo restores the original values.
+- **New generated art** (no third-party images, made by `tools/genart.py`): a night landscape banner with a portal and a square moon at the top of Versions (with the total playtime), and a spotlit pedestal stage behind the character in the Wardrobe preview. Version art now also shows softly inside the Home Play block and cards.
 - Research behind this release: `reports/Launcher UI and anticheat hardening.md`.
 
 ## 0.9.13 - scanner knows the cheat-framework vocabulary

@@ -3,6 +3,7 @@
 mod auth;
 mod clips;
 mod modscan;
+mod tuneup;
 mod commands;
 mod crash;
 mod discord;

@@ -31,7 +31,7 @@ fn killers() -> &'static Mutex<HashMap<String, Arc<Notify>>> { static R: OnceLoc
 fn killed() -> &'static Mutex<HashSet<String>> { static R: OnceLock<Mutex<HashSet<String>>> = OnceLock::new(); R.get_or_init(Default::default) }
 
 /// Every running copy of a profile: the first is keyed by the profile id, extra ones by "<id>#2", "<id>#3"...
-fn alive(id: &str) -> bool { let p = format!("{id}#"); running().lock().unwrap().iter().any(|k| k == id || k.starts_with(&p)) }
+pub fn alive(id: &str) -> bool { let p = format!("{id}#"); running().lock().unwrap().iter().any(|k| k == id || k.starts_with(&p)) }
 
 pub fn kill_game(id: &str) {
     let prefix = format!("{id}#");

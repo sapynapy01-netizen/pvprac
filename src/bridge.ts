@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
   BrowseHit, CrashAnalysis, DeviceCodeInfo, ModPlan, ModVersion, SetupStatus, InstalledItem, LaunchState, LoaderKind, McVersionInfo, Profile, ProjectType, PublicAccount,
-  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser, AccountStats, ClipList, BlockedMods, ScanInfo } from '@shared/types'
+  BackupEntry, FileEntry, MigrateResult, WorldEntry, AnyWorld, NewsEntry, HostedServer, ServerKind, ServerState, ServerStatusMsg, ServerMetrics, SkinInfo, Settings, SystemInfo, DiscordUser, AccountStats, ClipList, BlockedMods, ScanInfo, OptionAudit } from '@shared/types'
 
 const INIT = (window as unknown as { __PVPRAC_INIT__?: Record<string, unknown> }).__PVPRAC_INIT__
 const INIT_KEYS: Record<string, string> = { 'settings:get': 'settings', 'accounts:list': 'accounts', 'profiles:list': 'profiles' }
@@ -51,6 +51,7 @@ const api = {
   },
   versions: () => call<{ versions: McVersionInfo[]; latestLoader: string | null }>('versions:list'),
   news: () => call<{ entries: NewsEntry[] }>('news:list'),
+  options: { audit: (id: string) => call<OptionAudit>('options:audit', id), apply: (id: string, key: string) => call<OptionAudit>('options:apply', id, key), undo: (id: string) => call<OptionAudit>('options:undo', id) },
   mods: { scanAll: () => call<ScanInfo>('mods:scanAll'), lastScan: () => call<ScanInfo>('mods:lastScan') },
   browse: {
     search: (o: { query: string; type: ProjectType; profileId: string; category?: string; offset?: number }) => call<{ hits: BrowseHit[]; total: number }>('browse:search', o),

@@ -70,6 +70,9 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
             if let Some(w) = app.get_webview_window("main") { if !w.is_visible().unwrap_or(true) { let _ = w.show(); let _ = w.set_focus(); } }
             ok(Value::Null)
         }
+        "options:audit" => ok(crate::tuneup::audit(&profiles::instance_dir(&s(a, 0)))),
+        "options:apply" => { let id = s(a, 0); crate::tuneup::apply(&profiles::instance_dir(&id), &s(a, 1), launcher::alive(&id)).map_err(|e| e.to_string()) }
+        "options:undo" => { let id = s(a, 0); crate::tuneup::undo(&profiles::instance_dir(&id), launcher::alive(&id)).map_err(|e| e.to_string()) }
         "mods:lastScan" => ok(modscan::last_scan()),
         "profiles:select" => {
             let p = prof(&s(a, 0))?;
