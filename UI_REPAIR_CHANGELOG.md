@@ -106,7 +106,7 @@
 - **Home buttons** are fully curved pills with a clear gap under the Last played card, and a new **Friends** button sits below them. The scene is a little shorter (400px) to make room. The customize pencil is the same grey as the other buttons, a square with a small curve.
 - **Friends / Social window** (Chats and Friends tabs, search, + to add by Minecraft name, remove, make bigger, minus to close). It opens from the Friends button on Home. Friends are saved on this device only until PvpRac servers launch; Chats says that chat is not live yet.
 - **Create account** button in the top bar opens a PvpRac account screen with Google, Discord, Microsoft and GitHub, and a Sign in / Create switch. Screen only: no provider is connected, and it says so.
-- **PvpRac wordmark** (your lettering, white on dark and thickened so it stays readable) replaces the plain "PvpRac" text in the top bar, the sign-in screen and the Settings title.
+- **PvpRac wordmark** (your filled lettering with the crossed swords) replaces the plain "PvpRac" text in the top bar, the sign-in screen and the Settings title.
 
 ## 0.9.17 - Home: scene + news column, tall Last played card
 - **No big Play button in the scene any more** (and no version switcher): the scene is just the character, name tag and the customize pencil, over your cave picture. It is narrower now and leaves room on the right.

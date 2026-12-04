@@ -1710,7 +1710,7 @@ input.cp-vol{flex:none;width:96px}
 .top .signup{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;background:#303030;border:1px solid #525252;color:#fff;font-size:14px;font-weight:650;white-space:nowrap}
 .top .signup:hover{background:#3b3b3b;border-color:#6b6b6b}
 @media(max-width:900px){.top .signup span{display:none}.top .signup{padding:0 12px}}
-.wmark-h{height:54px;width:auto;vertical-align:middle;margin-right:6px;position:relative;top:-3px}
+.wmark-h{height:44px;width:auto;vertical-align:middle;margin-right:6px;position:relative;top:-3px}
 /* create account / sign in */
 .signin{display:grid;gap:14px;justify-items:center}
 .si-mark{height:84px;width:auto;margin:2px 0 4px}
