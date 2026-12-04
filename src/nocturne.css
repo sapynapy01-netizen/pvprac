@@ -1524,3 +1524,22 @@ input.cp-vol{flex:none;width:96px}
 .sh-txt small{color:var(--tx2);line-height:1.35}
 @media(max-width:1180px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}.herop{max-width:100%}.hero .stage{width:34%}.hero .nametag{left:81%}}
 @media(max-width:1100px){.minis .mini:nth-child(3){display:none}}
+
+/* ---- 0.9.14 detail: version art inside the Play block and cards, game memory, generated backgrounds ---- */
+.herop{position:relative;isolation:isolate;overflow:hidden}
+.herop-art,.mini-art{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none}
+.herop-art{opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 28%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,transparent 28%,#000 100%)}
+.herop-art .bannerbg{position:absolute;inset:0;filter:saturate(.9) brightness(.8)}
+.mini{position:relative;isolation:isolate;overflow:hidden}
+.mini-art{opacity:.34;transition:opacity .25s,transform .4s;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 95%);mask-image:linear-gradient(90deg,transparent 0%,#000 95%)}
+.mini-art .bannerbg{position:absolute;inset:0}
+.mini:hover .mini-art{opacity:.5;transform:scale(1.04)}
+.mem{gap:9px}
+.mem header h2{display:flex;align-items:center;gap:7px;font-size:15px}
+.mem header b{font-size:15px;font-variant-numeric:tabular-nums}
+.mem input[type=range]{width:100%;margin:2px 0}
+.mem small{color:var(--tx2)}
+.pagewrap.bgv{background:linear-gradient(180deg,rgba(10,10,10,.05) 0,rgba(10,10,10,.55) 300px,#0a0a0a 620px),url(./assets/nocturne/versions-bg.svg) center top/cover no-repeat;background-attachment:local,local}
+.pagewrap.bgv .page>.head h1,.pagewrap.bgv h1{text-shadow:0 2px 18px rgba(0,0,0,.8)}
+.wprev .stage,.ward .stage{background:url(./assets/nocturne/stage-bg.svg) center bottom/cover no-repeat;border-radius:12px;border:1px solid #2a2a30;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.mini-art,.mini:hover .mini-art{transition:none;transform:none}}

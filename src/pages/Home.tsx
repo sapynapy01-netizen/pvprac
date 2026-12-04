@@ -7,6 +7,8 @@ import { Clock, Lock, Play, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { PlayButton, isBusy } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { useScan } from '../lib/protect'
+import { Banner } from '../components/Banner'
+import { MemoryStick } from 'lucide-react'
 import { LinkButton } from '../components/LinkGate'
 import { COOLDOWN_MS, MAX_DAY, claimDaily, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
 import { toast } from '../lib/toast'
@@ -76,6 +78,7 @@ export function Home(p: {
   onLaunch: (id: string) => void; onAddAccount: () => void; onOpenProfile: (id: string) => void; onNew: () => void; onSelect: (id: string) => void
   onAll: () => void; onServers: () => void; onMods: () => void; onProfile: () => void; onRewards: () => void; onIngame: () => void
   onNews: () => void; onCreateVersion: (v: string) => void
+  ramMb?: number; onRam?: (mb: number) => void; onChanged?: () => Promise<void> | void
 }) {
   // "x seconds ago" only needs a one-second clock while something was played in the last two minutes; otherwise it ticks slowly.
   useTicker(p.profiles.some(x => x.lastPlayed && Date.now() - Date.parse(x.lastPlayed) < 120_000) ? 1000 : 20_000)
@@ -104,6 +107,14 @@ export function Home(p: {
   const selState = sel ? p.states[sel.id] : undefined
   const selRunning = selState?.stage === 'running'
   const scan = useScan()
+  // Game memory: the slider changes this version's own setting when it has one, otherwise the launcher-wide one.
+  const [totalMb, setTotalMb] = useState(16384)
+  useEffect(() => { void window.api.system().then(i => { if (i?.totalMemMb) setTotalMb(i.totalMemMb) }).catch(() => undefined) }, [])
+  const ownRam = sel?.ramMb
+  const ram = ownRam ?? p.ramMb ?? 4096
+  const maxRam = Math.max(4096, Math.min(16384, Math.floor(totalMb * 0.75 / 512) * 512))
+  const setRam = (mb: number) => { if (ownRam && sel) void window.api.profiles.update(sel.id, { ramMb: mb }).then(() => p.onChanged?.()).catch(() => undefined); else p.onRam?.(mb) }
+  const ramNote = ram < 3072 ? 'Low: the game may stutter' : ram > 8192 ? 'Very high: long pauses are more likely' : ram >= 4096 && ram <= 6144 ? 'Good for PvP' : 'Fine for most setups'
 
   const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   const open = idn.access === 'premium' || idn.access === 'linked'
@@ -126,6 +137,7 @@ export function Home(p: {
             <div className="hero-bottom">
               {sel
                 ? <div className="herop" aria-label={`Selected version: ${sel.name}`}>
+                    <span className="herop-art" aria-hidden="true"><Banner mc={sel.mcVersion} /></span>
                     <ProfileIcon profile={sel} size={64} tilt={-8} />
                     <div className="herop-txt">
                       <small className="kick">{selRunning ? 'Running now' : isBusy(selState) ? 'Getting ready' : 'Ready to play'}</small>
@@ -150,6 +162,7 @@ export function Home(p: {
               const st = p.states[pr.id]; const run = st?.stage === 'running'
               return (
                 <div key={pr.id} className={`mini${run ? ' live' : ''}`}>
+                  <span className="mini-art" aria-hidden="true"><Banner mc={pr.mcVersion} /></span>
                   <button type="button" className="mini-open" aria-label={`Open ${pr.name}`} onClick={() => p.onOpenProfile(pr.id)}>
                     <ProfileIcon profile={pr} size={40} tilt={-8} />
                     <span className="mini-txt"><b>{pr.name}</b><small>{run ? 'Running now' : [profileSubtitle(pr), pr.lastPlayed ? timeAgo(pr.lastPlayed) : 'not played yet'].join(' · ')}</small></span>
@@ -191,6 +204,11 @@ export function Home(p: {
               <p>Link Discord to earn coins and keep your cosmetics on your own account.</p>
               <LinkButton account={p.account} />
             </section>)}
+          <section className="tcard mem" aria-label="Game memory">
+            <header><h2><MemoryStick size={16} aria-hidden="true" /> Game memory</h2><b>{(ram / 1024).toFixed(ram % 1024 ? 1 : 0)} GB</b></header>
+            <input type="range" aria-label="Game memory" min={2048} max={maxRam} step={512} value={Math.min(Math.max(ram, 2048), maxRam)} onChange={e => setRam(Number(e.target.value))} />
+            <small>{ramNote}{ownRam ? ` · only for ${sel?.name}` : ' · all versions'}</small>
+          </section>
           <section className="tnews" aria-label="Latest news">
             <div className="spread sectionhead"><h2>Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></div>
             {items.length === 0 && <div className="empty">Nothing new right now. Announcements will appear here.</div>}
