@@ -1490,7 +1490,7 @@ input.cp-vol{flex:none;width:96px}
 .hero .stage{left:auto;right:2%;width:38%}
 .hero .nametag{left:79%}
 .hero-bottom{align-items:flex-end}
-.herop{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;flex:0 1 auto;max-width:min(640px,64%);padding:12px 14px 12px 16px;border-radius:14px;background:rgba(10,10,12,.82);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.herop{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;flex:0 1 auto;max-width:min(680px,72%);padding:12px 14px 12px 16px;border-radius:14px;background:rgba(10,10,12,.82);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .herop-txt{display:grid;gap:1px;min-width:0;flex:1 1 170px}
 .herop-txt h2{margin:0;font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .herop-txt small{color:#a3a3ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
