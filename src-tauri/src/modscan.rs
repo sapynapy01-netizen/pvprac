@@ -20,6 +20,9 @@ const TOKENS: &[&str] = &[
     "killaura", "triggerbot", "aimassist", "aimbot", "autocrystal", "crystalaura", "autototem", "criticals", "antiknockback", "shieldbreaker",
     "autoclicker", "scaffold", "nofall", "bowaimbot", "tpaura", "autoarmor", "autopot", "backtrack",
 ];
+/// Words that show up together in the code of cheat-module frameworks (settings on modules, friend lists, silent rotation, movement prediction,
+/// crystal placing) and not in ordinary mods. One of them means nothing; five or more in one jar is a cheat framework.
+const VOCAB: &[&str] = &["addSetting", "getSettings", "isFriend", "serverYaw", "serverPitch", "predictMovement", "placeCrystal", "sendPosition"];
 const CHEAT_AT: u32 = 60;
 const WARN_AT: u32 = 30;
 
@@ -118,7 +121,7 @@ fn read_entry(z: &mut Arch, name: &str, max: u64) -> Option<Vec<u8>> { z.read(na
 /// What the compiled code of a jar contains, read from the constant pool of its class files. Strings and library calls survive renaming, so this still
 /// works on obfuscated jars, where class names are only "a", "b", "c".
 #[derive(Default)]
-struct Code { instr: bool, define: bool, native: bool, proc: bool, modules: HashSet<&'static str> }
+struct Code { instr: bool, define: bool, native: bool, proc: bool, modules: HashSet<&'static str>, vocab: HashSet<&'static str> }
 fn be16(b: &[u8], p: usize) -> Option<usize> { Some(u16::from_be_bytes(b.get(p..p + 2)?.try_into().ok()?) as usize) }
 fn read_pool(b: &[u8], out: &mut Code) -> Option<()> {
     if b.get(0..4)? != [0xCA, 0xFE, 0xBA, 0xBE] { return None; }
@@ -136,6 +139,7 @@ fn read_pool(b: &[u8], out: &mut Code) -> Option<()> {
                     _ if t.starts_with(b"com/sun/jna/") => out.native = true,
                     _ => {}
                 }
+                if let Some(v) = VOCAB.iter().find(|v| v.as_bytes() == t) { out.vocab.insert(*v); }
                 // A short plain string that is exactly a combat-module name ("Kill Aura", "KillAura", "kill_aura").
                 if t.len() <= 24 && !t.iter().any(|c| b"/.();[<".contains(c)) {
                     let norm: String = t.iter().filter(|c| c.is_ascii_alphabetic()).map(|c| c.to_ascii_lowercase() as char).collect();
@@ -227,6 +231,8 @@ pub fn scan_jar(path: &Path) -> Option<Finding> {
     if ev.score < CHEAT_AT && !classes.is_empty() {
         let code = read_code(&mut z, &classes);
         if code.instr && (code.define || code.native || code.proc) { ev.add(50, "Its code installs itself as a Java agent and loads or runs other code.".into()); }
+        if code.vocab.len() >= 5 { ev.add(40, format!("Its code uses the vocabulary of a cheat module framework ({} of {} telltale names).", code.vocab.len(), VOCAB.len())); }
+        else if code.vocab.len() >= 3 { ev.add(20, "Its code partly uses the vocabulary of a cheat module framework.".into()); }
         if code.modules.len() >= 8 { ev.add(40, format!("Its code lists {} combat cheat modules by name.", code.modules.len())); }
     }
     // Obfuscated class names are normal for many legitimate mods, so they only back up other evidence and never decide alone.
@@ -314,6 +320,15 @@ mod tests {
         let c = class_with(&["KillAura", "AutoClicker", "Aimbot"]);
         let p = jar("g.jar", &[("a/a.class", &c), ("a/b.class", &c), ("a/c.class", &c), ("a/d.class", &c), ("a/e.class", &c)]);
         assert!(scan_jar(&p).is_none());
+    }
+    #[test]
+    fn cheat_framework_vocabulary_is_noticed_but_two_words_are_not() {
+        let many = class_with(&["addSetting", "getSettings", "isFriend", "serverYaw", "serverPitch", "predictMovement"]);
+        let p = jar("h.jar", &[("a/a.class", &many)]);
+        assert!(scan_jar(&p).unwrap().score >= 40);
+        let few = class_with(&["addSetting", "isFriend"]);
+        let q = jar("i.jar", &[("a/a.class", &few)]);
+        assert!(scan_jar(&q).is_none());
     }
     #[test]
     fn tolerant_reader_opens_archives_with_odd_extra_fields() {
