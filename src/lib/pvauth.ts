@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 export const SUPABASE_URL = 'https://pmgfhsiphcruakgahwno.supabase.co'
 export const SUPABASE_KEY = 'sb_publishable_q2ieNhnAZ-h1PL_6wla7dA_FMPHGsBG'
 
-export type Provider = 'google' | 'discord' | 'azure' | 'github'
+export type Provider = 'google' | 'discord'
 export interface PvUser { email: string; name: string; provider: string }
 interface Session { access_token: string; refresh_token: string; expires_at: number; user: PvUser }
 
@@ -32,7 +32,6 @@ export async function signInWith(provider: Provider): Promise<PvUser> {
   const mine = ++attempt
   const s = await window.api.pvauth.start()
   const qs = new URLSearchParams({ provider, redirect_to: `http://127.0.0.1:${s.port}/callback`, code_challenge: s.challenge, code_challenge_method: 's256' })
-  if (provider === 'azure') qs.set('scopes', 'email')
   await window.api.openExternal(`${SUPABASE_URL}/auth/v1/authorize?${qs.toString()}`)
   const q = new URLSearchParams(await window.api.pvauth.wait())
   if (mine !== attempt) throw new Error('Sign-in cancelled.')
