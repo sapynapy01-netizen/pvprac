@@ -506,7 +506,11 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
         extra.push("-XX:+AutoCreateSharedArchive".into());
         extra.push(format!("-XX:SharedArchiveFile={}", inst.join(".pvprac.jsa").to_string_lossy()));
     }
-    extra.extend(engine::split_args(&user_jvm));
+    let (user_args, removed_args) = crate::modscan::guard_jvm_args(engine::split_args(&user_jvm));
+    crate::modscan::notice_args(&app, pid, &removed_args);
+    extra.extend(user_args);
+    // No program may attach itself to the running game later (Java 21+): a cheat that is not in the mods folder cannot inject through the agent route.
+    if jm >= 21 { extra.push("-XX:-EnableDynamicAgentLoading".into()); }
     if let Some(c) = builtin_client_path(&inst, &prof, &s) { extra.push(format!("-Dfabric.addMods={c}")); }
     write_default_options(&inst);
     if s["highPerfGpu"] != false {
@@ -532,6 +536,8 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     });
 
     step("starting", &format!("Starting {}", prof.name), Some(0.98), None);
+    // Downloads can take minutes; a jar dropped into mods meanwhile is checked again right before the game starts (unchanged files cost nothing).
+    { let (app2, pid2, inst2) = (app.clone(), prof.id.clone(), inst.clone()); let _ = tokio::task::spawn_blocking(move || crate::modscan::enforce(&app2, &pid2, &inst2)).await; }
     if let Some(h) = s["prelaunchHook"].as_str().filter(|h| !h.trim().is_empty()) {
         match tokio::time::timeout(Duration::from_secs(30), sh(h, &inst).status()).await { Ok(Err(e)) => crate::log(&format!("prelaunch hook failed: {e}")), Err(_) => crate::log("prelaunch hook timed out"), _ => {} }
     }
@@ -552,8 +558,11 @@ async fn run(app: &AppHandle, pid: &str, key: &str, claim_info: Option<(Arc<Noti
     // Driver-level speedups for NVIDIA/Mesa; harmless elsewhere.
     cmd.env("__GL_THREADED_OPTIMIZATIONS", "1").env("__GL_SYNC_TO_VBLANK", "0").env("vblank_mode", "0").env("mesa_glthread", "true");
     cmd.args(&exe_args).current_dir(&inst).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    // Variables the JVM reads on its own and that can load an agent: removed from the game's environment, and refused from the custom list.
+    const JVM_ENV: &[&str] = &["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JAVA_OPTS"];
+    for k in JVM_ENV { cmd.env_remove(k); }
     for kv in s["envVars"].as_str().unwrap_or("").split(|c| c == ';' || c == '\n') {
-        if let Some((k, v)) = kv.split_once('=') { if !k.trim().is_empty() { cmd.env(k.trim(), v.trim()); } }
+        if let Some((k, v)) = kv.split_once('=') { if !k.trim().is_empty() && !JVM_ENV.iter().any(|j| j.eq_ignore_ascii_case(k.trim())) { cmd.env(k.trim(), v.trim()); } }
     }
     game_flags(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("Could not start Java: {e}"))?;

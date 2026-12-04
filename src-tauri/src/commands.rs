@@ -53,9 +53,24 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         // so a cheat mod dropped into a folder while the launcher was closed is switched off and reported at once.
         "mods:scanAll" => {
             let (app2, list) = (app.clone(), profiles::list());
-            let n = tokio::task::spawn_blocking(move || list.iter().map(|p| modscan::enforce(&app2, &p.id, &profiles::instance_dir(&p.id)).len()).sum::<usize>()).await.unwrap_or(0);
-            ok(n)
+            let v = tokio::task::spawn_blocking(move || {
+                let (mut jars, mut flagged) = (0u64, 0u64);
+                for p in &list {
+                    modscan::enforce(&app2, &p.id, &profiles::instance_dir(&p.id));
+                    let l = modscan::last_scan();
+                    jars += l["jars"].as_u64().unwrap_or(0); flagged += l["flagged"].as_u64().unwrap_or(0);
+                }
+                modscan::set_last(jars as u32, flagged as u32);
+                modscan::last_scan()
+            }).await.unwrap_or(json!(null));
+            let _ = app.emit("mods:scanned", v.clone());
+            ok(v)
         }
+        "app:ready" => {
+            if let Some(w) = app.get_webview_window("main") { if !w.is_visible().unwrap_or(true) { let _ = w.show(); let _ = w.set_focus(); } }
+            ok(Value::Null)
+        }
+        "mods:lastScan" => ok(modscan::last_scan()),
         "profiles:select" => {
             let p = prof(&s(a, 0))?;
             let r = store::patch_settings(&json!({ "profile": p.id }));

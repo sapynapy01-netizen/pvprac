@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Head } from '../components/Head'
 import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/types'
 import { Btn } from '../components/N'
-import { ProfileRow } from '../components/ProfileRow'
 import { useNews, SHOW_NEWS } from '../lib/news'
-import { Clock, Lock } from 'lucide-react'
+import { Clock, Lock, Play, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { PlayButton, isBusy } from '../components/PlayButton'
+import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
+import { useScan } from '../lib/protect'
 import { LinkButton } from '../components/LinkGate'
 import { COOLDOWN_MS, MAX_DAY, claimDaily, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
 import { toast } from '../lib/toast'
@@ -45,6 +47,8 @@ export function useTicker(ms = 1000) {
   const [, setN] = useState(0)
   useEffect(() => { const t = setInterval(() => setN(n => n + 1), ms); return () => clearInterval(t) }, [ms])
 }
+
+const playedFor = (sec: number) => sec < 60 ? '' : sec < 3600 ? `${Math.floor(sec / 60)}m played` : `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m played`
 
 export function timeAgo(iso?: string): string {
   if (!iso) return ''
@@ -95,8 +99,11 @@ export function Home(p: {
   }, [])
 
   const sel = p.profiles.find(x => x.id === p.selected) ?? p.profiles[0] ?? null
-  const recent = [...p.profiles].sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).filter(x => !!x.lastPlayed).slice(0, 3)
-  if (recent.length === 0 && p.profiles.length > 0) recent.push(sel ?? p.profiles[0])
+  // The selected version is the big Play block in the hero; the row below holds the others, most recently played first.
+  const others = [...p.profiles].filter(x => x.id !== sel?.id).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).slice(0, 3)
+  const selState = sel ? p.states[sel.id] : undefined
+  const selRunning = selState?.stage === 'running'
+  const scan = useScan()
 
   const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   const open = idn.access === 'premium' || idn.access === 'linked'
@@ -117,18 +124,39 @@ export function Home(p: {
           {(idn.access === 'premium' || idn.access === 'linked') && <button type="button" className="coinpill" title="Open Rewards" aria-label={`${store.coins.toLocaleString()} coins, open Rewards`} onClick={p.onRewards}><Coin size={28} /><span>{store.coins.toLocaleString()}</span></button>}
             </div>
             <div className="hero-bottom">
-              <div className="herowel">
-                {p.account && <Head skinUrl={skin?.dataUrl} size={38} />}
-                <div><b>{p.account?.name ?? 'Add an account to begin'}</b>{p.account && <small>{p.account.type === 'msa' ? 'Microsoft account' : 'Offline account'}{idn.discord ? ` · Discord ${idn.discord.globalName ?? idn.discord.username}` : ''}</small>}</div>
-              </div>
+              {sel
+                ? <div className="herop" aria-label={`Selected version: ${sel.name}`}>
+                    <ProfileIcon profile={sel} size={64} tilt={-8} />
+                    <div className="herop-txt">
+                      <small className="kick">{selRunning ? 'Running now' : isBusy(selState) ? 'Getting ready' : 'Ready to play'}</small>
+                      <h2>{sel.name}</h2>
+                      <small>{[profileSubtitle(sel), sel.lastPlayed ? `played ${timeAgo(sel.lastPlayed)}` : 'not played yet', playedFor(sel.playSeconds ?? 0)].filter(Boolean).join(' · ')}</small>
+                    </div>
+                    <div className="herop-act">
+                      <PlayButton state={selState} onClick={() => p.onLaunch(sel.id)} className="herop-btn" label={`Play ${sel.name}`} idleText="Play" />
+                      {selRunning && <Btn v="primary" className="big" aria-label={`Stop ${sel.name}`} onClick={() => void window.api.game.kill(sel.id)}>■ Stop</Btn>}
+                      <Btn className="big sq" aria-label={`${sel.name} settings`} title="Version settings" onClick={() => p.onOpenProfile(sel.id)}><Icon name="settings" /></Btn>
+                    </div>
+                  </div>
+                : <div className="herop"><div className="herop-txt"><small className="kick">Welcome</small><h2>{p.account ? 'Create your first version' : 'Add an account to begin'}</h2></div>
+                    <div className="herop-act">{p.account ? <Btn v="primary" className="big" onClick={p.onNew}><Icon name="plus" /> New version</Btn> : <Btn v="primary" className="big" onClick={p.onAddAccount}>Add account</Btn>}</div></div>}
               <Btn v="ghost" className="sq" aria-label="Customize Home" title="Customize Home" onClick={() => setEditing(true)}><Icon name="pencil" /></Btn>
             </div>
           </div>
 
-          <div className="spread sectionhead"><h2>Last played</h2><Btn v="ghost" onClick={p.onAll}>View all <Icon name="arrow" /></Btn></div>
-          {recent.length === 0
-            ? <div className="empty">No versions yet. <Btn v="ghost" onClick={p.onNew}>Create your first one</Btn></div>
-            : <div className="lastlist">{recent.map((pr, i) => <ProfileRow key={pr.id} p={pr} big={i === 0} state={p.states[pr.id]} onLaunch={() => p.onLaunch(pr.id)} onOpen={() => p.onOpenProfile(pr.id)} />)}</div>}
+          {others.length > 0 && <>
+            <div className="spread sectionhead"><h2>Jump back in</h2><Btn v="ghost" onClick={p.onAll}>View all <Icon name="arrow" /></Btn></div>
+            <div className="minis">{others.map(pr => {
+              const st = p.states[pr.id]; const run = st?.stage === 'running'
+              return (
+                <div key={pr.id} className={`mini${run ? ' live' : ''}`}>
+                  <button type="button" className="mini-open" aria-label={`Open ${pr.name}`} onClick={() => p.onOpenProfile(pr.id)}>
+                    <ProfileIcon profile={pr} size={40} tilt={-8} />
+                    <span className="mini-txt"><b>{pr.name}</b><small>{run ? 'Running now' : [profileSubtitle(pr), pr.lastPlayed ? timeAgo(pr.lastPlayed) : 'not played yet'].join(' · ')}</small></span>
+                  </button>
+                  <button type="button" className="mini-play" disabled={isBusy(st) && !run} aria-label={run ? `Launch another instance of ${pr.name}` : `Play ${pr.name}`} title={run ? 'Launch another' : isBusy(st) ? 'Starting' : 'Play'} onClick={() => p.onLaunch(pr.id)}>{isBusy(st) && !run ? <span className="mini-pct">{st?.progress == null ? '…' : `${Math.round(st.progress * 100)}%`}</span> : <Play size={16} fill="currentColor" />}</button>
+                </div>)
+            })}</div></>}
           <div className="actions">
             <Btn className="big" onClick={p.onAll}><Icon name="versions" /> Manage all versions</Btn>
             <Btn v="primary" className="big" onClick={p.onNew}><Icon name="plus" /> New version</Btn>
@@ -136,6 +164,13 @@ export function Home(p: {
         </div>
 
         <aside className="newscol today">
+          <section className={`tcard shield${scan && scan.flagged > 0 ? ' warn' : ''}`} aria-label="Mod shield">
+            <span className="sh-ico" aria-hidden="true">{scan && scan.flagged > 0 ? <ShieldAlert size={22} /> : <ShieldCheck size={22} />}</span>
+            <div className="sh-txt">
+              <b>{!scan ? 'Mod shield is on' : scan.flagged > 0 ? `${scan.flagged} mod${scan.flagged === 1 ? '' : 's'} flagged` : 'No cheat clients found'}</b>
+              <small>{scan ? `${scan.jars} mod file${scan.jars === 1 ? '' : 's'} checked ${timeAgo(new Date(scan.at * 1000).toISOString())}` : 'Checks your mods when the launcher opens and before every launch'}</small>
+            </div>
+          </section>
           {open && (
             <section className={`tcard daily${rw.ready ? ' ready' : ''}`} aria-label="Daily reward">
               <header><h2>Daily reward</h2><small>{rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></header>

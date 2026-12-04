@@ -70,15 +70,25 @@ fn main() {
             });
             let script = format!("window.__PVPRAC_INIT__ = {};", init);
             let cfg = app.config().app.windows.first().cloned().expect("main window config");
-            let mut wb = tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?.initialization_script(&script);
+            // The window stays hidden until the page has painted (the page asks for it with "app:ready"), so it opens fully drawn instead of
+            // showing an empty frame first. A launch at Windows startup into the tray is not shown at all, as before.
+            let startup_tray = std::env::args().any(|a| a == "--startup") && store::s_str("startupMode") == "tray";
+            let mut wb = tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?.initialization_script(&script).visible(startup_tray);
             if let Ok(Some(m)) = app.primary_monitor() {
                 let sc = m.scale_factor().max(0.5);
                 let (mw, mh) = (m.size().width as f64 / sc, m.size().height as f64 / sc);
                 wb = wb.inner_size((1640.0f64).min(mw * 0.92).max(1000.0), (930.0f64).min(mh * 0.9).max(600.0)).center();
             }
             wb.build()?;
-            if std::env::args().any(|a| a == "--startup") && store::s_str("startupMode") == "tray" {
+            if startup_tray {
                 if let Some(w) = app.get_webview_window("main") { let _ = w.minimize(); }
+            } else {
+                // Safety net: if the page never reports in (a script error, a slow disk), the window still appears.
+                let hh = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(Duration::from_millis(2500)).await;
+                    if let Some(w) = hh.get_webview_window("main") { if !w.is_visible().unwrap_or(true) { let _ = w.show(); let _ = w.set_focus(); } }
+                });
             }
             // Everything below runs AFTER the window exists, so none of it delays first paint.
             let h = app.handle().clone();

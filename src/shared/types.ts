@@ -6,6 +6,7 @@ export interface Settings {
   height: number
   fullscreen: boolean
   gameDir: string
+  modrinthCheck?: boolean // ask Modrinth about the hash of a mod that only looks odd
   performanceFlags: boolean // tuned JVM flags for smoother frame times
   autoUpdate: boolean       // install new versions automatically when the launcher starts
   highPerfGpu: boolean      // Windows: ask for the fast GPU on dual-GPU laptops
@@ -145,4 +146,6 @@ export interface ClipList { dir: string; clips: Clip[] }
 
 /** A mod the launcher judged to be a cheat client (switched off when `disabled`) or only suspicious. */
 export interface BlockedMod { file: string; title: string; score: number; level: 'cheat' | 'suspicious'; reasons: string[]; disabled: boolean }
+/** What the last mod scan looked at: unix seconds (0 = not yet), jars checked, and how many were flagged. */
+export interface ScanInfo { at: number; jars: number; flagged: number }
 export interface BlockedMods { profileId: string; items: BlockedMod[] }

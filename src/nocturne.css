@@ -1485,3 +1485,42 @@ input.cp-vol{flex:none;width:96px}
 .cheatn-list small{color:var(--tx3);font-size:11.5px}
 .cheatn-list span{color:#c4c4c4;font-size:12.5px;line-height:1.45}
 .cheatn-ok{width:100%;margin-top:6px}
+
+/* ---- 0.9.14 Home: one big Play block for the selected version, a row of the others, the mod shield ---- */
+.hero .stage{left:auto;right:2%;width:38%}
+.hero .nametag{left:79%}
+.hero-bottom{align-items:flex-end}
+.herop{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;flex:0 1 auto;max-width:min(640px,64%);padding:12px 14px 12px 16px;border-radius:14px;background:rgba(10,10,12,.82);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.herop-txt{display:grid;gap:1px;min-width:0;flex:1 1 170px}
+.herop-txt h2{margin:0;font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.herop-txt small{color:#a3a3ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.herop-txt .kick{font-size:11px;letter-spacing:.9px;text-transform:uppercase;font-weight:650;color:#c9c9d2}
+.herop-act{display:flex;align-items:center;gap:8px;flex:none}
+.herop .herop-btn{height:52px;min-width:168px;padding:0 22px;font-size:17px;font-weight:700;border-radius:12px;position:relative}
+.herop .herop-btn:not(:disabled){background:#ececf0;color:#0b0b0d;border-color:#ffffff}
+.herop .herop-btn:not(:disabled):hover{background:#fff;box-shadow:0 6px 22px rgba(255,255,255,.18)}
+.herop .herop-btn:focus-visible,.mini-play:focus-visible,.mini-open:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.herop .btn-green:disabled{opacity:1;color:#fff}
+.herop .nb.big,.herop .nb.sq{height:52px;border-radius:12px}
+.herop .nb.sq{width:48px;padding:0;display:inline-grid;place-items:center}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:none}
+.mini{display:flex;align-items:center;min-width:0;border:1px solid var(--line);border-radius:12px;background:#121214;transition:border-color .18s,background .18s}
+.mini:hover{border-color:#4a4a52;background:#17171a}
+.mini.live{border-color:#6e8f78}
+.mini-open{display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:10px 6px 10px 12px;background:none;border:0;text-align:left;cursor:pointer;border-radius:12px}
+.mini-txt{display:grid;min-width:0}
+.mini-txt b{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-play{flex:none;width:40px;height:40px;margin:0 10px 0 4px;display:grid;place-items:center;border-radius:50%;border:1px solid #3a3a42;background:#202024;color:#fff;cursor:pointer;transition:background .18s,transform .18s}
+.mini-play:hover:not(:disabled){background:#ececf0;color:#0b0b0d}
+.mini-play:active:not(:disabled){transform:scale(.94)}
+.mini-play:disabled{cursor:default;opacity:.8}
+.mini-pct{font-size:11px;font-weight:650}
+.shield{display:flex;align-items:center;gap:12px;padding:13px 15px}
+.sh-ico{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#15241b;color:#8fd6a4;border:1px solid #27402f}
+.shield.warn .sh-ico{background:#2a2111;color:#f0b955;border-color:#5b4519}
+.sh-txt{display:grid;min-width:0}
+.sh-txt b{font-size:14px;font-weight:650}
+.sh-txt small{color:var(--tx2);line-height:1.35}
+@media(max-width:1180px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}.herop{max-width:100%}.hero .stage{width:34%}.hero .nametag{left:81%}}
+@media(max-width:1100px){.minis .mini:nth-child(3){display:none}}

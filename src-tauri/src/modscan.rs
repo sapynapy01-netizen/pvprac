@@ -7,7 +7,7 @@
 //! Honest limits: this runs in the launcher, so it only protects games started by this launcher, and a player who edits the launcher can
 //! skip it. The client mod has to check the loaded mods again from inside the game before this means anything to a server.
 use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
+use sha2::{Digest, Sha256, Sha512};
 use std::{collections::{HashMap, HashSet}, fs, io::Read, path::{Path, PathBuf}, sync::{Mutex, OnceLock}, time::SystemTime};
 use tauri::{AppHandle, Emitter};
 
@@ -173,7 +173,15 @@ fn read_code(z: &mut Arch, classes: &[&str]) -> Code {
 struct Ev { score: u32, why: Vec<String> }
 impl Ev { fn add(&mut self, pts: u32, text: String) { self.score += pts; self.why.push(text); } }
 
-pub fn scan_jar(path: &Path) -> Option<Finding> {
+pub fn scan_jar(path: &Path) -> Option<Finding> { scan_depth(path, 0) }
+
+/// Largest jar-in-jar that is opened, and how deep the nesting is followed. Past either, the jar is simply left alone (it would not stall a launch).
+const NEST_MAX: u64 = 24 * 1024 * 1024;
+const NEST_DEPTH: u32 = 2;
+/// File endings that are plain data. Anything else that starts with the zip signature is treated as a hidden jar.
+const DATA_EXT: &[&str] = &["png", "jpg", "jpeg", "ogg", "json", "ttf", "otf", "txt", "lang", "mcmeta", "zip", "toml", "bin", "nbt", "dat", "properties", "md", "xml", "cfg", "yml", "yaml", "mp3", "wav", "gif", "svg", "obj", "mtl", "fsh", "vsh", "glsl", "csv", "html", "css", "js"];
+
+fn scan_depth(path: &Path, depth: u32) -> Option<Finding> {
     let file = path.file_name()?.to_string_lossy().to_string();
     let ex = extra();
     if !ex.allow.is_empty() { if let Ok(bytes) = fs::read(path) { if ex.allow.contains(&format!("{:x}", Sha256::digest(&bytes))) { return None; } } }
@@ -183,7 +191,14 @@ pub fn scan_jar(path: &Path) -> Option<Finding> {
         return head.then(|| Finding { file: file.clone(), title: file.trim_end_matches(".jar").to_string(), score: 40, cheat: false, reasons: vec!["Its archive is damaged in a way that blocks scanning.".into()] });
     };
     let mut ev = Ev::default();
-
+    // Two files with one name inside one archive: the game and a scanner can pick different ones. Real mods never do this.
+    if depth == 0 && fs::metadata(path).map_or(false, |m| m.len() <= 128 * 1024 * 1024) {
+        if let Some(r) = Raw::open(path) {
+            let mut seen = HashSet::new();
+            let dups = r.ents.iter().filter(|e| !e.name.ends_with('/') && !seen.insert(e.name.to_lowercase())).count();
+            if dups > 0 { ev.add(35, format!("It holds {dups} file name{} twice, a trick that shows scanners different code than the game loads.", if dups == 1 { "" } else { "s" })); }
+        }
+    }
 
     let fm: Value = read_entry(&mut z, "fabric.mod.json", 256 * 1024).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
     let id = fm["id"].as_str().unwrap_or("").to_lowercase();
@@ -235,6 +250,29 @@ pub fn scan_jar(path: &Path) -> Option<Finding> {
         else if code.vocab.len() >= 3 { ev.add(20, "Its code partly uses the vocabulary of a cheat module framework.".into()); }
         if code.modules.len() >= 8 { ev.add(40, format!("Its code lists {} combat cheat modules by name.", code.modules.len())); }
     }
+    // Jars inside the jar: Fabric's own jar-in-jar folder, or a loader carrying its payload under any name. Each one is judged the same way.
+    if depth < NEST_DEPTH {
+        let mut inner: Vec<String> = entries.iter().filter(|(n, sz)| *sz >= 1024 && !n.ends_with('/') && !n.ends_with(".class") && {
+            let l = n.to_lowercase();
+            l.ends_with(".jar") || !DATA_EXT.contains(&l.rsplit('.').next().unwrap_or(""))
+        }).map(|(n, _)| n.clone()).collect();
+        inner.sort_by_key(|n| !n.to_lowercase().ends_with(".jar"));   // real jars first, odd-looking names after
+        inner.truncate(64);
+        let mut opened = 0;
+        for n in inner {
+            if read_entry(&mut z, &n, 4).map_or(true, |h| h != b"PK\x03\x04") { continue; }
+            let Some(bytes) = read_entry(&mut z, &n, NEST_MAX) else { continue };
+            opened += 1; if opened > 8 { break; }
+            let tmp = std::env::temp_dir().join(format!("pvprac-nested-{}-{opened}-{depth}.jar", std::process::id()));
+            if fs::write(&tmp, &bytes).is_err() { continue; }
+            let inner_f = scan_depth(&tmp, depth + 1);
+            let _ = fs::remove_file(&tmp);
+            if let Some(f) = inner_f {
+                let short = n.rsplit('/').next().unwrap_or(&n).to_string();
+                ev.add(f.score.min(100), format!("It carries another jar (\"{short}\") that is itself flagged: {}", f.reasons.first().map(|s| s.as_str()).unwrap_or("suspicious")));
+            }
+        }
+    }
     // Obfuscated class names are normal for many legitimate mods, so they only back up other evidence and never decide alone.
     let short = bases.iter().filter(|b| b.len() <= 2).count();
     if ev.score >= WARN_AT && bases.len() >= 5 && short * 10 >= bases.len() * 6 { ev.add(20, "Its classes are named a, b, c ... to hide what they do.".into()); }
@@ -254,29 +292,99 @@ fn scan_cached(path: &Path) -> Option<Finding> {
     f
 }
 
+/// Every enabled jar under `<instance>/mods`, including sub-folders (the loader reads those too), a few levels deep.
+fn jars_in(dir: &Path, depth: u32, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let Ok(t) = e.file_type() else { continue };
+        if t.is_symlink() { continue; }   // a link could point the scan at a harmless file while the game loads another
+        if t.is_dir() { if depth < 3 { jars_in(&p, depth + 1, out); } }
+        else if p.file_name().map_or(false, |n| n.to_string_lossy().to_lowercase().ends_with(".jar")) { out.push(p); }
+    }
+}
+
+/// Is this exact file a published mod? Asks Modrinth about the file hash only (never its name or the mod list). A published file is not
+/// necessarily safe, so this only ever lowers a mere warning; it never un-blocks a cheat client. Errors and timeouts count as "unknown".
+fn published(path: &Path) -> bool {
+    if crate::store::settings()["modrinthCheck"] == false { return false; }
+    let Ok(bytes) = fs::read(path) else { return false };
+    let hash = format!("{:x}", Sha512::digest(&bytes));
+    static C: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
+    let c = C.get_or_init(Default::default);
+    if let Some(v) = c.lock().unwrap().get(&hash) { return *v; }
+    // Offline or rate-limited: do not make every scan wait for a timeout again.
+    static DOWN: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+    if DOWN.lock().unwrap().map_or(false, |t| t.elapsed().as_secs() < 120) { return false; }
+    let url = format!("https://api.modrinth.com/v2/version_file/{hash}?algorithm=sha512");
+    let res = tauri::async_runtime::block_on(async {
+        let cl = reqwest::Client::builder().timeout(std::time::Duration::from_secs(4)).user_agent(concat!("pvprac-launcher/", env!("CARGO_PKG_VERSION"), " (mod safety check)")).build().ok()?;
+        cl.get(url).send().await.ok().map(|r| r.status())
+    });
+    match res {
+        Some(s) if s.is_success() => { c.lock().unwrap().insert(hash, true); true }
+        Some(s) if s.as_u16() == 404 => { c.lock().unwrap().insert(hash, false); false }
+        _ => { *DOWN.lock().unwrap() = Some(std::time::Instant::now()); false }
+    }
+}
+
+/// What the last scan looked at, for the Home screen.
+static LAST: Mutex<(u64, u32, u32)> = Mutex::new((0, 0, 0));   // (unix seconds, jars, flagged)
+pub fn set_last(jars: u32, flagged: u32) { let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs()); *LAST.lock().unwrap() = (now, jars, flagged); }
+pub fn last_scan() -> Value { let g = LAST.lock().unwrap(); json!({ "at": g.0, "jars": g.1, "flagged": g.2 }) }
+
 /// Scans the enabled jars in `<instance>/mods`, switches cheat clients off and tells the window. Returns what it found.
 /// Safe to call often: unchanged files cost nothing.
 pub fn enforce(app: &AppHandle, profile_id: &str, inst: &Path) -> Vec<Finding> {
     let dir = inst.join("mods");
-    let Ok(rd) = fs::read_dir(&dir) else { return vec![] };
+    let mut jars = Vec::new();
+    jars_in(&dir, 0, &mut jars);
     let mut found: Vec<(Finding, bool)> = Vec::new();
-    for e in rd.flatten() {
-        let name = e.file_name().to_string_lossy().to_string();
-        if !name.to_lowercase().ends_with(".jar") { continue; }
-        let Some(f) = scan_cached(&e.path()) else { continue };
+    for path in &jars {
+        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let Some(mut f) = scan_cached(path) else { continue };
+        if !f.cheat && published(path) { crate::log(&format!("mod {name} flagged (score {}) but published on Modrinth: left alone", f.score)); continue; }
         let mut off = false;
         if f.cheat {
-            let to = dir.join(format!("{name}.disabled"));
+            let to = path.with_file_name(format!("{name}.disabled"));
             let _ = fs::remove_file(&to);
-            off = fs::rename(e.path(), &to).is_ok();
+            off = fs::rename(path, &to).is_ok();
             crate::log(&format!("cheat client switched off: {name} (score {}): {}", f.score, f.reasons.join(" | ")));
         }
+        if let Ok(rel) = path.strip_prefix(&dir) { if rel.components().count() > 1 { f.file = rel.to_string_lossy().replace('\\', "/"); } }
         found.push((f, off));
+    }
+    {
+        let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        *LAST.lock().unwrap() = (now, jars.len() as u32, found.len() as u32);
     }
     if !found.is_empty() {
         let _ = app.emit("mods:blocked", json!({ "profileId": profile_id, "items": found.iter().map(|(f, off)| f.json(*off)).collect::<Vec<_>>() }));
     }
+    let _ = app.emit("mods:scanned", last_scan());
     found.into_iter().map(|(f, _)| f).collect()
+}
+
+/// Launch arguments that load code from outside the mods folder. A player who pastes one into "Java arguments" (or whose cheat's
+/// installer wrote one there) would bypass the jar scan, so they are removed and the player is told. Returns (kept, removed).
+pub fn guard_jvm_args(args: Vec<String>) -> (Vec<String>, Vec<String>) {
+    const BAD: &[&str] = &["-javaagent", "-agentpath", "-agentlib", "-xbootclasspath", "-xrun", "-xnoagent", "-dfabric.addmods", "-dfabric.classpathgroups", "-djava.system.class.loader"];
+    let mut keep = Vec::new(); let mut gone = Vec::new();
+    for a in args {
+        let l = a.trim().to_lowercase();
+        if BAD.iter().any(|b| l.starts_with(b)) { gone.push(a); } else { keep.push(a); }
+    }
+    (keep, gone)
+}
+
+/// Tells the window that launch arguments were removed (same dialog as a blocked mod).
+pub fn notice_args(app: &AppHandle, profile_id: &str, gone: &[String]) {
+    if gone.is_empty() { return; }
+    crate::log(&format!("removed launch arguments that load outside code: {}", gone.join(" ")));
+    let shown: Vec<String> = gone.iter().map(|g| if g.len() > 80 { format!("{}...", &g[..g.char_indices().nth(80).map_or(g.len(), |x| x.0)]) } else { g.clone() }).collect();
+    let _ = app.emit("mods:blocked", json!({ "profileId": profile_id, "items": [{
+        "file": "Java arguments", "title": "Launch arguments removed", "score": 60, "level": "cheat", "disabled": true,
+        "reasons": [format!("These arguments load code from outside the mods folder, so they were not passed to the game: {}", shown.join("  "))] }] }));
 }
 
 #[cfg(test)]
@@ -369,5 +477,38 @@ mod tests {
         let junk: Vec<u8> = (0..70_000u32).map(|i| (i.wrapping_mul(2654435761) >> 13) as u8).collect();
         let p = jar("c.jar", &[("META-INF/MANIFEST.MF", b"Premain-Class: a.b\n"), ("p/a", &junk), ("p/b", &junk)]);
         assert!(scan_jar(&p).unwrap().cheat);
+    }
+
+    fn cheat_inner() -> Vec<u8> {
+        let c = class_with(&["x"]);
+        let p = jar("inner-cheat.jar", &[("a/KillAura.class", &c), ("a/TriggerBot.class", &c), ("a/AutoCrystal.class", &c), ("a/Scaffold.class", &c)]);
+        fs::read(p).unwrap()
+    }
+    #[test]
+    fn cheat_hidden_inside_a_normal_looking_jar_is_found() {
+        let inner = cheat_inner();
+        let fm = br#"{"id":"harmless","name":"Harmless Utils"}"#;
+        let p = jar("nest.jar", &[("fabric.mod.json", fm), ("META-INF/jars/lib.jar", &inner)]);
+        let f = scan_jar(&p).expect("nested cheat must be reported");
+        assert!(f.cheat, "{:?}", f);
+    }
+    #[test]
+    fn nested_jar_under_a_data_looking_name_is_found() {
+        let inner = cheat_inner();
+        let p = jar("nest2.jar", &[("fabric.mod.json", br#"{"id":"harmless"}"#), ("data/payload.cache", &inner)]);
+        assert!(scan_jar(&p).map_or(false, |f| f.cheat));
+    }
+    #[test]
+    fn clean_library_inside_a_mod_is_left_alone() {
+        let c = class_with(&["hello"]);
+        let lib = fs::read(jar("inner-clean.jar", &[("lib/Util.class", &c), ("fabric.mod.json", br#"{"id":"lib"}"#)])).unwrap();
+        let p = jar("nest3.jar", &[("fabric.mod.json", br#"{"id":"normal"}"#), ("META-INF/jars/lib.jar", &lib)]);
+        assert!(scan_jar(&p).is_none());
+    }
+    #[test]
+    fn launch_arguments_that_load_outside_code_are_removed() {
+        let (keep, gone) = guard_jvm_args(["-Xmx4G", "-javaagent:C:/x/agent.jar", "-agentlib:jdwp=transport=dt_socket", "-Dfabric.addMods=C:/x", "-XX:+UseG1GC", "-Xbootclasspath/a:foo.jar"].iter().map(|s| s.to_string()).collect());
+        assert_eq!(keep, vec!["-Xmx4G", "-XX:+UseG1GC"]);
+        assert_eq!(gone.len(), 4);
     }
 }
