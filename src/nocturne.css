@@ -1675,3 +1675,4 @@ button.chip:hover,.chip.on{border-color:#5a5a66!important;background:linear-grad
 @media(max-height:659px){.minis,.minis-empty{display:none}}
 /* the picture is dimmed a little at the bottom: only the bottom edge is darkened a little so the dock stays readable */
 .hero:after{background:linear-gradient(0deg,rgba(14,6,12,.62),transparent 40%),linear-gradient(180deg,rgba(14,6,12,.3),rgba(14,6,12,.16) 40%,transparent 70%)}
+.herop{justify-content:center}
