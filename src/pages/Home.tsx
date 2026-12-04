@@ -142,7 +142,7 @@ export function Home(p: {
                     <div className="herop-txt">
                       <small className="kick">{selRunning ? 'Running now' : isBusy(selState) ? 'Getting ready' : 'Ready to play'}</small>
                       <h2>{sel.name}</h2>
-                      <small>{[profileSubtitle(sel), sel.lastPlayed ? `played ${timeAgo(sel.lastPlayed)}` : 'not played yet', playedFor(sel.playSeconds ?? 0)].filter(Boolean).join(' · ')}</small>
+                      <small>{[profileSubtitle(sel), sel.lastPlayed ? timeAgo(sel.lastPlayed) : 'not played yet', playedFor(sel.playSeconds ?? 0)].filter(Boolean).join(' · ')}</small>
                     </div>
                     <div className="herop-act">
                       <PlayButton state={selState} onClick={() => p.onLaunch(sel.id)} className="herop-btn" label={`Play ${sel.name}`} idleText="Play" />

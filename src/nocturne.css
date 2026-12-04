@@ -1528,18 +1528,20 @@ input.cp-vol{flex:none;width:96px}
 /* ---- 0.9.14 detail: version art inside the Play block and cards, game memory, generated backgrounds ---- */
 .herop{position:relative;isolation:isolate;overflow:hidden}
 .herop-art,.mini-art{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none}
-.herop-art{opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 28%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,transparent 28%,#000 100%)}
+.herop-art{opacity:.32;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 40%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,transparent 40%,#000 100%)}
 .herop-art .bannerbg{position:absolute;inset:0;filter:saturate(.9) brightness(.8)}
 .mini{position:relative;isolation:isolate;overflow:hidden}
-.mini-art{opacity:.34;transition:opacity .25s,transform .4s;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 95%);mask-image:linear-gradient(90deg,transparent 0%,#000 95%)}
+.mini-art{opacity:.24;transition:opacity .25s,transform .4s;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 45%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,transparent 45%,#000 100%)}
 .mini-art .bannerbg{position:absolute;inset:0}
-.mini:hover .mini-art{opacity:.5;transform:scale(1.04)}
+.mini:hover .mini-art{opacity:.38;transform:scale(1.04)}
 .mem{gap:9px}
 .mem header h2{display:flex;align-items:center;gap:7px;font-size:15px}
 .mem header b{font-size:15px;font-variant-numeric:tabular-nums}
 .mem input[type=range]{width:100%;margin:2px 0}
 .mem small{color:var(--tx2)}
-.pagewrap.bgv{background:linear-gradient(180deg,rgba(10,10,10,.05) 0,rgba(10,10,10,.55) 300px,#0a0a0a 620px),url(./assets/nocturne/versions-bg.svg) center top/cover no-repeat;background-attachment:local,local}
-.pagewrap.bgv .page>.head h1,.pagewrap.bgv h1{text-shadow:0 2px 18px rgba(0,0,0,.8)}
-.wprev .stage,.ward .stage{background:url(./assets/nocturne/stage-bg.svg) center bottom/cover no-repeat;border-radius:12px;border:1px solid #2a2a30;overflow:hidden}
+.pv{background:url(./assets/nocturne/stage-bg.svg) center bottom/cover no-repeat;border-radius:12px;border:1px solid #2a2a30;overflow:hidden}
+.vhero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;height:150px;padding:0 24px 20px;margin-bottom:16px;border-radius:16px;border:1px solid #2c2430;background:url(./assets/nocturne/versions-hero.svg) center/cover no-repeat,#0b0a0f;overflow:hidden}
+.vhero h1{margin:0;font-size:34px;line-height:1.1;letter-spacing:-.8px;text-shadow:0 2px 16px rgba(0,0,0,.8)}
+.vhero small{color:#c9c3cc;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.vhero-txt{display:grid;gap:2px}
 @media(prefers-reduced-motion:reduce){.mini-art,.mini:hover .mini-art{transition:none;transform:none}}

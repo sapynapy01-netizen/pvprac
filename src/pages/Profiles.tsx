@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { LaunchState, Profile } from '@shared/types'
-import { Btn, PageHead } from '../components/N'
+import { Btn } from '../components/N'
 import { NSelect } from '../components/NSelect'
 import { Icon } from '../components/Icon'
 import { Banner } from '../components/Banner'
@@ -22,10 +22,17 @@ export function Profiles({ profiles, states, onLaunch, onOpen, onNew, onChanged 
   const shown = useMemo(() => profiles.filter(p => match(p, filter) && p.name.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) =>
     sort === 'name' ? a.name.localeCompare(b.name) : sort === 'playtime' ? (b.playSeconds ?? 0) - (a.playSeconds ?? 0)
     : sort === 'version' ? b.mcVersion.localeCompare(a.mcVersion, undefined, { numeric: true }) : (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')), [profiles, filter, q, sort])
+  const totalSec = profiles.reduce((a, x) => a + (x.playSeconds ?? 0), 0)
   const pin = async (p: Profile) => { try { await window.api.profiles.update(p.id, { pinned: !p.pinned }); await onChanged() } catch { /* ignore */ } }
   return (
     <div className="page">
-      <PageHead title="Versions"><Btn v="primary" className="big" onClick={onNew}><Icon name="plus" /> New version</Btn></PageHead>
+      <header className="vhero">
+        <div className="vhero-txt">
+          <h1>Versions</h1>
+          <small>{profiles.length} version{profiles.length === 1 ? '' : 's'}{totalSec >= 60 ? ` · ${totalSec < 3600 ? `${Math.floor(totalSec / 60)}m` : `${Math.floor(totalSec / 3600)}h ${Math.floor((totalSec % 3600) / 60)}m`} played in total` : ''}</small>
+        </div>
+        <Btn v="primary" className="big" onClick={onNew}><Icon name="plus" /> New version</Btn>
+      </header>
       <div className="toolbar">
         <div className="tabs">{FILTERS.map(f => <button key={f} type="button" className={`nb tab ${f === filter ? 'on' : ''}`} onClick={() => setFilter(f)}>{f} <span className="count">{profiles.filter(p => match(p, f)).length}</span></button>)}</div>
         <NSelect aria-label="Sort versions" className="sortsel" value={sort} onChange={e => setSort(e.target.value as typeof sort)}><option value="recent">Recently played</option><option value="name">Name</option><option value="playtime">Most played</option><option value="version">Newest version</option></NSelect>

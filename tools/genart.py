@@ -73,6 +73,43 @@ def versions():
     o.append('</svg>')
     return '\n'.join(o)
 
+
+def hero():
+    """A wide banner for the top of the Versions page (the portal and the moon sit where the page header leaves room for them)."""
+    rnd = random.Random(21)
+    W, H = 1600, 280
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice">',
+         '<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#07070c"/><stop offset=".6" stop-color="#1a0f17"/><stop offset="1" stop-color="#5c2221"/></linearGradient>'
+         '<radialGradient id="moon"><stop stop-color="#f3d9c8" stop-opacity=".6"/><stop offset=".5" stop-color="#d9824f" stop-opacity=".18"/><stop offset="1" stop-color="#d9824f" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="portal"><stop stop-color="#b57bff" stop-opacity=".8"/><stop offset=".55" stop-color="#6a2bd6" stop-opacity=".25"/><stop offset="1" stop-color="#6a2bd6" stop-opacity="0"/></radialGradient>'
+         '<linearGradient id="pf" x2="0" y2="1"><stop stop-color="#b883ff"/><stop offset="1" stop-color="#4b1aa8"/></linearGradient>'
+         '<linearGradient id="fade" x2="0" y2="1"><stop offset=".6" stop-color="#0a0a0a" stop-opacity="0"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>'
+         '<filter id="b20"><feGaussianBlur stdDeviation="20"/></filter></defs>',
+         f'<rect width="{W}" height="{H}" fill="url(#sky)"/>']
+    for _ in range(90):
+        x, y = rnd.randrange(W), rnd.randrange(150); s = rnd.choice([2, 2, 3])
+        o.append(f'<rect x="{x}" y="{y}" width="{s}" height="{s}" fill="#fff" opacity="{rnd.uniform(.15, .65):.2f}"/>')
+    o.append('<ellipse cx="1290" cy="84" rx="260" ry="190" fill="url(#moon)"/>')
+    o.append('<rect x="1252" y="46" width="76" height="76" fill="#efe1d5" transform="rotate(-8 1290 84)"/>')
+    for (dx, dy, w, h, a) in [(1262, 58, 20, 20, .2), (1296, 90, 26, 16, .18)]:
+        o.append(f'<rect x="{dx}" y="{dy}" width="{w}" height="{h}" fill="#b9a89b" opacity="{a}" transform="rotate(-8 1290 84)"/>')
+    o.append(f'<path d="{ridge(rnd, W, 190, 34, 32)}V{H}H0Z" fill="#2c1b2e"/>')
+    o.append(f'<path d="{ridge(rnd, W, 220, 26, 28)}V{H}H0Z" fill="#1c1124"/>')
+    px, py = 860, 96
+    o.append(f'<ellipse cx="{px+48}" cy="{py+80}" rx="190" ry="130" fill="url(#portal)" filter="url(#b20)"/>')
+    o.append(f'<rect x="{px}" y="{py}" width="96" height="160" fill="#120c1c"/><rect x="{px+20}" y="{py+20}" width="56" height="120" fill="url(#pf)" opacity=".95"/>')
+    for i in range(6):
+        o.append(f'<rect x="{px+20}" y="{py+20+i*19+rnd.randrange(5)}" width="56" height="3" fill="#e1c8ff" opacity="{rnd.uniform(.1,.32):.2f}"/>')
+    for _ in range(12):
+        o.append(f'<rect x="{px+rnd.randrange(6,90)}" y="{py+rnd.randrange(-70,150)}" width="4" height="4" fill="#d9b8ff" opacity="{rnd.uniform(.3,.85):.2f}"/>')
+    o.append(f'<path d="{ridge(rnd, W, 252, 18, 40)}V{H}H0Z" fill="#0b090f"/>')
+    for x in sorted(rnd.sample(range(10, W - 10, 40), 22)):
+        s = rnd.choice([6, 7, 9]); o.append(tree(x, rnd.choice([262, 270]), s, '#0a0810', '#07060a'))
+    for _ in range(24):
+        x, y = rnd.randrange(W), rnd.randrange(120, H); o.append(f'<rect x="{x}" y="{y}" width="3" height="3" fill="#ff9d57" opacity="{rnd.uniform(.15,.6):.2f}"/>')
+    o.append(f'<rect width="{W}" height="{H}" fill="url(#fade)"/></svg>')
+    return '\n'.join(o)
+
 def stage():
     rnd = random.Random(7)
     W, H = 900, 1100
@@ -119,5 +156,5 @@ def stage():
     o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
     return '\n'.join(o)
 
-for name, svg in (('versions-bg.svg', versions()), ('stage-bg.svg', stage())):
+for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage())):
     p = os.path.join(OUT, name); open(p, 'w').write(svg); print(name, len(svg))

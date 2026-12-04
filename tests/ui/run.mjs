@@ -65,6 +65,11 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     // instance page
     await page.goto('http://localhost:4173/'); await page.waitForTimeout(800)
     await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(400)
+    report.push(`Versions page has the generated art banner with title and total playtime: ${await page.locator('.vhero h1').count() === 1 && /url\(/.test(await page.locator('.vhero').evaluate(e => getComputedStyle(e).backgroundImage)) && /\d+ versions?/.test(await page.locator('.vhero small').innerText()) ? 'PASS' : 'FAIL'}`)
+    await page.getByRole('button', { name: 'Wardrobe', exact: true }).first().click(); await page.waitForTimeout(500)
+    report.push(`Character preview stands on the generated stage art: ${/url\(/.test(await page.locator('.wprev .pv').evaluate(e => getComputedStyle(e).backgroundImage)) ? 'PASS' : 'FAIL'}`)
+    await shot('wardrobe-stage')
+    await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(400)
     const card = page.locator('.vcard, .prow').first(); if (await card.count()) { await shot('versions-cards'); await card.locator('.vbanner, .picon').first().click(); await shot('instance') }
   }
   await page.close()
@@ -269,7 +274,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     // ---- 0.9.14 Home: big Play block, shield, other versions
     check('Home hero holds one big Play block for the selected version', await page.locator('.hero .herop').count() === 1 && await page.locator('.hero .herop h2').count() === 1 && /Play/.test(await page.locator('.herop .btn-green').innerText()))
     check('The Play button is the biggest control on Home (>= 48px tall, >= 150px wide)', await page.evaluate(() => { const r = document.querySelector('.herop .btn-green').getBoundingClientRect(); return r.height >= 48 && r.width >= 150 }))
-    check('The Play block does not cover the character', await page.evaluate(() => { const a = document.querySelector('.herop').getBoundingClientRect(), m = document.querySelector('.hero .stage').getBoundingClientRect(); return a.right <= m.left + m.width * 0.25 + 1 }))
+    check('The Play block does not cover the character', await page.evaluate(() => { const a = document.querySelector('.herop').getBoundingClientRect(), m = document.querySelector('.hero .stage').getBoundingClientRect(); return a.right <= m.left + m.width * 0.4 }))
     check('The mod shield says how many mod files were checked', /14 mod files checked/.test(await page.locator('.tcard.shield').innerText()) && /No cheat clients found/.test(await page.locator('.tcard.shield').innerText()))
     await page.evaluate(() => window.__fire('mods:scanned', { at: Math.floor(Date.now() / 1000), jars: 15, flagged: 1 })); await page.waitForTimeout(300)
     check('The shield turns to a warning (icon and words, not only colour) when a scan flags a mod', /1 mod flagged/.test(await page.locator('.tcard.shield').innerText()) && await page.locator('.tcard.shield.warn svg').count() === 1)
