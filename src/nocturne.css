@@ -1693,3 +1693,11 @@ input.cp-vol{flex:none;width:96px}
 @media(max-height:719px){.homebtns{display:none}.slot small{display:none}.slot{height:42px}.launch .launch-btn,.launch .launch-sw,.launch .launch-stop,.launch .launch-set{height:54px;min-height:54px}}
 @media(max-height:659px){.slots{display:none}}
 @media(max-width:1000px){.hero-bottom{width:calc(100% - 120px)}.slot span small{display:none}}
+
+/* ======== page banners for Clips and Store (same night style as the Versions banner) ======== */
+.vhero.compact{height:118px;padding-bottom:16px}
+.vhero.clips{background:url(./assets/nocturne/clips-hero.svg) center/cover no-repeat,#0b0a0f}
+.vhero.store{background:url(./assets/nocturne/store-hero.svg) center/cover no-repeat,#0b0a0f}
+.vhero.compact h1{font-size:30px}
+.vhero .stnote{margin:0;display:inline-flex;align-items:center;gap:7px;color:#cfc8d2;font-size:12.5px}
+.vhero .coinpill{flex:none}

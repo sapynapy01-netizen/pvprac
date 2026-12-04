@@ -53,7 +53,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
   if (idn.access === 'locked' || idn.access === 'none') {
     return (
       <div className="page storepg">
-        <div className="sthead"><h1 className="wtitle">Store</h1></div>
+        <header className="vhero compact store sthead"><div className="vhero-txt"><h1>Store</h1></div></header>
         <LinkGate account={account} what="coins and cosmetics" />
       </div>)
   }
@@ -92,11 +92,10 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
   }
   return (
     <div className="page storepg">
-      <div className="sthead">
-        <h1 className="wtitle">Store</h1>
-        <div className="stnote"><Lock size={14} /> Preview store: items stay on this device until PvpRac servers launch</div>
+      <header className="vhero compact store sthead">
+        <div className="vhero-txt"><h1>Store</h1><small className="stnote"><Lock size={14} /> Preview store: items stay on this device until PvpRac servers launch</small></div>
         <span className="coinpill"><Coin size={22} />{st.coins.toLocaleString()}</span>
-      </div>
+      </header>
       <div className="sttabs">
         <button type="button" className={`sttab ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>All</button>
         {CATS.map(c => <button key={c.id} type="button" className={`sttab ${cat === c.id ? 'on' : ''}`} onClick={() => setCat(c.id)}>{c.label}</button>)}

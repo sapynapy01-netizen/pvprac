@@ -473,7 +473,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   // ---- 0.9.8: Clips
   try {
     await nav('Clips'); await page.waitForTimeout(500)
-    check('Clips lists the recorded videos', await page.locator('.clipcard').count() === 2 && /2 clips/.test(await page.locator('.clip-head p').innerText()))
+    check('Clips lists the recorded videos', await page.locator('.clipcard').count() === 2 && /2 clips/.test(await page.locator('.clip-head small').innerText()))
     await audit('Clips')
     await hoverCheck('Clips: card', page.locator('.clipcard'))
     await page.screenshot({ path: `${out}/clips.png` })

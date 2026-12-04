@@ -30,10 +30,10 @@ export function Clips() {
 
   return (
     <div className="page clipspg">
-      <div className="clip-head">
-        <div><h1 className="wtitle">Clips</h1><p>{list === null ? 'Looking for clips…' : list.length === 0 ? 'Clips saved by the PvpRac clip recorder show up here.' : `${list.length} clip${list.length === 1 ? '' : 's'} · ${fmtSize(total)}`}</p></div>
+      <header className="vhero compact clips clip-head">
+        <div className="vhero-txt"><h1>Clips</h1><small>{list === null ? 'Looking for clips…' : list.length === 0 ? 'Clips saved by the PvpRac clip recorder show up here.' : `${list.length} clip${list.length === 1 ? '' : 's'} · ${fmtSize(total)}`}</small></div>
         <Btn onClick={() => void window.api.clips.openFolder()}><FolderOpen size={16} /> Open folder</Btn>
-      </div>
+      </header>
       {err && <p role="alert" className="clip-err">{err}</p>}
       {list !== null && list.length === 0 && !err && (
         <div className="clip-empty">
