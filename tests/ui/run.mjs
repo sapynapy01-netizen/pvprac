@@ -4,7 +4,7 @@ import http from 'node:http'
 // A tiny stand-in for the public chat relay (ntfy), shared by every test window. It stores whatever it is given, like the real one does.
 const relayFiles = new Map(); const relayLog = []; let relayFail = 0, relayLimit = 0
 const relay = http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://x'); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', '*')
+  const u = new URL(req.url, 'http://x'); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', '*'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS')
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end() }
   if (u.pathname === '/ctl') { if (u.searchParams.get('reset')) { relayLog.length = 0; relayFiles.clear() } if (u.searchParams.get('fail')) relayFail = Number(u.searchParams.get('fail')); if (u.searchParams.get('limit')) relayLimit = Number(u.searchParams.get('limit')); res.writeHead(200); return res.end(JSON.stringify({ log: relayLog })) }
   if (u.pathname === '/post') { let body = ''; req.on('data', c => { body += c }); req.on('end', () => {

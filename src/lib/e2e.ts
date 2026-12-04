@@ -27,7 +27,7 @@ export const inboxTopic = async (uid: string): Promise<string> => `pvprac-i-${(a
 export interface Pair { key: CryptoKey; topic: string }
 export async function derivePair(me: Identity, theirPub: string): Promise<Pair> {
   const priv = await subtle().importKey('jwk', me.priv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits'])
-  const pub = await subtle().importKey('raw', unb64(theirPub), { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+  const pub = await subtle().importKey('raw', unb64(theirPub) as BufferSource, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
   const bits = await subtle().deriveBits({ name: 'ECDH', public: pub }, priv, 256)
   const base = await subtle().importKey('raw', bits, 'HKDF', false, ['deriveKey', 'deriveBits'])
   const salt = enc.encode('pvprac-chat-v1')

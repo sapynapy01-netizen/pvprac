@@ -224,9 +224,9 @@ function UpdateBanner({ auto }: { auto: boolean }) {
   const known = useRef('')
   const [boot, setBoot] = useState(false)   // true only for the check made as the launcher opens
   const install = async () => { setBusy(true); setErr(''); try { await window.api.installUpdate() } catch (e) { setBusy(false); setErr((e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')) } }
-  const check = () => { void window.api.checkUpdate().then(r => {
+  const check = () => { const first = opened.current; void window.api.checkUpdate().then(r => {
     if (!r.available || !r.version || known.current === r.version) return
-    known.current = r.version; setU(r); if (opened.current) setBoot(true); else setAsk(true)
+    known.current = r.version; setU(r); if (first) setBoot(true); else setAsk(true)
   }).catch(() => {}) }
   useEffect(() => {
     const t = setTimeout(() => { check(); opened.current = false }, 2500)
