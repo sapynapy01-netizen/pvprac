@@ -102,6 +102,15 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.20 - Social and Accounts pages, friend requests, real chat
+- New **Social** page (rail + Home "Friends" button): Chats, Friends and **Requests** tabs, search, add by UID, unread badges (tab + rail), conversation view
+  (Enter sends, Shift+Enter new line, 1000 characters, "Sending…", Not sent with Retry/Delete, newest message kept in view, day separators).
+- Requests tab lists everyone who sent you a request (Accept / Decline) and the ones you sent (Cancel). Removing a friend asks "Are you sure" first.
+- New **Accounts** page (rail + top-bar account chip + signed-in PvpRac button): PvpRac account (Sign out asks first), Minecraft accounts with
+  Use this account / Transfer to this IGN / Remove (Remove asks first), Add Microsoft / Offline. The old account popup and Friends popup are gone.
+- Friends, requests and chat go through the PvpRac Supabase project with the player's own sign-in (no server of ours). Run `supabase/social.sql` once.
+  Network calls go through the Rust side (`pvapi:rest`, only `/rest/v1/` on the project's own address); the access token is refreshed automatically.
+
 ## 0.9.19 - PvpRac account owns your coins; friends by UID; sign-in fixes
 - **Coins, cosmetics and rewards live on your PvpRac account**, not on the Minecraft name. Without a PvpRac account the Store, Rewards and Wardrobe ask you to sign in. Whatever a name already had (its Microsoft id, or an old Discord link) moves to the account the first time you sign in on it.
 - **One IGN per PvpRac account.** The account is linked to one Minecraft name at a time. On another name it is locked with a **Transfer to this IGN** button (also in the PvpRac account window, which lists your names and shows which one is linked). A name can belong to only one PvpRac account on this PC. It is kept on this PC, since there is no server yet.

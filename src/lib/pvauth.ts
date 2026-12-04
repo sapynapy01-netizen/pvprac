@@ -17,6 +17,32 @@ function read(): Session | null {
 const emit = () => subs.forEach(f => f())
 
 export const getPvUser = (): PvUser | null => read()?.user ?? null
+
+let refreshing: Promise<boolean> | null = null
+/** Gets a fresh access token with the refresh token (one request at a time). Returns false when the session could not be renewed. */
+export function refreshSession(): Promise<boolean> {
+  if (refreshing) return refreshing
+  refreshing = (async () => {
+    const s = read(); if (!s?.refresh_token) return false
+    try {
+      const r = await window.api.pvapi.refresh(SUPABASE_URL, SUPABASE_KEY, s.refresh_token)
+      const b = r.body as { access_token?: string; refresh_token?: string; expires_in?: number } | null
+      if (r.status === 200 && b?.access_token) {
+        try { localStorage.setItem(KEY, JSON.stringify({ ...s, access_token: b.access_token, refresh_token: b.refresh_token ?? s.refresh_token, expires_at: Date.now() + (b.expires_in ?? 3600) * 1000 })) } catch { /* storage unavailable */ }
+        return true
+      }
+      if (r.status === 400 || r.status === 401 || r.status === 403) { signOut(); return false }   // the sign-in is no longer valid: sign in again
+      return false
+    } catch { return false }   // offline: keep the session and try later
+  })().finally(() => { refreshing = null })
+  return refreshing
+}
+/** The access token for the project's REST API, renewed first when it is about to run out. */
+export async function accessToken(): Promise<string | null> {
+  const s = read(); if (!s) return null
+  if (s.expires_at - Date.now() < 60_000) await refreshSession()
+  return read()?.access_token ?? null
+}
 export function subscribePv(f: () => void) { subs.add(f); return () => { subs.delete(f) } }
 export function usePvUser(): PvUser | null {
   const [u, setU] = useState<PvUser | null>(() => getPvUser())

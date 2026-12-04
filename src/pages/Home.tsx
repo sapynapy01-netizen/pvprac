@@ -3,7 +3,6 @@ import { Head } from '../components/Head'
 import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/types'
 import { Btn } from '../components/N'
 import { Clock, Newspaper, Users } from 'lucide-react'
-import { SocialPanel } from '../components/SocialPanel'
 import { PlayButton } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { Banner } from '../components/Banner'
@@ -55,7 +54,7 @@ export function Home(p: {
   states: Record<string, LaunchState>; profiles: Profile[]; selected: string; account: PublicAccount | null; animate: boolean; gameRunning?: boolean
   onLaunch: (id: string) => void; onAddAccount: () => void; onOpenProfile: (id: string) => void; onNew: () => void; onSelect: (id: string) => void
   onAll: () => void; onServers: () => void; onMods: () => void; onProfile: () => void; onRewards: () => void; onIngame: () => void
-  onNews: () => void; onCreateVersion: (v: string) => void
+  onSocial: () => void; onNews: () => void; onCreateVersion: (v: string) => void
   ramMb?: number; onRam?: (mb: number) => void; onChanged?: () => Promise<void> | void
 }) {
   // "x seconds ago" only needs a one-second clock while something was played in the last two minutes; otherwise it ticks slowly.
@@ -69,7 +68,6 @@ export function Home(p: {
   const equipped = store.equipped
   const [yaw, setYaw] = useState(0)
   const [editing, setEditing] = useState(false)
-  const [social, setSocial] = useState(false)
   // The character scales with the hero's real height, so a tall window gets a big character instead of a small one in empty space.
   const heroRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -118,7 +116,7 @@ export function Home(p: {
             <Btn onClick={p.onAll}><Icon name="versions" /> Manage all versions</Btn>
             <Btn v="primary" onClick={p.onNew}><Icon name="plus" /> New version</Btn>
             <Btn onClick={p.onMods}><Icon name="mods" /> Add mods</Btn>
-            <Btn className="friendsbtn" aria-expanded={social} onClick={() => setSocial(s => !s)}><Users size={18} strokeWidth={1.65} className="icon" aria-hidden="true" /> Friends</Btn>
+            <Btn className="friendsbtn" onClick={p.onSocial}><Users size={18} strokeWidth={1.65} className="icon" aria-hidden="true" /> Friends</Btn>
           </div>
         </div>
         <aside className="homenews" aria-label="Latest news">
@@ -134,7 +132,6 @@ export function Home(p: {
               </button>))}
         </aside>
       </div>
-      {social && <SocialPanel onClose={() => setSocial(false)} />}
       {editing && <CustomizeHome skinUrl={skin?.dataUrl} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} loadout={equipped} onClose={() => setEditing(false)} />}
     </div>
   )

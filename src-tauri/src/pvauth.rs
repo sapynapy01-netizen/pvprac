@@ -101,30 +101,47 @@ pub async fn exchange(url: &str, key: &str, code: &str, verifier: &str) -> Resul
     Ok(v)
 }
 
-fn valid_name(n: &str) -> bool { (3..=16).contains(&n.len()) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') }
+fn base_ok(url: &str) -> bool {
+    url.strip_prefix("https://").map(|h| h.ends_with(".supabase.co") && !h.contains('/')).unwrap_or(false)
+}
 
-/** Finds a player for the friends list. `query` is a UID (Minecraft UUID, with or without dashes) or a premium name. A UID Mojang does not know
- *  belongs to an offline player: it is accepted when `hint` is their name and the name really produces that UID. Answers { uuid, name, premium }. */
-pub async fn mc_lookup(query: &str, hint: &str) -> Result<Value, String> {
-    let q = query.trim().replace('-', "").to_lowercase();
-    if q.len() == 32 && q.chars().all(|c| c.is_ascii_hexdigit()) {
-        if let Ok(p) = crate::http::get_json::<Value>(&format!("https://sessionserver.mojang.com/session/minecraft/profile/{q}"), 8000).await {
-            if let (Some(id), Some(name)) = (p["id"].as_str(), p["name"].as_str()) {
-                return Ok(json!({ "uuid": id, "name": name, "premium": true }));
-            }
-        }
-        let h = hint.trim();
-        if h.is_empty() { return Err("needs-name".to_string()); }
-        if valid_name(h) && crate::auth::offline_uuid(h) == q { return Ok(json!({ "uuid": q, "name": h, "premium": false })); }
-        return Err("That name does not match this UID.".to_string());
-    }
-    let n = query.trim().trim_start_matches('@');
-    if !valid_name(n) { return Err("Paste their UID (like 646017d0-1b07-4dce-bdc4-6fcc406e1d99).".to_string()); }
-    match crate::http::get_json::<Value>(&format!("https://api.mojang.com/minecraft/profile/lookup/name/{n}"), 8000).await {
-        Ok(p) => match (p["id"].as_str(), p["name"].as_str()) {
-            (Some(id), Some(name)) => Ok(json!({ "uuid": id, "name": name, "premium": true })),
-            _ => Err("No premium player has that name. Ask them for their UID.".to_string()),
-        },
-        Err(_) => Err("No premium player has that name. Ask them for their UID.".to_string()),
-    }
+fn answer(status: u16, text: String) -> Value {
+    let body = if text.is_empty() { Value::Null } else { serde_json::from_str::<Value>(&text).unwrap_or(Value::String(text)) };
+    json!({ "status": status, "body": body })
+}
+
+/** One call to the project's REST API (friends, requests, messages) for the signed-in player: { status, body }. Only the project's own address
+ *  and only /rest/v1/ paths are allowed, so the page can never use this to reach anything else. */
+pub async fn rest(url: &str, key: &str, token: &str, method: &str, path: &str, body: Value, prefer: &str) -> Result<Value, String> {
+    if !base_ok(url) { return Err("Unknown server.".to_string()); }
+    if !path.starts_with("/rest/v1/") || path.contains("..") { return Err("That request is not allowed.".to_string()); }
+    let m = match method {
+        "GET" => reqwest::Method::GET,
+        "POST" => reqwest::Method::POST,
+        "PATCH" => reqwest::Method::PATCH,
+        "DELETE" => reqwest::Method::DELETE,
+        _ => return Err("That request is not allowed.".to_string()),
+    };
+    let mut rq = crate::http::client().request(m, format!("{url}{path}")).header("apikey", key).header("Authorization", format!("Bearer {token}")).timeout(Duration::from_secs(15));
+    if !prefer.is_empty() { rq = rq.header("Prefer", prefer); }
+    if !body.is_null() { rq = rq.json(&body); }
+    let r = rq.send().await.map_err(|e| format!("Could not reach the server: {e}"))?;
+    let status = r.status().as_u16();
+    let text = r.text().await.unwrap_or_default();
+    Ok(answer(status, text))
+}
+
+/** Swaps the refresh token for a fresh session (the access token only lasts about an hour): { status, body }. */
+pub async fn refresh(url: &str, key: &str, refresh_token: &str) -> Result<Value, String> {
+    if !base_ok(url) { return Err("Unknown sign-in server.".to_string()); }
+    let r = crate::http::client()
+        .post(format!("{url}/auth/v1/token?grant_type=refresh_token"))
+        .header("apikey", key)
+        .json(&json!({ "refresh_token": refresh_token }))
+        .timeout(Duration::from_secs(15))
+        .send().await
+        .map_err(|e| format!("Could not reach the sign-in server: {e}"))?;
+    let status = r.status().as_u16();
+    let text = r.text().await.unwrap_or_default();
+    Ok(answer(status, text))
 }

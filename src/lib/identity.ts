@@ -94,6 +94,11 @@ export function linkedIgn(): { id: string; name: string } | null {
   const pv = getPvUser(); const b = pv ? binds[pv.id] : null
   return b && accounts.some(a => a.id === b.id) ? { id: b.id, name: accounts.find(a => a.id === b.id)?.name ?? b.name } : null
 }
+/** The Minecraft account (with its UUID) the signed-in PvpRac account is linked to, whichever account is selected right now. */
+export function linkedAccount(): PublicAccount | null {
+  const pv = getPvUser(); const b = pv ? binds[pv.id] : null
+  return b ? accounts.find(a => a.id === b.id) ?? null : null
+}
 /** Which PvpRac account (by name) owns a Minecraft account on this PC, if it is not the signed-in one. */
 export function takenByOther(accountId: string): string | null { const pv = getPvUser(); const o = ownerOf(accountId, pv?.id); return o ? o[1].by : null }
 

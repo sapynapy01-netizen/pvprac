@@ -1,3 +1,5 @@
+import { getPvUser, usePvUser } from './lib/pvauth'
+import { startSocial } from './lib/social'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { BlockedMod, CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
 import { TopBar } from './components/TopBar'
@@ -14,7 +16,8 @@ import { BigTip } from './components/BigTip'
 import { setActiveAccount } from './lib/identity'
 const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
 const PvpracSignIn = lazy(() => import('./components/PvpracSignIn').then(m => ({ default: m.PvpracSignIn })))
-const AccountDialog = lazy(() => import('./components/AccountDialog').then(m => ({ default: m.AccountDialog })))
+const Accounts = lazy(() => import('./pages/Accounts').then(m => ({ default: m.Accounts })))
+const Social = lazy(() => import('./pages/Social').then(m => ({ default: m.Social })))
 const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => ({ default: m.CreateProfile })))
 const Profiles = lazy(() => import('./pages/Profiles').then(m => ({ default: m.Profiles })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
@@ -42,9 +45,8 @@ export default function App() {
   const [accounts, setAccounts] = useState<PublicAccount[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [states, setStates] = useState<Record<string, LaunchState>>({})
-  const [accountDialog, setAccountDialog] = useState(false)
   const [signUp, setSignUp] = useState(false)
-  useEffect(() => { const f = () => setSignUp(true); window.addEventListener('pvprac:signin', f); return () => window.removeEventListener('pvprac:signin', f) }, [])
+  useEffect(() => { const f = () => { if (getPvUser()) setPage('accounts'); else setSignUp(true) }; window.addEventListener('pvprac:signin', f); return () => window.removeEventListener('pvprac:signin', f) }, [])
   const [createDialog, setCreateDialog] = useState(false)
   const [createVersion, setCreateVersion] = useState('')
   const [bell, setBell] = useState(false)
@@ -95,6 +97,9 @@ export default function App() {
     window.addEventListener('focus', scan); document.addEventListener('visibilitychange', onVis)
     return () => { clearTimeout(first); window.removeEventListener('focus', scan); document.removeEventListener('visibilitychange', onVis) }
   }, [])
+  const pvUser = usePvUser()
+  // While signed in, friend requests and messages keep arriving in the background (the Social page asks more often).
+  useEffect(() => (pvUser ? startSocial(false) : undefined), [pvUser?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
   useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('global-search')?.focus() } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
@@ -120,7 +125,7 @@ export default function App() {
   const update = (patch: Partial<S>) => { setSettings(cur => cur ? { ...cur, ...patch } : cur); void window.api.settings.set(patch) }
 
   const play = (id: string) => {
-    if (!account) { setAccountDialog(true); toast('Sign in to play'); return }
+    if (!account) { setPage('accounts'); toast('Add a Minecraft account to play'); return }
     if (states[id]?.stage === 'running') { void window.api.game.launchAnother(id); toast('Starting another copy…'); return }   // the Play button becomes "launch another instance" while the game runs
     if (isBusy(states[id])) return
     setStates(m => ({ ...m, [id]: { profileId: id, stage: 'account', label: 'Checking your account', progress: 0.03 } }))
@@ -137,7 +142,7 @@ export default function App() {
 
   return (
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
-      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} onSignUp={() => setSignUp(true)} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
+      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setPage('accounts')} onSignUp={() => { if (getPvUser()) setPage('accounts'); else setSignUp(true) }} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
       <BigTip />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <div className="app">
@@ -145,15 +150,17 @@ export default function App() {
         <Suspense fallback={null}>
           {!bigPage && (
             <main className={`pagewrap${page === 'home' ? ' homelock' : ''}`}>
-              {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate gameRunning={gameRunning} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
+              {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate gameRunning={gameRunning} onLaunch={play} onAddAccount={() => setPage('accounts')}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
-                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} ramMb={settings.ramMb} onRam={mb => update({ ramMb: mb })} onChanged={refresh} onProfile={() => go('player')} onRewards={() => go('rewards')} onIngame={() => go('ingame')} />}
+                onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} ramMb={settings.ramMb} onRam={mb => update({ ramMb: mb })} onChanged={refresh} onProfile={() => go('player')} onSocial={() => go('social')} onRewards={() => go('rewards')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
               {page === 'wardrobe' && <Wardrobe account={account} />}
               {page === 'store' && <Store account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
               {page === 'rewards' && <Rewards account={account} />}
               {page === 'clips' && <Clips />}
+              {page === 'social' && <Social onAccounts={() => go('accounts')} onSignIn={() => setSignUp(true)} />}
+              {page === 'accounts' && <Accounts accounts={accounts} selected={settings.selectedAccount} onChanged={refresh} onSignIn={() => setSignUp(true)} />}
               {page === 'player' && <PlayerProfile account={account} profiles={profiles} onPage={go} onOpenProfile={openProfile} />}
               {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}
               {page === 'gamemods' && <ClientMods onPage={go} />}
@@ -167,8 +174,7 @@ export default function App() {
         </Suspense>
       </div>
       <Suspense fallback={null}>
-        {signUp && <PvpracSignIn accounts={accounts} onClose={() => setSignUp(false)} />}
-        {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
+        {signUp && <PvpracSignIn onClose={() => setSignUp(false)} />}
         {blocked && <CheatNotice profile={blocked.profile} items={blocked.items} onClose={() => setBlocked(null)} />}
         {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
         {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onBrowse={() => { setCreateDialog(false); setBrowseSeed(''); setBrowseId(selected); go('browse') }} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}

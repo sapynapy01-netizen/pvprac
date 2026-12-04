@@ -12,18 +12,64 @@
   const server = { id: 's1', name: 'My server', kind: 'paper', mcVersion: '1.21.1', ramMb: 2048, port: 25565, jvmArgs: '' }
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
   try { if (!localStorage.getItem('__seeded')) { localStorage.setItem('__seeded', '1'); localStorage.setItem('pvprac-session-v1', JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } })) } } catch { /* storage unavailable */ }
-  const KNOWN = { '646017d01b074dcebdc46fcc406e1d99': 'SapyNapy', 'b876ec32e396476ba1158438d83c67d4': 'Technoblade' }
-  const OFFLINE_UID = 'aabbccddeeff3011a233445566778899'
+  // In-memory stand-in for the Supabase tables behind Social (profiles, friend_requests, messages), kept in localStorage so reloads keep it.
+  const DB0 = () => ({ n: 100, profiles: [
+    { user_id: 'pv-1', ign_uuid: '8667ba71b85a4004af54457a9734eed7', ign_name: 'Steve_Test', premium: true, last_seen: new Date().toISOString() },
+    { user_id: 'pv-sapy', ign_uuid: '646017d01b074dcebdc46fcc406e1d99', ign_name: 'SapyNapy', premium: true, last_seen: new Date().toISOString() },
+    { user_id: 'pv-crack', ign_uuid: 'aabbccddeeff3011a233445566778899', ign_name: 'Cracked_One', premium: false, last_seen: new Date(Date.now() - 3600e3).toISOString() },
+    { user_id: 'pv-tech', ign_uuid: 'b876ec32e396476ba1158438d83c67d4', ign_name: 'Technoblade', premium: true, last_seen: new Date().toISOString() }
+  ], friend_requests: [], messages: [] })
+  const db = () => { try { return JSON.parse(localStorage.getItem('__socdb')) || DB0() } catch { return DB0() } }
+  const save = d => localStorage.setItem('__socdb', JSON.stringify(d))
+  const meId = () => { try { return JSON.parse(localStorage.getItem('pvprac-session-v1')).user.id } catch { return null } }
+  const filt = (rows, qs) => { for (const [k, v] of qs) { if (['select', 'order', 'limit', 'on_conflict'].includes(k)) continue
+    if (v.startsWith('eq.')) rows = rows.filter(r => String(r[k]) === v.slice(3)); else if (v.startsWith('gt.')) rows = rows.filter(r => Number(r[k]) > Number(v.slice(3)))
+    else if (v.startsWith('in.(')) { const set = v.slice(4, -1).split(','); rows = rows.filter(r => set.includes(String(r[k]))) } else if (v.startsWith('ilike.')) { const n = v.slice(6).replace(/\\_/g, '_').toLowerCase(); rows = rows.filter(r => String(r[k]).toLowerCase() === n) } }
+    return rows }
+  function social(method, path, body) {
+    if (window.__socdown) throw new Error('Could not reach the server: offline')
+    if (window.__socnosetup) return { status: 404, body: { code: 'PGRST205', message: "Could not find the table 'public.profiles' in the schema cache" } }
+    const me = meId(); const [pth, query = ''] = path.split('?'); const table = pth.replace('/rest/v1/', '')
+    const qs = query ? query.split('&').map(x => { const i = x.indexOf('='); return [x.slice(0, i), decodeURIComponent(x.slice(i + 1))] }) : []
+    const d = db(); const ok = (b, st = 200) => { save(d); return { status: st, body: b } }
+    if (!me) return { status: 401, body: { message: 'JWT expired' } }
+    if (table === 'profiles') {
+      if (method === 'GET') return ok(filt(d.profiles, qs))
+      if (method === 'POST') { if (d.profiles.some(p => p.ign_uuid === body.ign_uuid && p.user_id !== body.user_id)) return { status: 409, body: { code: '23505', message: 'duplicate key value violates unique constraint' } }
+        const i = d.profiles.findIndex(p => p.user_id === body.user_id); if (i >= 0) d.profiles[i] = { ...d.profiles[i], ...body }; else d.profiles.push(body); return ok(null, 201) }
+    }
+    if (table === 'friend_requests') {
+      if (method === 'GET') return ok(filt(d.friend_requests.filter(r => r.from_user === me || r.to_user === me), qs))
+      if (method === 'POST') { if (d.friend_requests.some(r => (r.from_user === body.from_user && r.to_user === body.to_user) || (r.from_user === body.to_user && r.to_user === body.from_user))) return { status: 409, body: { code: '23505', message: 'duplicate' } }
+        d.friend_requests.push({ id: ++d.n, from_user: body.from_user, to_user: body.to_user, status: 'pending', created_at: new Date().toISOString() }); return ok(null, 201) }
+      if (method === 'PATCH') { for (const r of filt(d.friend_requests, qs)) if (r.to_user === me) r.status = body.status; return ok(null, 204) }
+      if (method === 'DELETE') { const gone = filt(d.friend_requests.filter(r => r.from_user === me || r.to_user === me), qs); d.friend_requests = d.friend_requests.filter(r => !gone.includes(r)); return ok(null, 204) }
+    }
+    if (table === 'messages') {
+      const mine = d.messages.filter(m => m.from_user === me || m.to_user === me)
+      if (method === 'GET') { let rows = filt(mine, qs); const o = qs.find(([k]) => k === 'order'); rows = rows.slice().sort((x, y) => o && o[1].endsWith('.desc') ? y.id - x.id : x.id - y.id); const l = qs.find(([k]) => k === 'limit'); return ok(l ? rows.slice(0, Number(l[1])) : rows) }
+      if (method === 'POST') { if (window.__socfail) { window.__socfail--; return { status: 500, body: { message: 'boom' } } }
+        if (!d.friend_requests.some(r => r.status === 'accepted' && ((r.from_user === me && r.to_user === body.to_user) || (r.to_user === me && r.from_user === body.to_user)))) return { status: 403, body: { code: '42501', message: 'new row violates row-level security policy' } }
+        const row = { id: ++d.n, from_user: body.from_user, to_user: body.to_user, body: body.body, created_at: new Date().toISOString() }; d.messages.push(row); return ok([row], 201) }
+    }
+    return { status: 404, body: { message: 'unknown' } }
+  }
+  // test helpers: another player acts on the shared fake database
+  window.__soc = {
+    reset: () => localStorage.removeItem('__socdb'),
+    request: (from, to = 'pv-1') => { const d = db(); d.friend_requests.push({ id: ++d.n, from_user: from, to_user: to, status: 'pending', created_at: new Date().toISOString() }); save(d) },
+    say: (from, text, to = 'pv-1') => { const d = db(); d.messages.push({ id: ++d.n, from_user: from, to_user: to, body: text, created_at: new Date().toISOString() }); save(d) },
+    accept: from => { const d = db(); for (const r of d.friend_requests) if (r.from_user === 'pv-1' && r.to_user === from) r.status = 'accepted'; save(d) },
+    dump: () => db()
+  }
   const f = (c, a) => {
     switch (c) {
       case 'settings:set': if (a && a[0]) Object.assign(settings, a[0]); return settings
       case 'settings:get': return settings
       case 'accounts:select': { if (a && a[0]) settings.selectedAccount = a[0]; return settings }
       case 'pvauth:start': return { port: 53682, verifier: 'v'.repeat(64), challenge: 'c'.repeat(43) }
-      case 'mc:lookup': { const q = String(a[0]).replace(/-/g, '').toLowerCase(), hint = a[1] || ''
-        if (/^[0-9a-f]{32}$/.test(q)) { if (KNOWN[q]) return { uuid: q, name: KNOWN[q], premium: true }; if (!hint) throw new Error('needs-name'); if (q === OFFLINE_UID && hint === 'Cracked_One') return { uuid: q, name: hint, premium: false }; throw new Error('That name does not match this UID.') }
-        const n = String(a[0]).trim().replace(/^@/, ''); const hit = Object.entries(KNOWN).find(([, v]) => v.toLowerCase() === n.toLowerCase()); if (hit) return { uuid: hit[0], name: hit[1], premium: true }
-        throw new Error(/^[A-Za-z0-9_]{3,16}$/.test(n) ? 'No premium player has that name. Ask them for their UID.' : 'Paste their UID (like 646017d0-1b07-4dce-bdc4-6fcc406e1d99).') }
+      case 'pvapi:refresh': return { status: 200, body: { access_token: 'tok', refresh_token: 'ref', expires_in: 3600 } }
+      case 'pvapi:rest': return social(a[3], a[4], a[5])
       case 'pvauth:wait': if (window.__pvhold) return new Promise(r => { window.__pvrelease = () => r('code=abc123') }); if (window.__pvfail) return 'error=access_denied&error_description=The+user+denied+access'; return 'code=abc123'
       case 'pvauth:cancel': return null
       case 'pvauth:exchange': return { access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'pv-1', email: 'tester@example.com', user_metadata: { full_name: 'Tester One' }, app_metadata: { provider: 'google' } } }
