@@ -110,7 +110,7 @@ export function Home(p: {
               {sel
                 ? <>
                     <div className="launch" aria-label={`Selected version: ${sel.name}`}>
-                      <PlayButton state={selState} onClick={() => p.onLaunch(sel.id)} className="launch-btn" label={`Play ${sel.name}`} idleText="Play" sub={`${sel.name} · ${profileSubtitle(sel)}`} />
+                      <PlayButton state={selState} onClick={() => p.onLaunch(sel.id)} className="launch-btn" label={`Play ${sel.name}`} idleText="Play" sub={sel.name === profileSubtitle(sel) ? sel.name : `${sel.name} · ${profileSubtitle(sel)}`} />
                       <button type="button" className="launch-sw" aria-label="Choose a version" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu(m => !m)}><ChevronDown size={20} /></button>
                       {selRunning && <Btn v="primary" className="launch-stop" aria-label={`Stop ${sel.name}`} onClick={() => void window.api.game.kill(sel.id)}>■ Stop</Btn>}
                       <Btn className="sq launch-set" aria-label={`${sel.name} settings`} title="Version settings" onClick={() => p.onOpenProfile(sel.id)}><Icon name="settings" /></Btn>
