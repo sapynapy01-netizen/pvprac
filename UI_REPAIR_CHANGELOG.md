@@ -102,6 +102,14 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.15 - Home revamp
+- **Smaller Play dock**: the version block over the hero is now a slim bar (version icon, name, last played, Play, settings). The Play button stays the brightest control on the screen.
+- **New coin icon**: a clean vector gold coin with a raised rim and a stamped P (sharp at every size), and the balance sits in a dark glass pill instead of a gold slab.
+- **Cleaner right column**: every card has the same look. The daily reward is one row (coin, amount, Claim button) with the streak ladder under it. Latest news now sits inside its own card with its header, and no longer disappears on shorter windows. Tune-up rows are shorter (full explanation on hover).
+- **Your versions**: the section header carries "Manage all versions" and "New version", and the version cards stretch to the row instead of leaving an empty third slot.
+- **Background**: the Home page has a soft warm and cool glow behind it instead of flat black.
+- Design notes came from looking at the Lunar, Modrinth and Minecraft launcher home screens: one obvious Play action, no ads or clutter, tidy cards, and a quick way back into recent versions.
+
 ## 0.9.14 - instant warning, harder scanner, new Home and art
 - **Instant warning**: every profile's mods are checked when the launcher opens and whenever you come back to it, so a cheat jar you dropped in while it was closed is switched off and the warning is on screen straight away. No need to open the Mods page. They are checked once more right before the game starts.
 - **Scanner**: looks inside jars that sit inside a jar (Fabric's jar-in-jar folder, or a payload hidden under a data-looking name), reports an archive that lists one file name twice (a trick that shows scanners different code than the game loads), and follows sub-folders of `mods`. Links in `mods` are ignored.

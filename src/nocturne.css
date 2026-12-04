@@ -1620,3 +1620,5 @@ input.cp-vol{flex:none;width:96px}
 .mini{max-width:560px}
 .tune-row small{margin-top:0}
 .tcard.tune{gap:4px}
+.herop-txt{flex:0 1 auto;min-width:150px;margin-right:6px}
+.herop{max-width:min(520px,66%)}
