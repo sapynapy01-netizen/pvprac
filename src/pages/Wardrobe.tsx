@@ -12,7 +12,7 @@ import { toast } from '../lib/toast'
 import { CATS, COSMETICS, byId, type Cat } from '../lib/cosmetics'
 import { saveEquipped, useStore } from '../lib/loadout'
 import { useIdentity } from '../lib/identity'
-import { LinkGate } from '../components/LinkGate'
+import { AccountGate } from '../components/AccountGate'
 import { useSkin } from './Home'
 import { CosmeticCard } from './Store'
 import steve from '../assets/nocturne/steve.png'
@@ -112,7 +112,7 @@ export function Wardrobe({ account }: { account: PublicAccount | null }) {
 
       <div className="wgrid">
         <div className="wmain">
-          {tab === 'inv' && locked && <LinkGate account={account} what="cosmetics" />}
+          {tab === 'inv' && locked && <AccountGate account={account} what="cosmetics" />}
           {tab === 'inv' && !locked && (<>
             <div className="chips">
               <button type="button" className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>All</button>

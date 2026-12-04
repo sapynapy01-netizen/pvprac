@@ -5,14 +5,13 @@ import type { Settings as S, SystemInfo } from '@shared/types'
 import { Toggle } from './ui'
 import { useNocturne } from '../lib/prefs'
 import { allBanners } from '../lib/banners'
-import wordmark from '../assets/wordmark.png'
 
 type Tab = 'general' | 'appearance' | 'performance' | 'java' | 'window' | 'about' | 'legal' | 'reset'
 interface Item { id: Tab; label: string; icon: typeof Cog; desc: string; art: number; keys: string }
 const NAV: { group: string; items: Item[] }[] = [
   { group: 'LAUNCHER', items: [
     { id: 'general', label: 'General', icon: Cog, art: 1, desc: 'Language, startup and privacy options.', keys: 'language startup tray window discord rpc error reports game folder client open on startup' },
-    { id: 'appearance', label: 'Appearance', icon: Palette, art: 5, desc: 'Interface size, motion and your look.', keys: 'ui scale size background darkness animations motion' },
+    { id: 'appearance', label: 'Appearance', icon: Palette, art: 5, desc: 'Interface size and your look.', keys: 'ui scale size background darkness animations motion' },
     { id: 'performance', label: 'Performance', icon: Gauge, art: 9, desc: 'How the launcher draws, and how fast the game starts.', keys: 'fast play instant launch renderer gpu fps smooth graphics card updates automatic' }] },
   { group: 'GAME', items: [
     { id: 'java', label: 'Java & Memory', icon: MemoryStick, art: 13, desc: 'Memory, Java runtimes and launch commands.', keys: 'ram memory java runtime arguments jvm flags hook prelaunch wrapper environment variables' },
@@ -73,7 +72,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
   const gb = (settings.ramMb / 1024).toFixed(1)
   const summary: Record<Tab, string> = {
     general: `${LANGS.find(([c]) => c === (settings.language ?? 'en'))?.[1] ?? 'English'} · ${settings.startupMode === 'tray' ? 'starts in the tray' : 'starts with the window'}`,
-    appearance: `Interface ${settings.uiScale}% · animations ${settings.animations ? 'on' : 'off'}`,
+    appearance: `Interface ${settings.uiScale}%`,
     performance: `Fast Play ${settings.instantLaunch !== false ? 'on' : 'off'} · ${settings.backgroundFps} FPS background`,
     java: `${gb} GB memory · ${settings.jvmArgs.trim() ? 'custom arguments' : 'default arguments'}`,
     window: settings.fullscreen ? 'Fullscreen' : `${settings.width} × ${settings.height} window`,
@@ -86,7 +85,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
     <>
       <header className="sethome">
         <div className="sethome-t">
-          <h1 className="wtitle">{ur ? 'PvpRac ترتیبات' : <><img className="wmark-h" src={wordmark} alt="PvpRac" draggable={false} /> Settings</>}</h1>
+          <h1 className="wtitle">{ur ? 'PvpRac ترتیبات' : 'PvpRac Settings'}</h1>
           <p>{label('Launcher preferences')} · PvpRac Launcher {sys.appVersion}</p>
         </div>
         <label className="searchbox"><Search size={16} /><input aria-label={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} placeholder={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} value={q} onChange={e => setQ(e.target.value)} /></label>
@@ -153,8 +152,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
           <Card title="UI Scale" help="Make controls smaller to fit more on screen. 100 is the default size for your window." wide>
             <div className="flex items-center gap-4"><input className={small} inputMode="numeric" aria-label="UI scale value" value={settings.uiScale} onChange={e => onChange({ uiScale: Math.min(100, Math.max(50, num(e.target.value, 100))) })} />
               <input type="range" aria-label="UI scale" className="flex-1" min={50} max={100} step={5} value={settings.uiScale} onChange={e => onChange({ uiScale: +e.target.value })} /></div></Card>
-          <Card title="Background darkness" help="Black overlay on top of the background artwork. Lower it to see more of the image, raise it for readability." wide><TintSlider /></Card>
-          <Card title="Animations" help="Turns launcher motion on or off, including the moving banner. Turn off to save battery."><Toggle label="Animations" on={settings.animations} onChange={v => onChange({ animations: v, bgMode: v ? 'smooth' : 'off' })} /></Card></>)}
+          <Card title="Background darkness" help="Black overlay on top of the background artwork. Lower it to see more of the image, raise it for readability." wide><TintSlider /></Card> </>)}
 
         {tab === 'performance' && (<>
           <Section>LAUNCH SPEED</Section>

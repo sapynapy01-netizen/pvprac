@@ -1,7 +1,6 @@
 import { UserPlus, UserRound } from 'lucide-react'
 import { usePvUser } from '../lib/pvauth'
 import { Icon, Logo } from './Icon'
-import wordmark from '../assets/wordmark-sm.png'
 import { Head } from './Head'
 import type { Page } from './TitleBar'
 
@@ -12,7 +11,7 @@ export function TopBar({ accountName, skinUrl, unread, onAccount, onBell, onSign
   const pv = usePvUser()
   return (
     <header data-tauri-drag-region className="top drag">
-      <div data-tauri-drag-region className="brand"><Logo /><img className="wmark" src={wordmark} alt="PvpRac" draggable={false} /><small>v{__APP_VERSION__}</small></div>
+      <div data-tauri-drag-region className="brand"><Logo /><span>PvpRac <small>v{__APP_VERSION__}</small></span></div>
       <div data-tauri-drag-region className="spacer" />
       <button type="button" className="nb signup no-drag" aria-label={pv ? `PvpRac account: ${pv.name}` : 'Create a PvpRac account'} onClick={onSignUp}>{pv ? <UserRound size={17} aria-hidden="true" /> : <UserPlus size={17} aria-hidden="true" />}<span>{pv ? pv.name : 'Create account'}</span></button>
       <button type="button" className="nb ghost bell no-drag" aria-label="Notifications" title="Notifications" onClick={onBell}><Icon name="bell" size={18} />{unread && <i className="pip" />}</button>

@@ -21,7 +21,15 @@ const PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Pv
 
 /// Opens the one-shot listener and makes the PKCE pair. Returns { port, verifier, challenge }.
 pub async fn start() -> Result<Value, String> {
-    let l = TcpListener::bind(("127.0.0.1", 0)).await.map_err(|e| format!("Could not open the sign-in listener: {e}"))?;
+    // A fixed port (first free one of a short list) so the exact return address can be allowed in Supabase; any free port as a last resort.
+    let mut bound: Option<TcpListener> = None;
+    for port in 53682u16..=53691 {
+        if let Ok(l) = TcpListener::bind(("127.0.0.1", port)).await { bound = Some(l); break; }
+    }
+    let l = match bound {
+        Some(l) => l,
+        None => TcpListener::bind(("127.0.0.1", 0)).await.map_err(|e| format!("Could not open the sign-in listener: {e}"))?,
+    };
     let port = l.local_addr().map_err(|e| e.to_string())?.port();
     let mut raw = [0u8; 48];
     getrandom::getrandom(&mut raw).map_err(|e| e.to_string())?;
@@ -91,4 +99,32 @@ pub async fn exchange(url: &str, key: &str, code: &str, verifier: &str) -> Resul
         return Err(m.to_string());
     }
     Ok(v)
+}
+
+fn valid_name(n: &str) -> bool { (3..=16).contains(&n.len()) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') }
+
+/** Finds a player for the friends list. `query` is a UID (Minecraft UUID, with or without dashes) or a premium name. A UID Mojang does not know
+ *  belongs to an offline player: it is accepted when `hint` is their name and the name really produces that UID. Answers { uuid, name, premium }. */
+pub async fn mc_lookup(query: &str, hint: &str) -> Result<Value, String> {
+    let q = query.trim().replace('-', "").to_lowercase();
+    if q.len() == 32 && q.chars().all(|c| c.is_ascii_hexdigit()) {
+        if let Ok(p) = crate::http::get_json::<Value>(&format!("https://sessionserver.mojang.com/session/minecraft/profile/{q}"), 8000).await {
+            if let (Some(id), Some(name)) = (p["id"].as_str(), p["name"].as_str()) {
+                return Ok(json!({ "uuid": id, "name": name, "premium": true }));
+            }
+        }
+        let h = hint.trim();
+        if h.is_empty() { return Err("needs-name".to_string()); }
+        if valid_name(h) && crate::auth::offline_uuid(h) == q { return Ok(json!({ "uuid": q, "name": h, "premium": false })); }
+        return Err("That name does not match this UID.".to_string());
+    }
+    let n = query.trim().trim_start_matches('@');
+    if !valid_name(n) { return Err("Paste their UID (like 646017d0-1b07-4dce-bdc4-6fcc406e1d99).".to_string()); }
+    match crate::http::get_json::<Value>(&format!("https://api.mojang.com/minecraft/profile/lookup/name/{n}"), 8000).await {
+        Ok(p) => match (p["id"].as_str(), p["name"].as_str()) {
+            (Some(id), Some(name)) => Ok(json!({ "uuid": id, "name": name, "premium": true })),
+            _ => Err("No premium player has that name. Ask them for their UID.".to_string()),
+        },
+        Err(_) => Err("No premium player has that name. Ask them for their UID.".to_string()),
+    }
 }

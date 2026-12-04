@@ -134,6 +134,7 @@ const api = {
   appReady: () => call<void>('app:ready'),
   checkUpdate: () => call<{ available: boolean; current: string; version?: string; url?: string; notes?: string }>('app:checkUpdate'),
   openExternal: (url: string) => call<void>('shell:openExternal', url),
+  mc: { lookup: (query: string, nameHint = '') => call<{ uuid: string; name: string; premium: boolean }>('mc:lookup', query, nameHint) },
   pvauth: {
     start: () => call<{ port: number; verifier: string; challenge: string }>('pvauth:start'),
     wait: () => call<string>('pvauth:wait'),

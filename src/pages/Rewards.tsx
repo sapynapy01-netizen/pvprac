@@ -3,7 +3,7 @@ import type { PublicAccount } from '@shared/types'
 import { Btn } from '../components/N'
 import { Banner } from '../components/Banner'
 import { Coin } from '../components/Coin'
-import { LinkGate } from '../components/LinkGate'
+import { AccountGate } from '../components/AccountGate'
 import { useStore } from '../lib/loadout'
 import { useIdentity } from '../lib/identity'
 import { toast } from '../lib/toast'
@@ -27,7 +27,7 @@ export function Rewards({ account }: { account: PublicAccount | null }) {
           <Banner mc="1.21.1" />
           <div className="qht"><h1 className="wtitle">Rewards</h1><p>A daily reward in coins for coming back.</p></div>
         </div>
-        <LinkGate account={account} what="coins and the daily reward" />
+        <AccountGate account={account} what="coins and the daily reward" />
       </div>)
   }
 
@@ -75,7 +75,7 @@ export function Rewards({ account }: { account: PublicAccount | null }) {
         {waiting && <p className="rwnote">Tomorrow's reward: <b>{info.coins} coins</b></p>}
       </section>
 
-      <p className="qnote"><Lock size={13} /> Coins belong to {idn.discord ? 'your linked Discord account' : 'your Microsoft account'} and stay on this device until PvpRac servers launch.</p>
+      <p className="qnote"><Lock size={13} /> Coins belong to your PvpRac account ({idn.pv?.name}) and stay on this device until PvpRac servers launch.</p>
     </div>
   )
 }

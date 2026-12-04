@@ -3,7 +3,6 @@ import { Modal, Btn } from './N'
 import { Icon } from './Icon'
 import { NModel } from './NModel'
 import { HomeBg, type BgMode } from './HomeBg'
-import { Toggle } from './ui'
 import type { Loadout } from './Worn'
 import { setNocturne, useNocturne } from '../lib/prefs'
 import { POSES, DEFAULT_POSE, poseAnimation } from '../lib/poses'
@@ -32,7 +31,6 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
   const [tab, setTab] = useState<'character' | 'background'>('character')
   const [pose, setPose] = useState(n.pose)
   const [mode, setMode] = useState<BgMode>(n.bgMode)
-  const [animate, setAnimate] = useState(n.bgAnimate)
   const [img, setImg] = useState<Draft>(none)
   const [ani, setAni] = useState<Draft>(none)
   const [err, setErr] = useState<Record<BgKind, string>>({ image: '', animated: '' })
@@ -64,13 +62,13 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
         const d = drafts[kind]
         if (d.file) await saveBg(kind, d.file); else if (d.removed) await deleteBg(kind)
       }
-      setNocturne({ pose, bgMode: effective, bgAnimate: animate, hasImage: has.image, hasAnimated: has.animated, bgRev: Date.now() })
+      setNocturne({ pose, bgMode: effective, bgAnimate: true, hasImage: has.image, hasAnimated: has.animated, bgRev: Date.now() })
       onClose()
     } catch {
       setSaveErr('Could not save the background. Free some disk space and try again.'); setBusy(false)
     }
   }
-  const reset = () => { setPose(DEFAULT_POSE); setMode('scene'); setAnimate(true) }
+  const reset = () => { setPose(DEFAULT_POSE); setMode('scene') }
   const picked = POSES.find(x => x.id === pose)
 
   return (
@@ -119,7 +117,6 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
                   <span className="pbadge"><Icon name="check" /></span>
                 </button>
                 <div className="bdrop has bscenepic" data-testid="scene-pic"><i style={{ backgroundImage: `url(${scenePoster})` }} /></div>
-                <div className="brow"><span><b>Animate</b><small>A slow, gentle camera drift</small></span><Toggle on={animate} onChange={setAnimate} label="Animate" /></div>
               </section>
 
               {(['image', 'animated'] as const).map(kind => {

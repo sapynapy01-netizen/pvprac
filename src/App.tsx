@@ -44,6 +44,7 @@ export default function App() {
   const [states, setStates] = useState<Record<string, LaunchState>>({})
   const [accountDialog, setAccountDialog] = useState(false)
   const [signUp, setSignUp] = useState(false)
+  useEffect(() => { const f = () => setSignUp(true); window.addEventListener('pvprac:signin', f); return () => window.removeEventListener('pvprac:signin', f) }, [])
   const [createDialog, setCreateDialog] = useState(false)
   const [createVersion, setCreateVersion] = useState('')
   const [bell, setBell] = useState(false)
@@ -101,9 +102,9 @@ export default function App() {
   useEffect(() => {
     if (!settings) return
     { const z = settings.uiScale ?? 100; if (z === 100) document.documentElement.style.removeProperty('zoom'); else document.documentElement.style.zoom = String(z / 100) }
-    document.documentElement.classList.toggle('no-anim', settings.animations === false || gameRunning)
+    document.documentElement.classList.toggle('no-anim', gameRunning)
     document.documentElement.style.setProperty('--bgsteps', String(Math.max(1, Math.round((settings.backgroundFps ?? 24) * 40))))
-  }, [settings?.uiScale, settings?.animations, settings?.backgroundFps, gameRunning])
+  }, [settings?.uiScale, settings?.backgroundFps, gameRunning])
 
   const { news: newsList } = useNews()
   const latestNews = SHOW_NEWS ? (newsList[0]?.version ?? '') : ''
@@ -144,7 +145,7 @@ export default function App() {
         <Suspense fallback={null}>
           {!bigPage && (
             <main className={`pagewrap${page === 'home' ? ' homelock' : ''}`}>
-              {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate={settings.animations !== false} gameRunning={gameRunning} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
+              {page === 'home' && <Home states={states} profiles={profiles} selected={selected} account={account} animate gameRunning={gameRunning} onLaunch={play} onAddAccount={() => setAccountDialog(true)}
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
                 onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} ramMb={settings.ramMb} onRam={mb => update({ ramMb: mb })} onChanged={refresh} onProfile={() => go('player')} onRewards={() => go('rewards')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
@@ -166,7 +167,7 @@ export default function App() {
         </Suspense>
       </div>
       <Suspense fallback={null}>
-        {signUp && <PvpracSignIn onClose={() => setSignUp(false)} />}
+        {signUp && <PvpracSignIn accounts={accounts} onClose={() => setSignUp(false)} />}
         {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
         {blocked && <CheatNotice profile={blocked.profile} items={blocked.items} onClose={() => setBlocked(null)} />}
         {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}

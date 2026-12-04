@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Search, ArrowRight, ArrowLeft, Lock } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
 import { Btn } from '../components/N'
-import { LinkGate } from '../components/LinkGate'
+import { AccountGate } from '../components/AccountGate'
 import { CosmeticArt } from '../components/CosmeticArt'
 import { Coin } from '../components/Coin'
 import { CATS, COSMETICS, RARITY, type Cat, type Cosmetic } from '../lib/cosmetics'
@@ -46,7 +46,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
     const r = buy(c.id)
     if (r === 'ok') { toast(`${c.name} added to your wardrobe`) }
     else if (r === 'coins') toast('Not enough coins')
-    else if (r === 'locked') toast('Link Discord to buy items')
+    else if (r === 'locked') toast('Sign in to PvpRac to buy items')
   }
   const price = (c: Cosmetic) => owned(c.id) ? <span className="cown">Owned</span> : c.price === 0 ? <span className="cown">Free</span> : <span className="cprice"><Coin />{c.price.toLocaleString()}</span>
 
@@ -54,7 +54,7 @@ export function Store({ account, onPage }: { account: PublicAccount | null; onPa
     return (
       <div className="page storepg">
         <div className="sthead"><h1 className="wtitle">Store</h1></div>
-        <LinkGate account={account} what="coins and cosmetics" />
+        <AccountGate account={account} what="coins and cosmetics" />
       </div>)
   }
   if (open) {

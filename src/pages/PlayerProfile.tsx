@@ -5,14 +5,13 @@ import { Btn } from '../components/N'
 import { Banner } from '../components/Banner'
 import { Coin } from '../components/Coin'
 import { CosmeticArt } from '../components/CosmeticArt'
-import { ConfirmDialog } from '../components/ConfirmDialog'
-import { LinkButton } from '../components/LinkGate'
 import { NModel } from '../components/NModel'
 import type { Page } from '../components/TitleBar'
 import { bannerSpec } from '../lib/banners'
 import { CATS, COSMETICS, RARITY, byId } from '../lib/cosmetics'
 import { useStore } from '../lib/loadout'
-import { unlinkDiscord, useIdentity } from '../lib/identity'
+import { useIdentity } from '../lib/identity'
+import { openSignInDialog } from '../lib/pvauth'
 import { MAX_DAY, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
 import { ago, averageMs, fmtMs, fmtPlay, useStats } from '../lib/stats'
 import { useNocturne } from '../lib/prefs'
@@ -39,7 +38,6 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
   const stats = useStats(account?.id ?? null)
   const skin = useSkin(account)
   const [yaw, setYaw] = useState(-18)
-  const [sure, setSure] = useState(false)
 
   if (!account) {
     return (
@@ -48,7 +46,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
       </div>)
   }
 
-  const open = idn.access === 'premium' || idn.access === 'linked'
+  const open = idn.access === 'account'
   const total = profiles.reduce((a, x) => a + (x.playSeconds ?? 0), 0)
   const recent = [...profiles].filter(x => !!x.lastPlayed).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? ''))[0]
   const top = [...profiles].filter(x => (x.playSeconds ?? 0) > 0).sort((a, b) => (b.playSeconds ?? 0) - (a.playSeconds ?? 0)).slice(0, 5)
@@ -62,7 +60,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
   const rw = rewardStatus(rewards, Math.max(now, Date.now() - 1500))
   const offline = account.type === 'offline'
   const copy = () => { void navigator.clipboard?.writeText(dashed(account.uuid)).then(() => toast('UUID copied'), () => toast('Could not copy')) }
-  const holder = idn.access === 'premium' && !idn.discord ? 'Your Microsoft account' : idn.access === 'premium' ? `Discord account ${idn.discord?.globalName ?? idn.discord?.username ?? ''}` : idn.access === 'linked' ? `Discord account ${idn.discord?.globalName ?? idn.discord?.username ?? ''}` : 'Nothing: link Discord to unlock'
+  const holder = idn.access === 'account' ? `PvpRac account ${idn.pv?.name ?? ''}` : 'Nothing yet: sign in to PvpRac'
 
   return (
     <div className="page ppg">
@@ -76,7 +74,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
           <h1>{account.name}</h1>
           <div className="pp-badges">
             <span className="pp-b"><ShieldCheck size={14} />{offline ? 'Offline account' : 'Microsoft account'}</span>
-            <span className={`pp-b${idn.discord ? ' ok' : ''}`}><Globe size={14} />{idn.discord ? `Discord: ${idn.discord.globalName ?? idn.discord.username}` : 'Discord not linked'}</span>
+            <span className={`pp-b${idn.pv ? ' ok' : ''}`}><Globe size={14} />{idn.pv ? `PvpRac: ${idn.pv.name}` : 'Not signed in to PvpRac'}</span>
             <span className="pp-b"><Clock size={14} />Using PvpRac since {new Date(stats.since).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
           </div>
           <div className="pp-uuid"><span>UUID</span><code>{dashed(account.uuid)}</code><button type="button" className="nb sqs" aria-label="Copy UUID" title="Copy UUID" onClick={copy}><Copy size={14} /></button></div>
@@ -89,7 +87,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
         <div className="pp-bal">
           {open
             ? <button type="button" className="coinpill" title="Open Rewards" aria-label={`${st.coins.toLocaleString()} coins, open Rewards`} onClick={() => onPage('rewards')}><Coin size={28} /><span>{st.coins.toLocaleString()}</span></button>
-            : <button type="button" className="coinpill link" title="Open Rewards" onClick={() => onPage('rewards')}><Lock size={18} /><span>Link Discord</span></button>}
+            : <button type="button" className="coinpill link" title="Open Rewards" onClick={() => onPage('rewards')}><Lock size={18} /><span>Sign in</span></button>}
         </div>
       </section>
 
@@ -167,23 +165,16 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
             <div><dt>Account type</dt><dd>{offline ? 'Offline (cracked)' : 'Microsoft (premium)'}</dd></div>
             <div><dt>Player name</dt><dd>{account.name}</dd></div>
             <div><dt>Items and coins belong to</dt><dd>{holder}</dd></div>
-            <div><dt>Discord</dt>
-              <dd>{idn.discord
-                ? <span className="pp-dd">{idn.discord.globalName ?? idn.discord.username} <small>@{idn.discord.username}</small>
-                  <Btn className="pp-sm" onClick={() => setSure(true)}>Unlink</Btn></span>
-                : <span className="pp-dd">Not linked <LinkButton account={account} className="pp-sm" /></span>}</dd></div>
+            <div><dt>PvpRac account</dt>
+              <dd>{idn.pv
+                ? <span className="pp-dd">{idn.pv.name} <small>{idn.pv.email}</small>{idn.access !== 'account' && idn.why === 'other-ign' && <small> · linked to {idn.boundName}</small>}</span>
+                : <span className="pp-dd">Not signed in <Btn className="pp-sm" onClick={openSignInDialog}>Sign in</Btn></span>}</dd></div>
           </dl>
-          <p className="pp-note"><Lock size={13} /> {offline
-            ? (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and rewards off this account; they stay with the Discord account.' : 'This is an offline account, so coins and cosmetics stay locked until a Discord account is linked.')
-            : (idn.discord ? 'Everything is saved by this Discord id. Unlinking takes the coins, cosmetics and rewards off this account; they stay with the Discord account.' : 'Linking Discord moves this account’s coins, cosmetics and quests to your Discord id, so they follow that Discord account.')}</p>
+          <p className="pp-note"><Lock size={13} /> {idn.pv
+            ? 'Your coins, cosmetics and rewards are saved on your PvpRac account. It is linked to one Minecraft name at a time; use the PvpRac account button at the top to transfer it to another name.'
+            : 'Sign in to PvpRac to keep coins, cosmetics and rewards. They are saved on the account, not on the Minecraft name.'}</p>
         </section>
       </div>
-      {sure && account && (
-        <ConfirmDialog title="Are you sure you want to unlink?" icon={<Globe size={26} />} confirmLabel="Yes, unlink" cancelLabel="No, keep it" onCancel={() => setSure(false)}
-          onConfirm={() => { unlinkDiscord(account.id); setSure(false); toast('Discord unlinked') }}
-          subject={<><Globe size={16} /><b>{idn.discord?.globalName ?? idn.discord?.username}</b><small>@{idn.discord?.username}</small></>}>
-          <p>{account.name} will lose its coins, cosmetics and quest progress. They stay saved under this Discord account and come back as soon as it is linked again.</p>
-        </ConfirmDialog>)}
       <p className="pp-fine">Launch and session numbers count from when this account first used PvpRac 0.9.5 or newer. Play time comes from the launcher’s own per-version record. Everything is stored on this PC until PvpRac servers launch.</p>
     </div>
   )

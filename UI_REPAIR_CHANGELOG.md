@@ -102,6 +102,15 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.19 - PvpRac account owns your coins; friends by UID; sign-in fixes
+- **Coins, cosmetics and rewards live on your PvpRac account**, not on the Minecraft name. Without a PvpRac account the Store, Rewards and Wardrobe ask you to sign in. Whatever a name already had (its Microsoft id, or an old Discord link) moves to the account the first time you sign in on it.
+- **One IGN per PvpRac account.** The account is linked to one Minecraft name at a time. On another name it is locked with a **Transfer to this IGN** button (also in the PvpRac account window, which lists your names and shows which one is linked). A name can belong to only one PvpRac account on this PC. It is kept on this PC, since there is no server yet.
+- **Discord link removed** from the Profile page (the PvpRac account replaces it).
+- **Friends by UID**: paste a friend's UID (the Minecraft UUID on their Profile page; your own is shown and copyable at the top of the Social window). Premium players show their real name and skin from Mojang. Offline players are added by UID plus their name (checked against the UID). Saved on this PC.
+- **Plain text** instead of the lettering picture in the top bar, Settings title and sign-in window; the sign-in window shows the PvpRac logo.
+- **Animation options removed** from Settings and from Customize Home.
+- **Sign-in**: a fixed return port (53682-53691) so the exact return address can be allowed in Supabase, a **Copy link** / **Open again** / **Cancel** row while the browser is open (for people who close the tab), and clearer errors.
+
 ## 0.9.18 - Friends, account button, wordmark, rounder Home buttons
 - **Home buttons** are fully curved pills with a clear gap under the Last played card, and a new **Friends** button sits below them. The scene is a little shorter (400px) to make room. The customize pencil is the same grey as the other buttons, a square with a small curve.
 - **Friends / Social window** (Chats and Friends tabs, search, + to add by Minecraft name, remove, make bigger, minus to close). It opens from the Friends button on Home. Friends are saved on this device only until PvpRac servers launch; Chats says that chat is not live yet.

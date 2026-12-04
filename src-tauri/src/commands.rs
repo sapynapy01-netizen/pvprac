@@ -231,6 +231,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         // ---- PvpRac account sign-in (Supabase, PKCE)
         "pvauth:start" => ok(pvauth::start().await?),
         "pvauth:wait" => ok(pvauth::wait().await?),
+        "mc:lookup" => ok(pvauth::mc_lookup(&s(a, 0), &s(a, 1)).await?),
         "pvauth:cancel" => { pvauth::cancel(); Ok(Value::Null) }
         "pvauth:exchange" => ok(pvauth::exchange(&s(a, 0), &s(a, 1), &s(a, 2), &s(a, 3)).await?),
         "shell:openExternal" => { let u = s(a, 0); if u.starts_with("https://") { let _ = app.opener().open_url(u, None::<&str>); } Ok(Value::Null) }
