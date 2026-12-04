@@ -115,7 +115,60 @@ impl Arch {
 }
 fn read_entry(z: &mut Arch, name: &str, max: u64) -> Option<Vec<u8>> { z.read(name, max) }
 
+/// What the compiled code of a jar contains, read from the constant pool of its class files. Strings and library calls survive renaming, so this still
+/// works on obfuscated jars, where class names are only "a", "b", "c".
+#[derive(Default)]
+struct Code { instr: bool, define: bool, native: bool, proc: bool, modules: HashSet<&'static str> }
+fn be16(b: &[u8], p: usize) -> Option<usize> { Some(u16::from_be_bytes(b.get(p..p + 2)?.try_into().ok()?) as usize) }
+fn read_pool(b: &[u8], out: &mut Code) -> Option<()> {
+    if b.get(0..4)? != [0xCA, 0xFE, 0xBA, 0xBE] { return None; }
+    let n = be16(b, 8)?;
+    let (mut i, mut k) = (10usize, 1usize);
+    while k < n {
+        match *b.get(i)? {
+            1 => {
+                let l = be16(b, i + 1)?;
+                let t = b.get(i + 3..i + 3 + l)?;
+                match t {
+                    b"java/lang/instrument/Instrumentation" => out.instr = true,
+                    b"defineClass" => out.define = true,
+                    b"java/lang/ProcessBuilder" => out.proc = true,
+                    _ if t.starts_with(b"com/sun/jna/") => out.native = true,
+                    _ => {}
+                }
+                // A short plain string that is exactly a combat-module name ("Kill Aura", "KillAura", "kill_aura").
+                if t.len() <= 24 && !t.iter().any(|c| b"/.();[<".contains(c)) {
+                    let norm: String = t.iter().filter(|c| c.is_ascii_alphabetic()).map(|c| c.to_ascii_lowercase() as char).collect();
+                    if let Some(m) = TOKENS.iter().find(|m| **m == norm) { out.modules.insert(*m); }
+                }
+                i += 3 + l;
+            }
+            3 | 4 | 9 | 10 | 11 | 12 | 17 | 18 => i += 5,
+            5 | 6 => { i += 9; k += 1; }
+            7 | 8 | 16 | 19 | 20 => i += 3,
+            15 => i += 4,
+            _ => return None,
+        }
+        k += 1;
+    }
+    Some(())
+}
+/// Reads the class files of the jar (a limited amount, so a huge jar cannot stall a launch).
+fn read_code(z: &mut Arch, classes: &[&str]) -> Code {
+    let mut out = Code::default();
+    let mut budget: u64 = 24 * 1024 * 1024;
+    for n in classes.iter().take(6000) {
+        if budget == 0 { break; }
+        if let Some(b) = z.read(n, 2 * 1024 * 1024) { budget = budget.saturating_sub(b.len() as u64); let _ = read_pool(&b, &mut out); }
+    }
+    out
+}
+
 /// Judges one jar. `None` when it cannot be read as a zip (the game will refuse it by itself).
+#[derive(Default)]
+struct Ev { score: u32, why: Vec<String> }
+impl Ev { fn add(&mut self, pts: u32, text: String) { self.score += pts; self.why.push(text); } }
+
 pub fn scan_jar(path: &Path) -> Option<Finding> {
     let file = path.file_name()?.to_string_lossy().to_string();
     let ex = extra();
@@ -125,29 +178,27 @@ pub fn scan_jar(path: &Path) -> Option<Finding> {
         let head = fs::read(path).ok().map(|b| b.starts_with(b"PK")).unwrap_or(false);
         return head.then(|| Finding { file: file.clone(), title: file.trim_end_matches(".jar").to_string(), score: 40, cheat: false, reasons: vec!["Its archive is damaged in a way that blocks scanning.".into()] });
     };
-    let mut score = 0u32;
-    let mut why: Vec<String> = Vec::new();
-    let mut add = |pts: u32, text: String| { score += pts; why.push(text); };
+    let mut ev = Ev::default();
 
 
     let fm: Value = read_entry(&mut z, "fabric.mod.json", 256 * 1024).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
     let id = fm["id"].as_str().unwrap_or("").to_lowercase();
     let title = fm["name"].as_str().filter(|n| !n.trim().is_empty()).map(|n| n.to_string()).unwrap_or_else(|| file.trim_end_matches(".jar").to_string());
 
-    if !id.is_empty() && (IDS.contains(&id.as_str()) || ex.ids.contains(&id)) { add(100, format!("It is the cheat client \"{title}\".")); }
+    if !id.is_empty() && (IDS.contains(&id.as_str()) || ex.ids.contains(&id)) { ev.add(100, format!("It is the cheat client \"{title}\".")); }
     let lower: Vec<String> = entries.iter().map(|(n, _)| n.to_lowercase()).collect();
     if lower.iter().any(|n| PACKAGES.iter().any(|p| n.starts_with(p)) || ex.packages.iter().any(|p| n.starts_with(p.as_str()))) {
-        add(100, "It contains the code of a known cheat client.".into());
+        ev.add(100, "It contains the code of a known cheat client.".into());
     }
     if !ex.sha.is_empty() {
-        if let Ok(bytes) = fs::read(path) { if ex.sha.contains(&format!("{:x}", Sha256::digest(&bytes))) { add(100, "This exact file is on the cheat list.".into()); } }
+        if let Ok(bytes) = fs::read(path) { if ex.sha.contains(&format!("{:x}", Sha256::digest(&bytes))) { ev.add(100, "This exact file is on the cheat list.".into()); } }
     }
 
     // A Java agent can change the game from the outside. Normal mods never ship one.
     if let Some(mf) = read_entry(&mut z, "META-INF/MANIFEST.MF", 64 * 1024) {
         let mf = String::from_utf8_lossy(&mf).to_lowercase();
         if mf.lines().any(|l| l.starts_with("premain-class:") || l.starts_with("agent-class:") || l.starts_with("launcher-agent-class:")) {
-            add(45, "It starts as a Java agent, which can rewrite the game from outside.".into());
+            ev.add(45, "It starts as a Java agent, which can rewrite the game from outside.".into());
         }
     }
 
@@ -155,11 +206,11 @@ pub fn scan_jar(path: &Path) -> Option<Finding> {
     let classes: Vec<&str> = entries.iter().map(|(n, _)| n.as_str()).filter(|n| n.ends_with(".class")).collect();
     let bases: Vec<String> = classes.iter().filter_map(|n| n.rsplit('/').next()).filter(|b| !b.contains('$')).map(|b| b.trim_end_matches(".class").to_lowercase()).collect();
     let toks: Vec<&str> = TOKENS.iter().copied().filter(|t| bases.iter().any(|b| b.contains(t))).collect();
-    if toks.len() >= 3 { add(60, format!("It contains combat cheat modules ({}).", toks.iter().take(5).copied().collect::<Vec<_>>().join(", "))); }
-    else if toks.len() == 2 { add(40, format!("It contains combat cheat modules ({}).", toks.join(", "))); }
-    if bases.iter().any(|b| b == "clickgui") { add(if toks.is_empty() { 10 } else { 20 }, "It has a cheat-client menu (ClickGUI).".into()); }
-    if bases.iter().any(|b| matches!(b.as_str(), "modmanager" | "modulemanager" | "hacklist" | "hackmanager")) { add(10, "It has a module manager like a cheat client.".into()); }
-    if fm["custom"]["modmenu"]["hidden"].as_bool() == Some(true) { add(15, "It hides itself from the mod list.".into()); }
+    if toks.len() >= 3 { ev.add(60, format!("It contains combat cheat modules ({}).", toks.iter().take(5).copied().collect::<Vec<_>>().join(", "))); }
+    else if toks.len() == 2 { ev.add(40, format!("It contains combat cheat modules ({}).", toks.join(", "))); }
+    if bases.iter().any(|b| b == "clickgui") { ev.add(if toks.is_empty() { 10 } else { 20 }, "It has a cheat-client menu (ClickGUI).".into()); }
+    if bases.iter().any(|b| matches!(b.as_str(), "modmanager" | "modulemanager" | "hacklist" | "hackmanager")) { ev.add(10, "It has a module manager like a cheat client.".into()); }
+    if fm["custom"]["modmenu"]["hidden"].as_bool() == Some(true) { ev.add(15, "It hides itself from the mod list.".into()); }
 
     // A loader/dropper: big files with random-looking bytes and class names like "a", "b", "c".
     let mut blobs = 0u32;
@@ -171,11 +222,18 @@ pub fn scan_jar(path: &Path) -> Option<Finding> {
             if entropy(&head) >= 7.9 { blobs += 1; }
         }
     }
-    if blobs >= 2 { add(35, format!("It carries {blobs} scrambled files that look like a hidden payload.")); }
+    if blobs >= 2 { ev.add(35, format!("It carries {blobs} scrambled files that look like a hidden payload.")); }
+    // The code itself, not the names around it (skipped when the jar is already known).
+    if ev.score < CHEAT_AT && !classes.is_empty() {
+        let code = read_code(&mut z, &classes);
+        if code.instr && (code.define || code.native || code.proc) { ev.add(50, "Its code installs itself as a Java agent and loads or runs other code.".into()); }
+        if code.modules.len() >= 8 { ev.add(40, format!("Its code lists {} combat cheat modules by name.", code.modules.len())); }
+    }
+    // Obfuscated class names are normal for many legitimate mods, so they only back up other evidence and never decide alone.
     let short = bases.iter().filter(|b| b.len() <= 2).count();
-    if bases.len() >= 5 && short * 10 >= bases.len() * 6 { add(20, "Its classes are named a, b, c ... to hide what they do.".into()); }
+    if ev.score >= WARN_AT && bases.len() >= 5 && short * 10 >= bases.len() * 6 { ev.add(20, "Its classes are named a, b, c ... to hide what they do.".into()); }
 
-    Some(Finding { file, title, score, cheat: score >= CHEAT_AT, reasons: why }).filter(|f| f.score >= WARN_AT)
+    Some(Finding { file, title, score: ev.score, cheat: ev.score >= CHEAT_AT, reasons: ev.why }).filter(|f| f.score >= WARN_AT)
 }
 
 type Key = (u64, Option<SystemTime>);
@@ -230,6 +288,33 @@ mod tests {
 
     const WEIRD: &[u8] = &[80,75,3,4,20,0,8,8,8,0,0,0,33,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,13,0,77,69,84,65,45,73,78,70,47,77,65,78,73,70,69,83,84,46,77,70,85,84,9,0,6,192,72,175,86,192,72,175,86,243,77,204,203,76,75,45,46,209,13,75,45,42,206,204,207,179,82,48,212,51,224,229,10,40,74,205,77,204,204,211,117,206,73,44,46,182,82,72,212,75,226,229,226,229,2,0,80,75,7,8,217,107,29,42,47,0,0,0,45,0,0,0,80,75,3,4,20,0,8,8,8,0,0,0,33,0,0,0,0,0,0,0,0,0,0,0,0,0,15,0,13,0,102,97,98,114,105,99,46,109,111,100,46,106,115,111,110,85,84,9,0,6,192,72,175,86,192,72,175,86,171,86,202,76,81,178,82,74,73,81,170,5,0,80,75,7,8,27,22,19,109,13,0,0,0,11,0,0,0,80,75,1,2,20,0,20,0,8,8,8,0,0,0,33,0,217,107,29,42,47,0,0,0,45,0,0,0,20,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,77,69,84,65,45,73,78,70,47,77,65,78,73,70,69,83,84,46,77,70,85,84,1,0,6,80,75,1,2,20,0,20,0,8,8,8,0,0,0,33,0,27,22,19,109,13,0,0,0,11,0,0,0,15,0,5,0,0,0,0,0,0,0,0,0,0,0,126,0,0,0,102,97,98,114,105,99,46,109,111,100,46,106,115,111,110,85,84,1,0,6,80,75,5,6,0,0,0,0,2,0,2,0,137,0,0,0,213,0,0,0,0,0];
 
+
+    fn class_with(strings: &[&str]) -> Vec<u8> {
+        let mut b = vec![0xCA, 0xFE, 0xBA, 0xBE, 0, 0, 0, 52];
+        b.extend_from_slice(&((strings.len() + 1) as u16).to_be_bytes());
+        for t in strings { b.push(1); b.extend_from_slice(&(t.len() as u16).to_be_bytes()); b.extend_from_slice(t.as_bytes()); }
+        b
+    }
+    #[test]
+    fn obfuscated_loader_is_found_by_its_code() {
+        let c = class_with(&["java/lang/instrument/Instrumentation", "defineClass", "java/lang/ProcessBuilder"]);
+        let p = jar("e.jar", &[("a/a.class", &c), ("a/b.class", &c)]);
+        let f = scan_jar(&p).unwrap();
+        assert!(f.score >= 50, "{:?}", f);
+    }
+    #[test]
+    fn module_names_in_code_are_found_even_when_classes_are_renamed() {
+        let names = ["KillAura", "Trigger Bot", "aim_assist", "AutoCrystal", "AutoTotem", "Criticals", "Scaffold", "NoFall"];
+        let c = class_with(&names);
+        let p = jar("f.jar", &[("a/a.class", &c), ("a/ClickGui.class", &c), ("fabric.mod.json", br#"{"id":"zz","custom":{"modmenu":{"hidden":true}}}"#)]);
+        assert!(scan_jar(&p).unwrap().cheat);
+    }
+    #[test]
+    fn a_few_names_in_code_do_not_flag_an_anticheat_mod() {
+        let c = class_with(&["KillAura", "AutoClicker", "Aimbot"]);
+        let p = jar("g.jar", &[("a/a.class", &c), ("a/b.class", &c), ("a/c.class", &c), ("a/d.class", &c), ("a/e.class", &c)]);
+        assert!(scan_jar(&p).is_none());
+    }
     #[test]
     fn tolerant_reader_opens_archives_with_odd_extra_fields() {
         let p = std::env::temp_dir().join(format!("pvprac-modscan-{}-weird.jar", std::process::id()));

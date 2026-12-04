@@ -102,6 +102,10 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.12 - scanner reads the code, not only the names
+- The mod scanner now reads the compiled code of each jar (strings and library calls in its class files). Obfuscated cheats and loaders are found by what they do (Java-agent plus class-loading, a list of combat module names), not by what their classes are called.
+- Obfuscated class names alone no longer count against a mod; they only back up other evidence.
+
 ## 0.9.11 - scanner reads jars the way Java does
 - The mod scanner could not open some jars (made with odd extra fields in the zip header, which Java accepts) and skipped them, so a loader like Doomsday slipped through. It now falls back to a tolerant reader that follows the central directory like the JVM, and reports a file that starts like a zip but cannot be read at all.
 
