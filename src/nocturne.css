@@ -1692,3 +1692,6 @@ input.cp-vol{flex:none;width:96px}
 .mini-act .mini-play,.mini-act .mini-play:disabled{background:#303030;border:1px solid #525252;color:#fff;opacity:1}
 .mini-act .mini-play:not(:disabled):hover{background:#3b3b3b;border-color:#6b6b6b;transform:none}
 .hn-dot{background:#d4d4d4!important;box-shadow:0 0 10px rgba(255,255,255,.35)!important}
+/* the scene is a little shorter, so the Last played card and buttons sit closer to it */
+.page.home .homemain .hero{flex:0 1 auto;height:min(430px,54vh);min-height:260px}
+@media(max-height:719px){.page.home .homemain .hero{flex:1 1 0;height:auto}}
