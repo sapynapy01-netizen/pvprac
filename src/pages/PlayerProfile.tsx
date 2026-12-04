@@ -132,7 +132,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
         <section className="pp-card" aria-label="Wardrobe">
           <header><h2>Wardrobe</h2><small>{open ? `${st.owned.length} of ${COSMETICS.length} cosmetics owned` : 'Locked'}</small></header>
           {!open
-            ? <div className="pp-none lock"><Lock size={22} /><span>Offline accounts keep cosmetics on a linked Discord account.</span><LinkButton account={account} /></div>
+            ? <div className="pp-none lock"><Lock size={22} /><span>{idn.why === 'other-ign' ? `Your PvpRac account is linked to ${idn.boundName}. Transfer it to this name to use cosmetics here.` : 'Cosmetics are saved on your PvpRac account. Sign in to use them.'}</span><Btn v="primary" onClick={idn.why === 'other-ign' ? () => onPage('wardrobe') : openSignInDialog}>{idn.why === 'other-ign' ? 'Open Wardrobe' : 'Sign in'}</Btn></div>
             : <>
               <div className="pp-own"><i><u style={{ width: `${(st.owned.length / COSMETICS.length) * 100}%` }} /></i></div>
               {equipped.length === 0
@@ -147,7 +147,7 @@ export function PlayerProfile({ account, profiles, onPage, onOpenProfile }: { ac
         <section className="pp-card" aria-label="Coins and rewards">
           <header><h2>Coins &amp; rewards</h2><small>{open ? (rw.ready ? 'Reward ready' : `Next in ${fmtWait(rw.waitMs)}`) : 'Locked'}</small></header>
           {!open
-            ? <div className="pp-none lock"><Lock size={22} /><span>Coins and rewards unlock when a Discord account is linked.</span><LinkButton account={account} /></div>
+            ? <div className="pp-none lock"><Lock size={22} /><span>{idn.why === 'other-ign' ? `Your PvpRac account is linked to ${idn.boundName}. Transfer it to this name to use coins here.` : 'Coins and rewards are saved on your PvpRac account. Sign in to use them.'}</span><Btn v="primary" onClick={idn.why === 'other-ign' ? () => onPage('store') : openSignInDialog}>{idn.why === 'other-ign' ? 'Open Store' : 'Sign in'}</Btn></div>
             : <>
               <div className="pp-coins"><Coin size={34} /><b>{st.coins.toLocaleString()}</b><small>coins</small></div>
               <div className="pp-streak">
