@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Head } from '../components/Head'
 import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/types'
 import { Btn } from '../components/N'
-import { ChevronDown, Clock, Lock, Play } from 'lucide-react'
-import { PlayButton, isBusy } from '../components/PlayButton'
+import { Clock, Newspaper } from 'lucide-react'
+import { PlayButton } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { Banner } from '../components/Banner'
 import { useStore } from '../lib/loadout'
-import { useIdentity } from '../lib/identity'
+import { useNews, SHOW_NEWS } from '../lib/news'
 import { Icon } from '../components/Icon'
-import { Coin } from '../components/Coin'
 import { HomeBg } from '../components/HomeBg'
 import { useStoredBg } from '../lib/homebg'
 import { NModel } from '../components/NModel'
@@ -65,7 +64,7 @@ export function Home(p: {
   const animatedUrl = useStoredBg('animated', n.hasAnimated, n.bgRev)
   const skin = useSkin(p.account)
   const store = useStore()
-  const idn = useIdentity()
+  const { news } = useNews()
   const equipped = store.equipped
   const [yaw, setYaw] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -73,25 +72,15 @@ export function Home(p: {
   const heroRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = heroRef.current; if (!el) return
-    const set = () => el.style.setProperty('--s', String(Math.max(0.6, Math.min(1.45, (el.clientHeight - 135) / 255))))
+    const set = () => el.style.setProperty('--s', String(Math.max(0.62, Math.min(1.5, (el.clientHeight - 70) / 255))))
     set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect()
   }, [])
 
-  const [menu, setMenu] = useState(false)
-  const launchRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!menu) return
-    const down = (e: MouseEvent) => { if (!launchRef.current?.contains(e.target as Node)) setMenu(false) }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false) }
-    document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
-  }, [menu])
-
   const sel = p.profiles.find(x => x.id === p.selected) ?? p.profiles[0] ?? null
-  // The selected version is the Play dock in the hero; below it sits the one version that was played last.
+  // The card under the scene is the version played last (or, before anything was played, the selected one). Its Play button launches it.
   const last = [...p.profiles].filter(x => x.lastPlayed).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? ''))[0] ?? null
-  const selState = sel ? p.states[sel.id] : undefined
-  const selRunning = selState?.stage === 'running'
+  const feat = last ?? sel
+  const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
   return (
     <div className="page home">
       <div className="homegrid fill">
@@ -101,56 +90,46 @@ export function Home(p: {
             <div className="fog" />
             <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation={poseAnimation(n.pose)} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             {p.account && <button type="button" className="nametag" title="Open your profile" aria-label={`${p.account.name}, open your profile`} onClick={p.onProfile}><b>{p.account.name}</b></button>}
-            <div className="homebar">
-          {idn.access === 'locked' && <button type="button" className="coinpill link" title="Link Discord to unlock coins and cosmetics" aria-label="Link Discord to unlock coins" onClick={p.onRewards}><Lock size={18} /><span>Link Discord</span></button>}
-          {(idn.access === 'premium' || idn.access === 'linked') && <button type="button" className="coinpill" title="Open Rewards" aria-label={`${store.coins.toLocaleString()} coins, open Rewards`} onClick={p.onRewards}><Coin size={28} /><span>{store.coins.toLocaleString()}</span></button>}
-            </div>
             <Btn v="ghost" className="sq heroedit" aria-label="Customize Home" title="Customize Home" onClick={() => setEditing(true)}><Icon name="pencil" /></Btn>
-            <div className="hero-bottom" ref={launchRef}>
-              {sel
-                ? <>
-                    <div className="launch" aria-label={`Selected version: ${sel.name}`}>
-                      <PlayButton state={selState} onClick={() => p.onLaunch(sel.id)} className="launch-btn" label={`Play ${sel.name}`} idleText="Play" sub={sel.name === profileSubtitle(sel) ? sel.name : `${sel.name} · ${profileSubtitle(sel)}`} />
-                      <button type="button" className="launch-sw" aria-label="Choose a version" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu(m => !m)}><ChevronDown size={20} /></button>
-                      {selRunning && <Btn v="primary" className="launch-stop" aria-label={`Stop ${sel.name}`} onClick={() => void window.api.game.kill(sel.id)}>■ Stop</Btn>}
-                      <Btn className="sq launch-set" aria-label={`${sel.name} settings`} title="Version settings" onClick={() => p.onOpenProfile(sel.id)}><Icon name="settings" /></Btn>
-                      {menu && (
-                        <div className="vmenu" role="listbox" aria-label="Versions">
-                          {p.profiles.map(pr => (
-                            <button key={pr.id} type="button" role="option" aria-selected={pr.id === sel.id} className={pr.id === sel.id ? 'on' : ''} onClick={() => { p.onSelect(pr.id); setMenu(false) }}>
-                              <ProfileIcon profile={pr} size={26} />
-                              <span><b>{pr.name}</b><small>{profileSubtitle(pr)}</small></span>
-                              {pr.id === sel.id && <Icon name="check" />}
-                            </button>))}
-                          <button type="button" className="vmenu-new" onClick={() => { setMenu(false); p.onNew() }}><Icon name="plus" /> New version</button>
-                        </div>)}
-                    </div>
-                  </>
-                : <div className="launch"><Btn v="primary" className="big" onClick={p.account ? p.onNew : p.onAddAccount}>{p.account ? <><Icon name="plus" /> Create your first version</> : 'Add account'}</Btn></div>}
-            </div>
           </div>
 
           <div className="spread sectionhead vhead"><h2><Clock size={16} aria-hidden="true" /> Last played</h2></div>
-          {last
-            ? <div className="minis one">{[last].map(pr => {
+          {feat
+            ? <div className="minis one">{[feat].map(pr => {
               const st = p.states[pr.id]; const run = st?.stage === 'running'
               return (
                 <div key={pr.id} className={`mini${run ? ' live' : ''}`}>
                   <span className="mini-art" aria-hidden="true"><Banner mc={pr.mcVersion} /></span>
                   <button type="button" className="mini-open" aria-label={`Open ${pr.name}`} onClick={() => p.onOpenProfile(pr.id)}>
-                    <ProfileIcon profile={pr} size={48} tilt={-8} />
+                    <ProfileIcon profile={pr} size={72} tilt={-8} />
                     <span className="mini-txt"><b>{pr.name}</b><small>{run ? 'Running now' : [profileSubtitle(pr), pr.lastPlayed ? timeAgo(pr.lastPlayed) : 'not played yet'].join(' · ')}</small></span>
                   </button>
-                  <button type="button" className="mini-play" disabled={isBusy(st) && !run} aria-label={run ? `Launch another instance of ${pr.name}` : `Play ${pr.name}`} title={run ? 'Launch another' : isBusy(st) ? 'Starting' : 'Play'} onClick={() => p.onLaunch(pr.id)}>{isBusy(st) && !run ? <span className="mini-pct">{st?.progress == null ? '…' : `${Math.round(st.progress * 100)}%`}</span> : <><Play size={15} fill="currentColor" /> Play</>}</button>
+                  <span className="mini-act">
+                    <PlayButton state={st} onClick={() => p.onLaunch(pr.id)} className="mini-play" label={`Play ${pr.name}`} idleText="Play" />
+                    {run && <Btn className="mini-stop" aria-label={`Stop ${pr.name}`} onClick={() => void window.api.game.kill(pr.id)}>■ Stop</Btn>}
+                    <Btn className="sq mini-set" aria-label={`${pr.name} settings`} title="Version settings" onClick={() => p.onOpenProfile(pr.id)}><Icon name="settings" /></Btn>
+                  </span>
                 </div>)
             })}</div>
-            : <div className="minis-empty">The version you play last will show up here.</div>}
+            : <div className="minis-empty">{p.account ? 'Create your first version and it will show up here.' : 'Add an account to begin.'}</div>}
           <div className="actions homebtns">
             <Btn onClick={p.onAll}><Icon name="versions" /> Manage all versions</Btn>
             <Btn v="primary" onClick={p.onNew}><Icon name="plus" /> New version</Btn>
             <Btn onClick={p.onMods}><Icon name="mods" /> Add mods</Btn>
           </div>
         </div>
+        <aside className="homenews" aria-label="Latest news">
+          <header><h2><span className="hn-dot" aria-hidden="true" /> Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></header>
+          {items.length === 0
+            ? <div className="hn-empty"><span aria-hidden="true"><Newspaper size={22} /></span><b>No news yet</b><small>Announcements from PvpRac will show up here.</small></div>
+            : items.slice(0, 3).map(x => (
+              <button key={x.version} type="button" className="hn-card" onClick={() => x.type === 'release' ? p.onCreateVersion(x.version) : p.onNews()}>
+                {x.image && <span className="hn-bg" style={{ backgroundImage: `url(${x.image})` }} />}
+                <span className={`tag ${x.type === 'release' ? 'red' : ''}`}>{x.type === 'release' ? 'Release' : 'Snapshot'}</span>
+                <b>{x.title.replace(/^Minecraft:? (Java Edition )?/, '')}</b>
+                <small>{timeAgo(x.date)}{x.type === 'release' ? ' · Create this version' : ''}</small>
+              </button>))}
+        </aside>
       </div>
       {editing && <CustomizeHome skinUrl={skin?.dataUrl} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} loadout={equipped} onClose={() => setEditing(false)} />}
     </div>

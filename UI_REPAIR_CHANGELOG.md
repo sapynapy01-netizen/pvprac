@@ -102,6 +102,12 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.17 - Home: scene + news column, tall Last played card
+- **No big Play button in the scene any more** (and no version switcher): the scene is just the character, name tag and the customize pencil, over your cave picture. It is narrower now and leaves room on the right.
+- **Latest news column** on the right (Dawn style). It shows an empty message until PvpRac has its own news; the Mojang feed stays off (`SHOW_NEWS` in `src/lib/news.ts`).
+- **Last played** under the scene is a tall card (like Dawn): big icon, big name, the version and when it was played, a grey Play button (same grey as every other button), a Stop button while the game runs, and the version settings button. Before anything has been played it shows the selected version. Under it: Manage all versions, New version, Add mods.
+- **Coins removed from Home** for now (the balance is on the Rewards and Store pages).
+
 ## 0.9.16 - Home mixed from Fast Client and Dawn, cave banner
 - **Home**: the Play control is a big Launch block right under the character (like Fast Client): a large Play button that shows the version's name, an arrow that opens a list to switch version, and the version settings button (Stop appears while the game runs). Under the scene: **Last played** (one big row, like Dawn's library) and three buttons: Manage all versions, New version, Add mods. Nothing else, so the page stays clean.
 - **Background**: your cave picture (full resolution, high-quality WebP). It drifts very slowly while Animations are on.
