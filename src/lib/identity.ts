@@ -8,7 +8,7 @@ import { getPvUser, subscribePv, type PvUser } from './pvauth'
  *  - An IGN can belong to only one PvpRac account on this PC.
  *  Everything is stored on this device until PvpRac has servers, so this is enforced per PC, not across PCs. */
 export type Access = 'account' | 'locked' | 'none'
-export type Why = 'signin' | 'other-ign' | 'taken' | null
+export type Why = 'signin' | 'other-ign' | 'taken' | 'unlinked' | null
 export interface Identity {
   account: PublicAccount | null; pv: PvUser | null; key: string | null; access: Access; why: Why
   /** The IGN this PvpRac account is linked to. */ boundName: string | null
@@ -17,6 +17,7 @@ export interface Identity {
 
 const NONE: Identity = { account: null, pv: null, key: null, access: 'none', why: null, boundName: null, takenBy: null }
 const BINDS = 'pvprac-ign-v1'
+const RELEASED = 'pvprac-released-v1'   // PvpRac accounts that let go of their Minecraft name on purpose: they are not linked again until they transfer
 const OLD_LINKS = 'pvprac-links-v1'   // 0.9.17 and older: Discord links. Only read once to bring their coins and items along.
 interface Bind { id: string; uuid: string; name: string; by: string }
 type Binds = Record<string, Bind>
@@ -25,6 +26,8 @@ function readBinds(): Binds {
   try { const v = JSON.parse(localStorage.getItem(BINDS) ?? '{}') as unknown; return v && typeof v === 'object' ? v as Binds : {} } catch { return {} }
 }
 let binds: Binds = readBinds()
+const readReleased = (): Record<string, true> => { try { const v = JSON.parse(localStorage.getItem(RELEASED) ?? '{}') as unknown; return v && typeof v === 'object' ? v as Record<string, true> : {} } catch { return {} } }
+const setReleased = (pvId: string, on: boolean) => { const r = readReleased(); if (on) r[pvId] = true; else delete r[pvId]; try { localStorage.setItem(RELEASED, JSON.stringify(r)) } catch { /* storage unavailable */ } }
 let accounts: PublicAccount[] = []
 let selected: PublicAccount | null = null
 let current: Identity = NONE
@@ -57,7 +60,7 @@ function ensureBound() {
     return
   }
   // First sign-in (or its IGN was removed from the launcher): the account takes the selected IGN, unless another PvpRac account already has it.
-  if (ownerOf(selected.id, pv.id)) return
+  if (readReleased()[pv.id] || ownerOf(selected.id, pv.id)) return
   binds = { ...binds, [pv.id]: { id: selected.id, uuid: selected.uuid, name: selected.name, by: pv.name } }; saveBinds()
   bringAlong(pv.id, selected)
 }
@@ -70,7 +73,7 @@ function resolve(account: PublicAccount | null): Identity {
   if (b && b.id === account.id) return { account, pv, key: `pv:${pv.id}`, access: 'account', why: null, boundName: b.name, takenBy: null }
   if (b && accounts.some(a => a.id === b.id)) return { account, pv, key: null, access: 'locked', why: 'other-ign', boundName: accounts.find(a => a.id === b.id)?.name ?? b.name, takenBy: null }
   const o = ownerOf(account.id, pv.id)
-  return { account, pv, key: null, access: 'locked', why: o ? 'taken' : 'signin', boundName: null, takenBy: o ? o[1].by : null }
+  return { account, pv, key: null, access: 'locked', why: o ? 'taken' : 'unlinked', boundName: null, takenBy: o ? o[1].by : null }
 }
 const sig = (i: Identity) => `${i.account?.id}|${i.account?.name}|${i.pv?.id}|${i.key}|${i.access}|${i.why}|${i.boundName}|${i.takenBy}`
 
@@ -108,9 +111,18 @@ export function transferTo(accountId: string): TransferResult {
   const pv = getPvUser(); if (!pv) return 'signin'
   const acc = accounts.find(a => a.id === accountId); if (!acc) return 'noaccount'
   if (ownerOf(acc.id, pv.id)) return 'taken'
-  binds = { ...binds, [pv.id]: { id: acc.id, uuid: acc.uuid, name: acc.name, by: pv.name } }; saveBinds()
+  binds = { ...binds, [pv.id]: { id: acc.id, uuid: acc.uuid, name: acc.name, by: pv.name } }; saveBinds(); setReleased(pv.id, false)
   recompute(); emit()
   return 'ok'
+}
+
+/** "Release claim": the signed-in PvpRac account lets go of its Minecraft name. Its coins and items stay on the account until it is transferred to a name again. */
+export function releaseLink(): boolean {
+  const pv = getPvUser(); if (!pv || !binds[pv.id]) return false
+  const { [pv.id]: _gone, ...rest } = binds; void _gone
+  binds = rest; saveBinds(); setReleased(pv.id, true)
+  recompute(); emit()
+  return true
 }
 
 /** The data that existed before accounts owned their own items (0.9.4 and older) goes to the first account that unlocks, once. */

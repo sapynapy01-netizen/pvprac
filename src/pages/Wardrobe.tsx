@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Plus, Shirt, Flag, Check, Package } from 'lucide-react'
+import { Search, Plus, Shirt, Flag, Check, Package, ArrowLeft } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
 import { Btn, Modal } from '../components/N'
 import { Icon } from '../components/Icon'
@@ -47,12 +47,12 @@ type Eq = Partial<Record<Cat, string>>
 const same = (a: Eq, b: Eq) => CATS.every(c => a[c.id] === b[c.id])
 
 /** Wardrobe: Inventory (equip what you own), Skins, Capes (Microsoft accounts only). One preview, one Save. */
-export function Wardrobe({ account }: { account: PublicAccount | null }) {
+export function Wardrobe({ account, initialTab = 'inv', onBack, backLabel = 'Back to Accounts' }: { account: PublicAccount | null; initialTab?: Tab; onBack?: () => void; backLabel?: string }) {
   const [n, setN] = useNocturne()
   const st = useStore()
   const idn = useIdentity()
   const locked = idn.access === 'locked' || idn.access === 'none'
-  const [tab, setTab] = useState<Tab>('inv')
+  const [tab, setTab] = useState<Tab>(initialTab)
   const [cat, setCat] = useState<Cat | 'all'>('all')
   const [q, setQ] = useState('')
   const [reset, setReset] = useState(0)
@@ -103,7 +103,7 @@ export function Wardrobe({ account }: { account: PublicAccount | null }) {
 
   return (
     <div className="page ward2">
-      <h1 className="wtitle">Wardrobe</h1>
+      <div className="whead"><h1 className="wtitle">Wardrobe</h1>{onBack && <button type="button" className="nb ap-btn wback" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> {backLabel}</button>}</div>
       <div className="wtabs">
         {tabBtn('inv', <Package size={26} />, 'Inventory', 'Manage your cosmetics and active loadout')}
         {tabBtn('skins', <Shirt size={26} />, 'Skins', 'Update and manage your Minecraft skin')}

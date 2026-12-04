@@ -1,143 +1,191 @@
-import { useEffect, useState } from 'react'
-import { Check, LogOut, Plus, Trash2, UserRound, UserPlus, ArrowRightLeft } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowRightLeft, Check, Eraser, Image as ImageIcon, Link2Off, MoreHorizontal, Plus, RefreshCw, Search, Trash2, UserCheck } from 'lucide-react'
 import type { DeviceCodeInfo, PublicAccount } from '@shared/types'
+import { Modal } from '../components/N'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Head } from '../components/Head'
+import { useTransfer } from '../components/TransferConfirm'
 import { toast } from '../lib/toast'
-import { signOut, usePvUser } from '../lib/pvauth'
-import { linkedIgn, takenByOther, transferTo, useIdentity } from '../lib/identity'
+import { usePvUser } from '../lib/pvauth'
+import { linkedIgn, releaseLink, takenByOther, useIdentity } from '../lib/identity'
+import { accountBanner, addedOn } from '../lib/accbanner'
 import { useSkin } from './Home'
 
-/** One account's head, from its own skin (Steve until the skin arrives). */
-function AccHead({ a, size = 44 }: { a: PublicAccount; size?: number }) { const sk = useSkin(a); return <Head skinUrl={sk?.dataUrl} size={size} /> }
 const kind = (a: PublicAccount) => (a.type === 'msa' ? 'Microsoft' : 'Offline')
-const PROVIDER: Record<string, string> = { google: 'Google', discord: 'Discord' }
 const clean = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+const skinArg = (a: PublicAccount) => ({ type: a.type, uuid: a.uuid, name: a.name })
 
-/** Accounts: your PvpRac account (friends, chat, coins, cosmetics) and the Minecraft accounts you play with. */
-export function Accounts({ accounts, selected, onChanged, onSignIn }: { accounts: PublicAccount[]; selected: string | null; onChanged: () => Promise<void>; onSignIn: () => void }) {
+function AccHead({ a, size = 52 }: { a: PublicAccount; size?: number }) { const sk = useSkin(a); return <Head skinUrl={sk?.dataUrl} size={size} /> }
+
+type MenuItem = { id: string; label: string; icon: React.ReactNode; run: () => void; off?: boolean; title?: string }
+
+/** The "..." menu of one account card: opens under its button and closes on a click outside, Escape, scroll or choosing an item. */
+function Menu({ anchor, items, onClose }: { anchor: DOMRect; items: MenuItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) onClose() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose() } }
+    const close = () => onClose()
+    window.addEventListener('mousedown', down, true); window.addEventListener('keydown', key, true); window.addEventListener('resize', close); window.addEventListener('wheel', close, true)
+    ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    return () => { window.removeEventListener('mousedown', down, true); window.removeEventListener('keydown', key, true); window.removeEventListener('resize', close); window.removeEventListener('wheel', close, true) }
+  }, [onClose])
+  const w = 236, h = items.length * 40 + 12
+  const left = Math.max(8, Math.min(innerWidth - w - 8, anchor.right - w))
+  const top = anchor.bottom + 6 + h > innerHeight ? Math.max(8, anchor.top - h - 6) : anchor.bottom + 6
+  return createPortal(
+    <div ref={ref} className="ac-menu" role="menu" aria-label="Account options" style={{ left, top, width: w }}>
+      {items.map(i => (
+        <button key={i.id} type="button" role="menuitem" disabled={i.off} title={i.title} className="ac-mi" onClick={() => { onClose(); i.run() }}>{i.icon}<span>{i.label}</span></button>))}
+    </div>, document.body)
+}
+
+/** Accounts: one card per Minecraft account (pixel background, tilts under the pointer), a search box and an Add account card. */
+export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts: PublicAccount[]; selected: string | null; onChanged: () => Promise<void>; onSkins: (a: PublicAccount) => void }) {
   const pv = usePvUser()
   useIdentity()   // re-render when the link between the PvpRac account and a Minecraft name changes
   const linked = pv ? linkedIgn() : null
-  const [tab, setTab] = useState<'msa' | 'offline'>('msa')
-  const [code, setCode] = useState<DeviceCodeInfo | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [name, setName] = useState('')
+  const added = useMemo(() => addedOn(accounts.map(a => a.id)), [accounts])
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [menu, setMenu] = useState<{ id: string; rect: DOMRect } | null>(null)
   const [removing, setRemoving] = useState<PublicAccount | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
-  const [leaving, setLeaving] = useState(false)
-  useEffect(() => window.api.onDeviceCode(setCode), [])
+  const [releasing, setReleasing] = useState<PublicAccount | null>(null)
+  const { ask, dialog } = useTransfer()
 
-  const addMicrosoft = async () => {
-    setBusy(true); setError(''); setCode(null)
-    try { await window.api.accounts.loginMicrosoft(); await onChanged(); toast('Microsoft account added') }
-    catch (e) { setError(clean(e)) }
-    finally { setBusy(false); setCode(null) }
-  }
-  const cancel = () => { void window.api.accounts.cancelLogin(); setBusy(false); setCode(null) }
-  const addOffline = async () => {
-    setError('')
-    try { await window.api.accounts.addOffline(name); await onChanged(); setName(''); toast('Offline account added') }
-    catch (e) { setError(clean(e)) }
-  }
+  const shown = accounts.filter(a => !q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))
   const use = async (a: PublicAccount) => { await window.api.accounts.select(a.id); await onChanged(); toast(`Playing as ${a.name}`) }
   const doRemove = async () => {
     if (!removing) return
     setRemoveBusy(true)
-    try { await window.api.accounts.remove(removing.id); await onChanged(); toast(`${removing.name} removed`) } catch (e) { setError(clean(e)) }
+    try { await window.api.accounts.remove(removing.id); await onChanged(); toast(`${removing.name} removed`) } catch (e) { toast(clean(e)) }
     setRemoveBusy(false); setRemoving(null)
   }
+  const refreshSkin = async (a: PublicAccount, wipe: boolean) => {
+    try { await window.api.skinForget(skinArg(a), wipe); await window.api.skin(skinArg(a)); toast(wipe ? `Skin cache cleared for ${a.name}` : `Refreshing the skin of ${a.name}…`) } catch (e) { toast(clean(e)) }
+  }
+  const items = (a: PublicAccount): MenuItem[] => {
+    const mine = linked?.id === a.id; const other = pv && !mine ? takenByOther(a.id) : null
+    const list: MenuItem[] = []
+    if (a.id !== selected) list.push({ id: 'use', label: 'Use this account', icon: <UserCheck size={17} />, run: () => void use(a) })
+    if (pv && !mine) list.push({ id: 'transfer', label: 'Transfer to this IGN', icon: <ArrowRightLeft size={17} />, off: !!other, title: other ? 'Another PvpRac account owns this name' : undefined, run: () => ask(a) })
+    list.push({ id: 'refresh', label: 'Refresh skin', icon: <RefreshCw size={17} />, run: () => void refreshSkin(a, false) })
+    list.push({ id: 'cache', label: 'Clear cache', icon: <Eraser size={17} />, run: () => void refreshSkin(a, true) })
+    if (mine) list.push({ id: 'release', label: 'Release claim', icon: <Link2Off size={17} />, run: () => setReleasing(a) })
+    list.push({ id: 'delete', label: 'Delete', icon: <Trash2 size={17} />, run: () => setRemoving(a) })
+    return list
+  }
+  const menuAcc = menu ? accounts.find(a => a.id === menu.id) ?? null : null
 
   return (
-    <div className="page ap">
-      <div className="ap-head"><h1 className="wtitle">Accounts</h1><p>Your PvpRac account and the Minecraft accounts you play with.</p></div>
-
-      <section className="ap-card" aria-label="PvpRac account">
-        <header><h2>PvpRac account</h2><small>Friends, chat, coins and cosmetics</small></header>
-        {pv ? (
-          <div className="ap-me">
-            <span className="ap-av" aria-hidden="true">{pv.name.slice(0, 1).toUpperCase()}</span>
-            <span className="ap-who"><b>{pv.name}</b><small>{pv.email || 'No email shared'} · {PROVIDER[pv.provider] ?? pv.provider}</small></span>
-            <button type="button" className="nb ap-btn" onClick={() => setLeaving(true)}><LogOut size={16} aria-hidden="true" /> Sign out</button>
-          </div>
-        ) : (
-          <div className="ap-me">
-            <span className="ap-av" aria-hidden="true"><UserRound size={22} /></span>
-            <span className="ap-who"><b>You are not signed in</b><small>Create an account with Google or Discord to add friends, chat and keep your coins safe.</small></span>
-            <button type="button" className="nb ap-btn primary" onClick={onSignIn}><UserPlus size={16} aria-hidden="true" /> Sign in or create</button>
-          </div>)}
-        {pv && <p className="ap-note">A PvpRac account works on one Minecraft name at a time. Your coins and cosmetics are on the account. To use it on another name, press <b>Transfer to this IGN</b> below.</p>}
-      </section>
-
-      <section className="ap-card" aria-label="Minecraft accounts">
-        <header><h2>Minecraft accounts</h2><small>{accounts.length === 0 ? 'None yet' : `${accounts.length} on this PC`}</small></header>
-        {accounts.length === 0 && <p className="ap-empty">Add a Microsoft or offline account below to start playing.</p>}
-        <div className="ap-list">
-          {accounts.map(a => {
-            const isSel = a.id === selected; const mine = linked?.id === a.id; const other = pv && !mine ? takenByOther(a.id) : null
-            return (
-              <article key={a.id} className={`ap-acc${isSel ? ' sel' : ''}`}>
+    <div className="page ac">
+      <h1 className="wtitle">Your Accounts</h1>
+      <label className="ac-search"><Search size={18} aria-hidden="true" /><input aria-label="Search accounts" placeholder="Search accounts..." value={q} onChange={e => setQ(e.target.value)} /></label>
+      <div className="ac-grid">
+        {shown.map(a => {
+          const isSel = a.id === selected; const mine = linked?.id === a.id; const other = pv && !mine ? takenByOther(a.id) : null
+          return (
+            <article key={a.id} className={`ac-card${isSel ? ' sel' : ''}`} aria-label={a.name}
+              onPointerMove={e => {
+                const el = e.currentTarget; if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+                const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height
+                el.style.setProperty('--rx', `${((0.5 - py) * 7).toFixed(2)}deg`); el.style.setProperty('--ry', `${((px - 0.5) * 9).toFixed(2)}deg`)
+                el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`); el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`); el.classList.add('hot')
+              }}
+              onPointerLeave={e => { const el = e.currentTarget; el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.classList.remove('hot') }}>
+              <span className="ac-art" aria-hidden="true" style={{ backgroundImage: `url(${accountBanner(a.uuid || a.name)})` }} />
+              <span className="ac-slant" aria-hidden="true" />
+              <span className="ac-glare" aria-hidden="true" />
+              {isSel && <span className="ac-check" role="img" aria-label="Selected account" title="Selected account"><Check size={17} strokeWidth={3} /></span>}
+              <div className="ac-top">
                 <AccHead a={a} />
-                <span className="ap-who">
+                <span className="ac-who">
                   <b>{a.name}</b>
-                  <small>{kind(a)}{other ? ` · belongs to PvpRac account “${other}”` : ''}</small>
-                  <span className="ap-tags">{isSel && <span className="tag"><span className="dot" />Playing</span>}{mine && <span className="tag"><span className="dot" />Linked to PvpRac</span>}</span>
+                  <small>{kind(a)} · Added {new Date(added[a.id] ?? Date.now()).toLocaleDateString()}</small>
+                  {(mine || other) && <small className="ac-link">{mine ? 'Linked to your PvpRac account' : `Belongs to PvpRac account “${other}”`}</small>}
                 </span>
-                <span className="ap-acts">
-                  {!isSel && <button type="button" className="nb ap-btn" onClick={() => void use(a)}><Check size={16} aria-hidden="true" /> Use this account</button>}
-                  {pv && !mine && <button type="button" className="nb ap-btn" disabled={!!other} title={other ? 'Another PvpRac account owns this name' : 'Move your PvpRac account to this name'}
-                    onClick={() => toast(transferTo(a.id) === 'ok' ? `Your PvpRac account now belongs to ${a.name}` : 'Could not transfer this name')}><ArrowRightLeft size={16} aria-hidden="true" /> Transfer to this IGN</button>}
-                  <button type="button" className="nb ap-btn ap-rm" aria-label={`Remove ${a.name}`} onClick={() => setRemoving(a)}><Trash2 size={16} aria-hidden="true" /> Remove</button>
-                </span>
-              </article>)
-          })}
-        </div>
-      </section>
-
-      <section className="ap-card" aria-label="Add a Minecraft account">
-        <header><h2>Add an account</h2><small>Microsoft for online servers, offline for the rest</small></header>
-        <div className="tabs acct-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'msa'} className={`tab ${tab === 'msa' ? 'on' : ''}`} onClick={() => setTab('msa')}>Microsoft</button>
-          <button type="button" role="tab" aria-selected={tab === 'offline'} className={`tab ${tab === 'offline' ? 'on' : ''}`} onClick={() => setTab('offline')}>Offline</button>
-        </div>
-        {tab === 'msa' ? (
-          code ? (
-            <div className="ap-code">
-              <p>Open the page below and enter this code.</p>
-              <div className="ap-codebox">{code.userCode}</div>
-              <div className="ap-row">
-                <button type="button" className="nb ap-btn" onClick={() => window.api.openExternal(code.verificationUri)}>Open {code.verificationUri.replace('https://', '')}</button>
-                <button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button>
               </div>
-              <small>Waiting for you to finish signing in…</small>
-            </div>
-          ) : busy ? (
-            <div className="ap-code"><p>Finish signing in inside the Microsoft window that just opened.</p><button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button></div>
-          ) : <button type="button" className="nb ap-btn primary ap-wide" onClick={() => void addMicrosoft()}><Plus size={16} aria-hidden="true" /> Sign in with Microsoft</button>
-        ) : (
-          <div className="ap-offline">
-            <div className="ap-row">
-              <input className="ap-input" aria-label="Offline username" placeholder="Username" maxLength={16} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && void addOffline()} />
-              <button type="button" className="nb ap-btn primary" onClick={() => void addOffline()}><Plus size={16} aria-hidden="true" /> Add</button>
-            </div>
-            <small>Offline accounts only work on servers that don't verify accounts, and your skin will not load.</small>
-          </div>)}
-        {error && <p className="ap-error" role="alert">{error}</p>}
-      </section>
+              <div className="ac-bar">
+                <button type="button" className="ac-skins" onClick={() => onSkins(a)}><ImageIcon size={16} aria-hidden="true" /> Skins</button>
+                <button type="button" className="ac-more" aria-label={`Options for ${a.name}`} aria-haspopup="menu" aria-expanded={menu?.id === a.id} onClick={e => setMenu(m => m?.id === a.id ? null : { id: a.id, rect: e.currentTarget.getBoundingClientRect() })}><MoreHorizontal size={18} /></button>
+              </div>
+            </article>)
+        })}
+        <button type="button" className="ac-add" onClick={() => setAdding(true)}><Plus size={34} strokeWidth={1.4} aria-hidden="true" /><span>Add account</span></button>
+      </div>
+      {shown.length === 0 && accounts.length > 0 && <p className="ac-none">No account matches “{q}”.</p>}
+      {accounts.length === 0 && <p className="ac-none">You have no Minecraft account yet. Add a Microsoft or an offline account to start playing.</p>}
 
+      {menu && menuAcc && <Menu anchor={menu.rect} items={items(menuAcc)} onClose={() => setMenu(null)} />}
+      {adding && <AddAccount onClose={() => setAdding(false)} onChanged={onChanged} />}
+      {dialog}
       {removing && (
         <ConfirmDialog title="Are you sure you want to remove this account?" icon={<Trash2 size={26} />} confirmLabel="Yes, remove" cancelLabel="No, keep it" busy={removeBusy}
           onCancel={() => setRemoving(null)} onConfirm={() => void doRemove()}
           subject={<><AccHead a={removing} size={28} /><b>{removing.name}</b><small>{kind(removing)}</small></>}>
           <p>{removing.name} will be taken out of the launcher on this PC.{removing.type === 'msa' ? ' You can sign in with it again at any time.' : ''} Coins and cosmetics are not deleted: they stay saved on your PvpRac account.</p>
         </ConfirmDialog>)}
-      {leaving && pv && (
-        <ConfirmDialog title="Are you sure you want to sign out?" icon={<LogOut size={26} />} confirmLabel="Yes, sign out" cancelLabel="No, stay signed in"
-          onCancel={() => setLeaving(false)} onConfirm={() => { signOut(); setLeaving(false); toast('Signed out of PvpRac') }}
-          subject={<><span className="ap-av sm" aria-hidden="true">{pv.name.slice(0, 1).toUpperCase()}</span><b>{pv.name}</b><small>{PROVIDER[pv.provider] ?? pv.provider}</small></>}>
-          <p>Friends and chat stop until you sign in again. Your coins, cosmetics and friends are kept on your account.</p>
+      {releasing && (
+        <ConfirmDialog title="Release this name from your PvpRac account?" icon={<Link2Off size={26} />} confirmLabel="Yes, release" cancelLabel="No, keep it linked"
+          onCancel={() => setReleasing(null)} onConfirm={() => { toast(releaseLink() ? `${releasing.name} released. Transfer your account to a name to use it again` : 'Nothing to release'); setReleasing(null) }}
+          subject={<><AccHead a={releasing} size={28} /><b>{releasing.name}</b><small>{kind(releasing)}</small></>}>
+          <p>Your PvpRac account will not be linked to any Minecraft name. Your coins and cosmetics stay on the account, but you cannot use them (or chat with friends) until you transfer it to a name again.</p>
         </ConfirmDialog>)}
     </div>
+  )
+}
+
+/** Add a Microsoft or an offline account. */
+function AddAccount({ onClose, onChanged }: { onClose: () => void; onChanged: () => Promise<void> }) {
+  const [tab, setTab] = useState<'msa' | 'offline'>('msa')
+  const [code, setCode] = useState<DeviceCodeInfo | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [name, setName] = useState('')
+  useEffect(() => window.api.onDeviceCode(setCode), [])
+  const addMicrosoft = async () => {
+    setBusy(true); setError(''); setCode(null)
+    try { await window.api.accounts.loginMicrosoft(); await onChanged(); toast('Microsoft account added'); onClose() }
+    catch (e) { setError(clean(e)) }
+    finally { setBusy(false); setCode(null) }
+  }
+  const cancel = () => { void window.api.accounts.cancelLogin(); setBusy(false); setCode(null) }
+  const addOffline = async () => {
+    setError('')
+    try { await window.api.accounts.addOffline(name); await onChanged(); toast('Offline account added'); onClose() }
+    catch (e) { setError(clean(e)) }
+  }
+  return (
+    <Modal title="Add an account" subtitle="Microsoft for online servers, offline for the rest." onClose={() => { if (busy) cancel(); onClose() }}>
+      <div className="tabs acct-tabs" role="tablist" style={{ marginBottom: 12 }}>
+        <button type="button" role="tab" aria-selected={tab === 'msa'} className={`tab ${tab === 'msa' ? 'on' : ''}`} onClick={() => setTab('msa')}>Microsoft</button>
+        <button type="button" role="tab" aria-selected={tab === 'offline'} className={`tab ${tab === 'offline' ? 'on' : ''}`} onClick={() => setTab('offline')}>Offline</button>
+      </div>
+      {tab === 'msa' ? (
+        code ? (
+          <div className="ap-code">
+            <p>Open the page below and enter this code.</p>
+            <div className="ap-codebox">{code.userCode}</div>
+            <div className="ap-row">
+              <button type="button" className="nb ap-btn" onClick={() => window.api.openExternal(code.verificationUri)}>Open {code.verificationUri.replace('https://', '')}</button>
+              <button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button>
+            </div>
+            <small>Waiting for you to finish signing in…</small>
+          </div>
+        ) : busy ? (
+          <div className="ap-code"><p>Finish signing in inside the Microsoft window that just opened.</p><button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button></div>
+        ) : <button type="button" className="nb ap-btn primary ap-wide" onClick={() => void addMicrosoft()}><Plus size={16} aria-hidden="true" /> Sign in with Microsoft</button>
+      ) : (
+        <div className="ap-offline">
+          <div className="ap-row">
+            <input className="ap-input" aria-label="Offline username" placeholder="Username" maxLength={16} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && void addOffline()} />
+            <button type="button" className="nb ap-btn primary" onClick={() => void addOffline()}><Plus size={16} aria-hidden="true" /> Add</button>
+          </div>
+          <small>Offline accounts only work on servers that don't verify accounts, and your skin will not load.</small>
+        </div>)}
+      {error && <p className="ap-error" role="alert">{error}</p>}
+    </Modal>
   )
 }

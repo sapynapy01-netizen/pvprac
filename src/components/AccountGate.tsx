@@ -2,14 +2,15 @@ import { ArrowRightLeft, Check, Lock, UserPlus } from 'lucide-react'
 import type { PublicAccount } from '@shared/types'
 import { Btn } from './N'
 import { allBanners } from '../lib/banners'
-import { transferTo, useIdentity } from '../lib/identity'
+import { useIdentity } from '../lib/identity'
+import { useTransfer } from './TransferConfirm'
 import { openSignInDialog } from '../lib/pvauth'
-import { toast } from '../lib/toast'
 
 /** What the player sees on a page that needs coins or cosmetics when this Minecraft account cannot use them yet:
  *  not signed in to PvpRac, the PvpRac account is linked to another IGN (offer the transfer), or the IGN belongs to another PvpRac account. */
 export function AccountGate({ account, what = 'coins and cosmetics' }: { account: PublicAccount | null; what?: string }) {
   const idn = useIdentity()
+  const { ask, dialog } = useTransfer()
   const art = <div className="lg-art" style={{ backgroundImage: `url(${allBanners[2] ?? ''})` }} aria-hidden="true" />
   if (!account) {
     return (
@@ -22,18 +23,19 @@ export function AccountGate({ account, what = 'coins and cosmetics' }: { account
         </div>
       </section>)
   }
-  if (idn.why === 'other-ign') {
+  if (idn.why === 'other-ign' || idn.why === 'unlinked') {
     return (
       <section className="lgate" aria-label="Transfer your PvpRac account">
         {art}
         <div className="lg-body">
           <span className="lg-ico"><ArrowRightLeft size={26} /></span>
-          <h2>Your PvpRac account is linked to {idn.boundName}</h2>
+          <h2>{idn.why === 'unlinked' ? 'Your PvpRac account is not linked to a Minecraft name' : `Your PvpRac account is linked to ${idn.boundName}`}</h2>
           <p>A PvpRac account works on one Minecraft name at a time. To use your {what} on <b>{account.name}</b>, transfer the account to this name. Your coins and items move with it.</p>
           <div className="lg-act">
-            <Btn v="primary" className="big" onClick={() => toast(transferTo(account.id) === 'ok' ? `Your PvpRac account now belongs to ${account.name}` : 'Could not transfer: another PvpRac account owns this name')}><ArrowRightLeft size={17} /> Transfer to this IGN</Btn>
+            <Btn v="primary" className="big" onClick={() => ask(account)}><ArrowRightLeft size={17} /> Transfer to this IGN</Btn>
           </div>
         </div>
+        {dialog}
       </section>)
   }
   if (idn.why === 'taken') {

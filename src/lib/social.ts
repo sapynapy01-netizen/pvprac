@@ -1,150 +1,226 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { SUPABASE_KEY, SUPABASE_URL, accessToken, getPvUser, refreshSession, subscribePv } from './pvauth'
+import { getPvUser, subscribePv } from './pvauth'
 import { linkedAccount, subscribeIdentity } from './identity'
+import { toast } from './toast'
+import { derivePair, fingerprint, inboxTopic, makeIdentity, open, randomId, seal, unb64, type Identity, type Pair } from './e2e'
 
-/** Friends, friend requests and chat between PvpRac players.
- *  The launcher talks straight to the project's database (Supabase) with the player's own sign-in; there is no server of our own. Row-level
- *  security (supabase/social.sql) makes sure nobody can read or send anything that is not theirs. The launcher asks for news every few
- *  seconds (faster while the Social page is open), so a message shows up on the other side within seconds. */
+/** Friends, friend requests and chat between PvpRac players, with NO database and no server of ours.
+ *  - A friend request is dropped in the other player's "inbox" (a room named after their UID on a public relay) and carries your public key.
+ *  - When they accept, both sides work out the same secret from the two keys. It names a private room and seals every message (see e2e.ts),
+ *    so the relay only carries unreadable text. Friends, requests and chats are kept on this PC.
+ *  - The launcher asks the relay for news every few seconds (faster while the Social page is open). */
 
-export interface Peer { userId: string; uid: string; name: string; premium: boolean; lastSeen: number }
-export interface Req { id: number; peer: Peer; at: number }
-export interface Friend extends Peer { reqId: number }
-export interface Msg { id: number | string; from: string; to: string; body: string; at: number; pending?: boolean; failed?: boolean }
-export type Status = 'signedout' | 'loading' | 'ready' | 'nosetup' | 'conflict' | 'unlinked' | 'offline'
+export interface Peer { id: string; uid: string; name: string; premium: boolean }
+export interface Friend extends Peer { topic: string }
+export interface Req { id: string; peer: Peer; at: number }
+export interface Msg { id: string; from: 'me' | 'them'; body: string; at: number; n: number; pending?: boolean; failed?: boolean }
+export type Status = 'signedout' | 'unlinked' | 'loading' | 'ready'
 
 export interface SocialState {
-  status: Status; detail: string; me: Peer | null
+  status: Status; offline: boolean; error: string; me: Peer | null
   friends: Friend[]; incoming: Req[]; outgoing: Req[]
   msgs: Record<string, Msg[]>; seen: Record<string, number>
 }
-const EMPTY: SocialState = { status: 'signedout', detail: '', me: null, friends: [], incoming: [], outgoing: [], msgs: {}, seen: {} }
+const EMPTY: SocialState = { status: 'signedout', offline: false, error: '', me: null, friends: [], incoming: [], outgoing: [], msgs: {}, seen: {} }
 let state: SocialState = EMPTY
 const subs = new Set<() => void>()
-const set = (p: Partial<SocialState>) => { state = { ...state, ...p }; subs.forEach(f => f()) }
-
+const emit = () => subs.forEach(f => f())
 export const getSocial = () => state
 export const useSocial = (): SocialState => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, getSocial)
 
-export const ONLINE_MS = 150_000
-export const isOnline = (p: Peer) => Date.now() - p.lastSeen < ONLINE_MS
-export const MAX_LEN = 1000
+export const MAX_LEN = 600
 const UID_RE = /^[0-9a-f]{32}$/
 const NAME_RE = /^[A-Za-z0-9_]{3,16}$/
 export const plain = (u: string) => u.replace(/-/g, '').toLowerCase()
 
-// ---------- talking to the database
-type Res = { status: number; body: unknown }
-class SocialError extends Error { constructor(public kind: 'offline' | 'nosetup' | 'auth' | 'denied' | 'conflict' | 'other', msg: string) { super(msg) } }
-const bodyMsg = (b: unknown) => { const o = b as { message?: string; code?: string } | null; return `${o?.code ?? ''} ${o?.message ?? ''}`.trim() }
+// ---------- what is kept on this PC
+interface SavedFriend { id: string; pk: string; uid: string; name: string; premium: boolean }
+interface SavedMsg { id: string; from: 'me' | 'them'; body: string; at: number; n: number }
+interface Saved {
+  v: 2; ident: Identity
+  friends: Record<string, SavedFriend>
+  incoming: Array<SavedFriend & { reqId: string; at: number }>
+  outgoing: Array<{ reqId: string; uid: string; at: number }>
+  msgs: Record<string, SavedMsg[]>
+  seen: Record<string, number>; n: number; cursor: number; handled: string[]
+}
+interface Ctx { pvId: string; saved: Saved; pairs: Map<string, Pair>; inbox: string; uid: string; name: string; premium: boolean; fid: string }
+let ctx: Ctx | null = null
+const pending: Record<string, Msg[]> = {}
+const key = (pvId: string) => `pvprac-social-v2:${pvId}`
 
-async function call(method: string, path: string, body?: unknown, prefer = ''): Promise<unknown> {
-  const run = async (): Promise<Res> => {
-    const t = await accessToken(); if (!t) throw new SocialError('auth', 'Sign in to PvpRac first.')
-    try { return await window.api.pvapi.rest(SUPABASE_URL, SUPABASE_KEY, t, method, path, body ?? null, prefer) }
-    catch (e) { throw new SocialError('offline', (e as Error).message) }
-  }
-  let r = await run()
-  if (r.status === 401) { if (await refreshSession()) r = await run() }
-  if (r.status >= 200 && r.status < 300) return r.body
-  const m = bodyMsg(r.body)
-  if (r.status === 401) throw new SocialError('auth', 'Your PvpRac sign-in ran out. Sign in again.')
-  if (r.status === 404 || /PGRST20[0-9]|42P01|schema cache|does not exist/i.test(m)) throw new SocialError('nosetup', m)
-  if (r.status === 409 || /23505/.test(m)) throw new SocialError('conflict', m)
-  if (r.status === 403 || /42501|row-level security/i.test(m)) throw new SocialError('denied', m)
-  throw new SocialError('other', m || `Error ${r.status}`)
+function persist() { if (!ctx) return; try { localStorage.setItem(key(ctx.pvId), JSON.stringify(ctx.saved)) } catch { /* storage unavailable */ } }
+
+async function load(pvId: string, uid: string, name: string, premium: boolean): Promise<Ctx> {
+  let saved: Saved | null = null
+  try { const v = JSON.parse(localStorage.getItem(key(pvId)) ?? 'null') as Saved | null; if (v && v.v === 2 && v.ident) saved = v } catch { /* start fresh */ }
+  if (!saved) saved = { v: 2, ident: await makeIdentity(), friends: {}, incoming: [], outgoing: [], msgs: {}, seen: {}, n: 0, cursor: 0, handled: [] }
+  const pairs = new Map<string, Pair>()
+  for (const f of Object.values(saved.friends)) pairs.set(f.id, await derivePair(saved.ident, f.pk))
+  return { pvId, saved, pairs, inbox: await inboxTopic(uid), uid, name, premium, fid: await fingerprint(saved.ident.pub) }
 }
 
-// ---------- reading the database into state
-const toPeer = (r: Record<string, unknown>): Peer => ({ userId: String(r.user_id), uid: String(r.ign_uuid), name: String(r.ign_name), premium: r.premium !== false, lastSeen: Date.parse(String(r.last_seen)) || 0 })
-const toMsg = (r: Record<string, unknown>): Msg => ({ id: Number(r.id), from: String(r.from_user), to: String(r.to_user), body: String(r.body), at: Date.parse(String(r.created_at)) || Date.now() })
+const peerOf = (f: SavedFriend): Peer => ({ id: f.id, uid: f.uid, name: f.name, premium: f.premium })
+const byAt = (a: Msg, b: Msg) => a.at - b.at || a.n - b.n
 
-let registered = ''
-let lastBeat = 0
-let lastId = 0
-let loaded = false
-let loadedFor = ''
-let fast = false
-let timer: ReturnType<typeof setTimeout> | undefined
-let wake = 0
-const seenKey = (me: string) => `pvprac-seen-v1:${me}`
-const readSeen = (me: string): Record<string, number> => { try { const v = JSON.parse(localStorage.getItem(seenKey(me)) ?? '{}'); return v && typeof v === 'object' ? v : {} } catch { return {} } }
+function publish(extra: Partial<SocialState> = {}) {
+  if (!ctx) return
+  const s = ctx.saved
+  const msgs: Record<string, Msg[]> = {}
+  for (const id of Object.keys(s.friends)) msgs[id] = [...(s.msgs[id] ?? []), ...(pending[id] ?? [])].sort(byAt)
+  state = {
+    ...state, ...extra, status: 'ready', error: extra.error ?? state.error,
+    me: { id: ctx.fid, uid: ctx.uid, name: ctx.name, premium: ctx.premium },
+    friends: Object.values(s.friends).map(f => ({ ...peerOf(f), topic: ctx!.pairs.get(f.id)?.topic ?? '' })),
+    incoming: s.incoming.map(r => ({ id: r.reqId, peer: peerOf(r), at: r.at })),
+    outgoing: s.outgoing.map(r => ({ id: r.reqId, peer: { id: '', uid: r.uid, name: '', premium: false }, at: r.at })),
+    msgs, seen: s.seen
+  }
+  emit()
+}
 
-const byAt = (a: Msg, b: Msg) => (typeof a.id === 'number' && typeof b.id === 'number' ? a.id - b.id : a.at - b.at)
+// ---------- the relay
+class RelayError extends Error { constructor(public kind: 'offline' | 'limit' | 'other', msg: string) { super(msg) } }
+async function post(topic: string, body: string) {
+  let r: { status: number }
+  try { r = await window.api.relay.post(topic, body) } catch (e) { throw new RelayError('offline', (e as Error).message) }
+  if (r.status === 429) throw new RelayError('limit', 'The free chat relay is busy or its daily limit is used up. Try again in a while.')
+  if (r.status < 200 || r.status >= 300) throw new RelayError('other', `The chat relay refused the message (${r.status}).`)
+}
+const sendTo = (uid: string, payload: unknown) => inboxTopic(uid).then(t => post(t, JSON.stringify(payload)))
 
-function merge(msgs: Record<string, Msg[]>, me: string, rows: Msg[]): Record<string, Msg[]> {
-  const out = { ...msgs }
-  for (const m of rows) {
-    const peer = m.from === me ? m.to : m.from
-    let list = out[peer] ?? []
-    if (list.some(x => x.id === m.id)) continue
-    // the real copy of a message we sent replaces its "sending…" placeholder
-    if (m.from === me) { const i = list.findIndex(x => x.pending && x.body === m.body); if (i >= 0) list = list.filter((_, j) => j !== i) }
-    out[peer] = [...list, m].sort(byAt)
+// ---------- what arrives
+const okPeer = (o: Record<string, unknown>): SavedFriend | null => {
+  const pk = String(o.pk ?? ''), uid = String(o.uid ?? ''), name = String(o.name ?? '')
+  try { if (unb64(pk).length !== 65) return null } catch { return null }
+  if (!UID_RE.test(uid) || !NAME_RE.test(name)) return null
+  return { id: '', pk, uid, name, premium: o.premium === true }
+}
+
+async function becomeFriends(p: SavedFriend) {
+  if (!ctx) return
+  const id = await fingerprint(p.pk)
+  if (!ctx || id === ctx.fid) return
+  const pair = await derivePair(ctx.saved.ident, p.pk)
+  if (!ctx) return
+  const had = !!ctx.saved.friends[id]
+  ctx.saved.friends[id] = { ...p, id }
+  ctx.pairs.set(id, pair)
+  ctx.saved.msgs[id] ??= []
+  ctx.saved.incoming = ctx.saved.incoming.filter(r => r.uid !== p.uid && r.pk !== p.pk)
+  ctx.saved.outgoing = ctx.saved.outgoing.filter(r => r.uid !== p.uid)
+  if (!had) pollFriendRoom(pair.topic)
+}
+
+async function handleInbox(raw: string) {
+  if (!ctx) return
+  let m: Record<string, unknown>
+  try { m = JSON.parse(raw) as Record<string, unknown> } catch { return }
+  if (!m || typeof m !== 'object') return
+  const t = m.t
+  if (t === 'req') {
+    const p = okPeer(m), reqId = String(m.id ?? '')
+    if (!p || !reqId || reqId.length > 40 || p.pk === ctx.saved.ident.pub || p.uid === ctx.uid) return
+    p.id = await fingerprint(p.pk)
+    if (!ctx || ctx.saved.friends[p.id]) return
+    if (ctx.saved.outgoing.some(o => o.uid === p.uid)) {   // you asked each other: that is a yes
+      await becomeFriends(p); if (!ctx) return
+      void sendTo(p.uid, { v: 1, t: 'acc', re: reqId, pk: ctx.saved.ident.pub, uid: ctx.uid, name: ctx.name, premium: ctx.premium }).catch(() => undefined)
+      toast(`You and ${p.name} are friends now`); return
+    }
+    const i = ctx.saved.incoming.findIndex(r => r.reqId === reqId || r.pk === p.pk)
+    if (i >= 0) { ctx.saved.incoming[i] = { ...ctx.saved.incoming[i], ...p, reqId: ctx.saved.incoming[i].reqId }; return }
+    ctx.saved.incoming.push({ ...p, reqId, at: Date.now() })
+    toast(`${p.name} sent you a friend request`)
+  } else if (t === 'acc') {
+    const p = okPeer(m); if (!p) return
+    const o = ctx.saved.outgoing.find(x => x.reqId === m.re || x.uid === p.uid); if (!o) return
+    await becomeFriends(p)
+    toast(`${p.name} accepted your friend request`)
+  } else if (t === 'dec') {
+    ctx.saved.outgoing = ctx.saved.outgoing.filter(o => o.reqId !== m.id)
+  } else if (t === 'can') {
+    ctx.saved.incoming = ctx.saved.incoming.filter(r => r.reqId !== m.id)
+  }
+}
+
+async function handleRoom(fid: string, raw: string) {
+  if (!ctx) return
+  const pair = ctx.pairs.get(fid), f = ctx.saved.friends[fid]; if (!pair || !f) return
+  const env = await open(pair.key, raw) as Record<string, unknown> | null
+  if (!ctx || !env || typeof env !== 'object' || env.k === ctx.fid) return   // unreadable, or our own copy
+  if (env.t === 'bye') {
+    delete ctx.saved.friends[fid]; ctx.pairs.delete(fid); delete ctx.saved.msgs[fid]; delete ctx.saved.seen[fid]; delete pending[fid]
+    toast(`${f.name} removed you from their friends`); return
+  }
+  if (env.t !== 'msg') return
+  const id = String(env.id ?? ''), body = String(env.body ?? '').slice(0, MAX_LEN), at = Number(env.at)
+  if (!id || id.length > 40 || !body) return
+  const list = ctx.saved.msgs[fid] ??= []
+  if (list.some(x => x.id === id)) return
+  const from = env.from as Record<string, unknown> | undefined
+  if (from) { const p = okPeer({ ...from, pk: f.pk }); if (p) { f.name = p.name; f.premium = p.premium; f.uid = p.uid } }
+  list.push({ id, from: 'them', body, at: Number.isFinite(at) ? at : Date.now(), n: ++ctx.saved.n })
+  if (list.length > 400) ctx.saved.msgs[fid] = list.slice(-400)
+}
+
+let backoffUntil = 0
+async function fetchEvents(topics: string[], since: string) {
+  const out: Array<{ id: string; time: number; topic: string; message: string }> = []
+  for (let i = 0; i < topics.length; i += 30) {
+    let r
+    try { r = await window.api.relay.poll(topics.slice(i, i + 30), since) } catch (e) { throw new RelayError('offline', (e as Error).message) }
+    if (r.status === 429) { backoffUntil = Date.now() + 60_000; throw new RelayError('limit', 'The free chat relay is busy. Trying again in a minute.') }
+    if (r.status !== 200) throw new RelayError('other', `The chat relay answered ${r.status}.`)
+    out.push(...r.events)
   }
   return out
 }
+function pollFriendRoom(topic: string) {   // a room just opened: ask for anything already in it
+  void fetchEvents([topic], '12h').then(ev => ingest(ev)).catch(() => undefined)
+}
 
+async function ingest(events: Array<{ id: string; time: number; topic: string; message: string }>) {
+  if (!ctx) return
+  const seen = new Set(ctx.saved.handled)
+  const rooms = new Map<string, string>()
+  const mine = ctx.inbox
+  for (const e of events.sort((a, b) => a.time - b.time)) {
+    if (!ctx || seen.has(e.id)) continue
+    seen.add(e.id); ctx.saved.handled.push(e.id)
+    if (e.time > ctx.saved.cursor) ctx.saved.cursor = e.time
+    rooms.clear(); for (const [id, p] of ctx.pairs) rooms.set(p.topic, id)
+    try {
+      if (e.topic === mine) await handleInbox(e.message)
+      else { const fid = rooms.get(e.topic); if (fid) await handleRoom(fid, e.message) }
+    } catch { /* one bad message must not stop the rest */ }
+  }
+  if (ctx && ctx.saved.handled.length > 800) ctx.saved.handled = ctx.saved.handled.slice(-500)
+  persist(); publish()
+}
+
+// ---------- the polling loop
 async function cycleOnce() {
+  const pv = getPvUser()
+  if (!pv) { ctx = null; if (state.status !== 'signedout') { state = { ...EMPTY }; emit() } return }
+  const acc = linkedAccount()
+  if (!acc) { ctx = null; state = { ...EMPTY, status: 'unlinked' }; emit(); return }
+  const uid = plain(acc.uuid), premium = acc.type === 'msa'
   try {
-    const pv = getPvUser()
-    if (!pv) { registered = ''; loadedFor = ''; lastId = 0; loaded = false; if (state.status !== 'signedout') set({ ...EMPTY }); return }
-    const acc = linkedAccount()
-    if (!acc) { set({ status: 'unlinked', detail: 'Your PvpRac account is not linked to a Minecraft name yet.', me: null }); return }
-    if (loadedFor !== pv.id) { loadedFor = pv.id; lastId = 0; loaded = false; registered = ''; state = { ...EMPTY, status: 'loading', seen: readSeen(pv.id) } }
-
-    // my profile: the Minecraft name behind this account (also the "last seen" heartbeat)
-    const sig = `${pv.id}|${acc.uuid}|${acc.name}`
-    if (registered !== sig || Date.now() - lastBeat > 60_000) {
-      try {
-        await call('POST', '/rest/v1/profiles?on_conflict=user_id', { user_id: pv.id, ign_uuid: plain(acc.uuid), ign_name: acc.name, premium: acc.type === 'msa', last_seen: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal')
-        registered = sig; lastBeat = Date.now()
-      } catch (e) {
-        const k = e instanceof SocialError ? e.kind : 'other'
-        if (k === 'conflict') { set({ status: 'conflict', detail: `${acc.name} is already registered to another PvpRac account.`, me: null }); return }
-        throw e
-      }
-    }
-    const me: Peer = { userId: pv.id, uid: plain(acc.uuid), name: acc.name, premium: acc.type === 'msa', lastSeen: Date.now() }
-
-    const reqs = (await call('GET', '/rest/v1/friend_requests?select=*&order=id.asc')) as Array<Record<string, unknown>>
-    const ids = new Set<string>()
-    for (const r of reqs) { ids.add(String(r.from_user)); ids.add(String(r.to_user)) }
-    ids.delete(pv.id)
-    const prof = new Map<string, Peer>()
-    if (ids.size) for (const r of (await call('GET', `/rest/v1/profiles?select=*&user_id=in.(${[...ids].join(',')})`)) as Array<Record<string, unknown>>) prof.set(String(r.user_id), toPeer(r))
-    const ghost = (id: string): Peer => ({ userId: id, uid: '', name: 'Unknown player', premium: false, lastSeen: 0 })
-    const friends: Friend[] = [], incoming: Req[] = [], outgoing: Req[] = []
-    for (const r of reqs) {
-      const from = String(r.from_user), to = String(r.to_user), other = from === pv.id ? to : from, p = prof.get(other) ?? ghost(other)
-      const at = Date.parse(String(r.created_at)) || 0, id = Number(r.id)
-      if (r.status === 'accepted') friends.push({ ...p, reqId: id })
-      else if (to === pv.id) incoming.push({ id, peer: p, at })
-      else outgoing.push({ id, peer: p, at })
-    }
-
-    // messages: the latest ones the first time, then only what is new
-    const fresh: Msg[] = []
-    if (!loaded) {
-      const rows = (await call('GET', '/rest/v1/messages?select=*&order=id.desc&limit=300')) as Array<Record<string, unknown>>
-      fresh.push(...rows.map(toMsg).reverse())
-      lastId = rows.length ? Math.max(...rows.map(r => Number(r.id))) : 0
-      loaded = true
-    } else {
-      for (let n = 0; n < 5; n++) {
-        const rows = (await call('GET', `/rest/v1/messages?select=*&id=gt.${lastId}&order=id.asc&limit=200`)) as Array<Record<string, unknown>>
-        if (!rows.length) break
-        fresh.push(...rows.map(toMsg)); lastId = Math.max(lastId, ...rows.map(r => Number(r.id)))
-        if (rows.length < 200) break
-      }
-    }
-    // merged into whatever is on screen now (a message may have been sent while this was loading)
-    set({ status: 'ready', detail: '', me, friends, incoming, outgoing, msgs: merge(state.msgs, pv.id, fresh) })
+    if (!ctx || ctx.pvId !== pv.id) { state = { ...EMPTY, status: 'loading' }; emit(); ctx = await load(pv.id, uid, acc.name, premium) }
+    else if (ctx.uid !== uid || ctx.name !== acc.name || ctx.premium !== premium) { ctx.inbox = await inboxTopic(uid); ctx.uid = uid; ctx.name = acc.name; ctx.premium = premium }
+  } catch (e) { state = { ...EMPTY, status: 'unlinked', error: (e as Error).message }; emit(); return }
+  publish()
+  if (Date.now() < backoffUntil) return
+  const c = ctx
+  try {
+    const since = c.saved.cursor ? String(Math.max(1, c.saved.cursor - 5)) : '12h'
+    const events = await fetchEvents([c.inbox, ...[...c.pairs.values()].map(p => p.topic)], since)
+    if (ctx !== c) return
+    await ingest(events)
+    if (state.offline || state.error) publish({ offline: false, error: '' })
   } catch (e) {
-    const k = e instanceof SocialError ? e.kind : 'other'
-    if (k === 'nosetup') set({ status: 'nosetup', detail: '' })
-    else if (k === 'offline') set({ status: state.me ? 'ready' : 'offline', detail: 'Offline: trying again…' })
-    else if (k !== 'auth') set({ status: state.me ? 'ready' : 'offline', detail: (e as Error).message })
+    publish({ offline: (e as RelayError).kind === 'offline', error: (e as RelayError).kind === 'offline' ? 'Offline: trying again…' : (e as Error).message })
   }
 }
 
@@ -157,105 +233,115 @@ function cycle(): Promise<void> {
   return inflight
 }
 
+let timer: ReturnType<typeof setTimeout> | undefined
+let wake = 0, running = 0, quickN = 0
 function schedule() {
   if (timer) clearTimeout(timer)
   const n = ++wake
-  timer = setTimeout(async () => { await cycle(); if (n === wake) schedule() }, fast ? 3000 : 15000)
+  timer = setTimeout(async () => { await cycle(); if (n === wake && running > 0) schedule() }, quickN > 0 ? 5000 : 20000)
 }
-let running = 0, quickN = 0
-/** Keeps the social state fresh while signed in. `quick` is true while the Social page is open (news every 3 s instead of 15 s). */
+/** Keeps friends and messages arriving while signed in. `quick` is true while the Social page is open. */
 export function startSocial(quick: boolean): () => void {
   running++; if (quick) quickN++
-  fast = quickN > 0; void cycle(); schedule()
+  void cycle(); schedule()
   let done = false
   return () => {
     if (done) return; done = true
     running--; if (quick) quickN--
-    fast = quickN > 0
-    if (running === 0 && timer) { clearTimeout(timer); timer = undefined } else schedule()
+    if (running === 0) { if (timer) clearTimeout(timer); timer = undefined } else schedule()
   }
 }
-export const refreshNow = () => cycle()
-subscribePv(() => { registered = ''; loadedFor = ''; void cycle() })
+subscribePv(() => { ctx = null; void cycle() })
 subscribeIdentity(() => { void cycle() })
 
 // ---------- actions
-export const unreadOf = (s: SocialState, peer: string) => (s.msgs[peer] ?? []).filter(m => m.from === peer && typeof m.id === 'number' && m.id > (s.seen[peer] ?? 0)).length
-export const unreadTotal = (s: SocialState) => s.friends.reduce((n, f) => n + unreadOf(s, f.userId), 0)
+export const unreadOf = (s: SocialState, id: string) => (s.msgs[id] ?? []).filter(m => m.from === 'them' && m.n > (s.seen[id] ?? 0)).length
+export const unreadTotal = (s: SocialState) => s.friends.reduce((n, f) => n + unreadOf(s, f.id), 0)
 export const badgeCount = (s: SocialState) => unreadTotal(s) + s.incoming.length
 
-export function markSeen(peer: string) {
-  const list = state.msgs[peer] ?? []
-  const top = list.reduce((m, x) => (typeof x.id === 'number' && x.id > m ? x.id : m), 0)
-  if (top <= (state.seen[peer] ?? 0) || !state.me) return
-  const seen = { ...state.seen, [peer]: top }
-  try { localStorage.setItem(seenKey(state.me.userId), JSON.stringify(seen)) } catch { /* storage unavailable */ }
-  set({ seen })
+export function markSeen(id: string) {
+  if (!ctx) return
+  const top = (ctx.saved.msgs[id] ?? []).reduce((m, x) => Math.max(m, x.n), 0)
+  if (top <= (ctx.saved.seen[id] ?? 0)) return
+  ctx.saved.seen[id] = top; persist(); publish()
 }
 
-let tmp = 0
-/** Sends a message with an instant "sending…" copy; the real row replaces it, a failure leaves a Retry. */
-export async function sendMessage(peer: string, text: string, retryId?: string | number): Promise<void> {
-  const body = text.trim().slice(0, MAX_LEN); const me = state.me; if (!body || !me) return
-  const id = retryId ?? `t${++tmp}`
-  const mk = (p: Partial<Msg>): Msg => ({ id, from: me.userId, to: peer, body, at: Date.now(), ...p })
-  const put = (m: Msg) => { const list = (state.msgs[peer] ?? []).filter(x => x.id !== id); set({ msgs: { ...state.msgs, [peer]: [...list, m].sort(byAt) } }) }
-  put(mk({ pending: true }))
+const errText = (e: unknown) => e instanceof RelayError ? (e.kind === 'offline' ? 'Could not reach the chat relay. Check your connection and try again.' : e.message) : (e as Error).message || 'Something went wrong.'
+
+/** Sends a message with an instant "sending…" copy; the real one replaces it, a failure leaves Retry. */
+export async function sendMessage(fid: string, text: string, retryId?: string): Promise<void> {
+  const c = ctx; const pair = c?.pairs.get(fid)
+  const body = text.trim().slice(0, MAX_LEN); if (!c || !pair || !body) return
+  const id = retryId ?? randomId(), at = Date.now()
+  const set = (m: Msg) => { pending[fid] = [...(pending[fid] ?? []).filter(x => x.id !== id), m]; publish() }
+  set({ id, from: 'me', body, at, n: 0, pending: true })
   try {
-    const rows = (await call('POST', '/rest/v1/messages', { from_user: me.userId, to_user: peer, body }, 'return=representation')) as Array<Record<string, unknown>>
-    const real = toMsg(rows[0])
-    const list = (state.msgs[peer] ?? []).filter(x => x.id !== id && x.id !== real.id)
-    lastId = Math.max(lastId, Number(real.id))
-    set({ msgs: { ...state.msgs, [peer]: [...list, real].sort(byAt) } })
-  } catch { put(mk({ failed: true })) }
+    await post(pair.topic, await seal(pair.key, { t: 'msg', id, at, k: c.fid, from: { uid: c.uid, name: c.name, premium: c.premium }, body }))
+    pending[fid] = (pending[fid] ?? []).filter(x => x.id !== id)
+    if (ctx === c && c.saved.friends[fid]) { (c.saved.msgs[fid] ??= []).push({ id, from: 'me', body, at, n: ++c.saved.n }); c.saved.seen[fid] = Math.max(c.saved.seen[fid] ?? 0, c.saved.n); persist() }
+    publish({ offline: false, error: '' })
+  } catch (e) { set({ id, from: 'me', body, at, n: 0, failed: true }); publish({ error: errText(e) }) }
 }
-export function discardMessage(peer: string, id: number | string) { set({ msgs: { ...state.msgs, [peer]: (state.msgs[peer] ?? []).filter(m => m.id !== id) } }) }
+export function discardMessage(fid: string, id: string) { pending[fid] = (pending[fid] ?? []).filter(m => m.id !== id); publish() }
 
-export type ReqResult = { ok: true; text: string } | { ok: false; error: string }
-const fail = (error: string): ReqResult => ({ ok: false, error })
+export type Result = { ok: true; text: string } | { ok: false; error: string }
+const fail = (error: string): Result => ({ ok: false, error })
 
-/** Sends a friend request to a UID (or an exact name). If they already asked you, this accepts their request instead. */
-export async function sendRequest(input: string): Promise<ReqResult> {
-  const me = state.me; if (!me || state.status !== 'ready') return fail('Social is not ready yet. Try again in a moment.')
-  const q = input.trim()
+/** Sends a friend request to a UID. If they already asked you, this accepts their request instead. */
+export async function sendRequest(input: string): Promise<Result> {
+  const c = ctx; if (!c || state.status !== 'ready') return fail('Social is not ready yet. Try again in a moment.')
+  const uid = plain(input.trim())
+  if (!UID_RE.test(uid)) return fail('Paste their UID (like 646017d0-1b07-4dce-bdc4-6fcc406e1d99).')
+  if (uid === c.uid) return fail('That is your own UID.')
+  const friend = Object.values(c.saved.friends).find(f => f.uid === uid)
+  if (friend) return fail(`${friend.name} is already your friend.`)
+  const back = c.saved.incoming.find(r => r.uid === uid)
+  if (back) return (await accept(back.reqId)) ? { ok: true, text: `${back.name} had already asked you: you are friends now.` } : fail('Could not reach the chat relay. Try again.')
+  const old = c.saved.outgoing.find(o => o.uid === uid)
+  const reqId = old?.reqId ?? randomId()
   try {
-    let rows: Peer[]
-    if (UID_RE.test(plain(q))) rows = ((await call('GET', `/rest/v1/profiles?select=*&ign_uuid=eq.${plain(q)}`)) as Array<Record<string, unknown>>).map(toPeer)
-    else if (NAME_RE.test(q.replace(/^@/, ''))) {
-      const n = q.replace(/^@/, '')
-      rows = ((await call('GET', `/rest/v1/profiles?select=*&ign_name=ilike.${encodeURIComponent(n.replace(/_/g, '\\_'))}&limit=5`)) as Array<Record<string, unknown>>).map(toPeer).filter(p => p.name.toLowerCase() === n.toLowerCase())
-    } else return fail('Paste their UID (like 646017d0-1b07-4dce-bdc4-6fcc406e1d99).')
-    if (rows.length === 0) return fail('Nobody on PvpRac has that UID yet. They need to sign in to PvpRac on that Minecraft name first.')
-    if (rows.length > 1) return fail('More than one player has that name. Use their UID instead.')
-    const t = rows[0]
-    if (t.userId === me.userId) return fail('That is your own UID.')
-    if (state.friends.some(f => f.userId === t.userId)) return fail(`${t.name} is already your friend.`)
-    if (state.outgoing.some(r => r.peer.userId === t.userId)) return fail(`You already sent ${t.name} a request.`)
-    const back = state.incoming.find(r => r.peer.userId === t.userId)
-    if (back) { await accept(back.id); return { ok: true, text: `${t.name} had already asked you: you are friends now.` } }
-    await call('POST', '/rest/v1/friend_requests', { from_user: me.userId, to_user: t.userId, status: 'pending' }, 'return=minimal')
-    await cycle()
-    return { ok: true, text: `Request sent to ${t.name}.` }
-  } catch (e) {
-    const k = e instanceof SocialError ? e.kind : 'other'
-    return fail(k === 'conflict' ? 'A request between you two already exists.' : k === 'offline' ? 'Could not reach PvpRac. Check your connection and try again.' : k === 'nosetup' ? 'Social is not switched on yet.' : (e as Error).message || 'Something went wrong.')
-  }
+    await sendTo(uid, { v: 1, t: 'req', id: reqId, pk: c.saved.ident.pub, uid: c.uid, name: c.name, premium: c.premium })
+  } catch (e) { return fail(errText(e)) }
+  if (!old) c.saved.outgoing.push({ reqId, uid, at: Date.now() })
+  persist(); publish()
+  return { ok: true, text: old ? 'Request sent again.' : 'Request sent. They will see it as soon as they open PvpRac.' }
 }
-export async function accept(reqId: number): Promise<boolean> {
-  try { await call('PATCH', `/rest/v1/friend_requests?id=eq.${reqId}`, { status: 'accepted' }, 'return=minimal'); await cycle(); return true } catch { return false }
+export async function resendRequest(reqId: string): Promise<boolean> {
+  const c = ctx; const o = c?.saved.outgoing.find(x => x.reqId === reqId); if (!c || !o) return false
+  try { await sendTo(o.uid, { v: 1, t: 'req', id: reqId, pk: c.saved.ident.pub, uid: c.uid, name: c.name, premium: c.premium }); return true } catch { return false }
 }
-/** Decline a request, cancel one you sent, or remove a friend: all delete the same row. */
-export async function dropRequest(reqId: number): Promise<boolean> {
-  try { await call('DELETE', `/rest/v1/friend_requests?id=eq.${reqId}`, null, 'return=minimal'); await cycle(); return true } catch { return false }
+export async function accept(reqId: string): Promise<boolean> {
+  const c = ctx; const r = c?.saved.incoming.find(x => x.reqId === reqId); if (!c || !r) return false
+  try { await sendTo(r.uid, { v: 1, t: 'acc', re: reqId, pk: c.saved.ident.pub, uid: c.uid, name: c.name, premium: c.premium }) } catch { return false }
+  await becomeFriends(r)
+  persist(); publish(); return true
+}
+/** Decline a request you received. */
+export async function decline(reqId: string): Promise<boolean> {
+  const c = ctx; const r = c?.saved.incoming.find(x => x.reqId === reqId); if (!c || !r) return false
+  void sendTo(r.uid, { v: 1, t: 'dec', id: reqId }).catch(() => undefined)
+  c.saved.incoming = c.saved.incoming.filter(x => x.reqId !== reqId); persist(); publish(); return true
+}
+/** Cancel a request you sent. */
+export async function cancelRequest(reqId: string): Promise<boolean> {
+  const c = ctx; const o = c?.saved.outgoing.find(x => x.reqId === reqId); if (!c || !o) return false
+  void sendTo(o.uid, { v: 1, t: 'can', id: reqId }).catch(() => undefined)
+  c.saved.outgoing = c.saved.outgoing.filter(x => x.reqId !== reqId); persist(); publish(); return true
+}
+export async function removeFriend(fid: string): Promise<boolean> {
+  const c = ctx; const pair = c?.pairs.get(fid); if (!c || !pair || !c.saved.friends[fid]) return false
+  try { await post(pair.topic, await seal(pair.key, { t: 'bye', k: c.fid })) } catch { /* they will still be removed here */ }
+  delete c.saved.friends[fid]; c.pairs.delete(fid); delete c.saved.msgs[fid]; delete c.saved.seen[fid]; delete pending[fid]
+  persist(); publish(); return true
 }
 
 const skins = new Map<string, string | null>()
 /** A player's real skin (premium players), or undefined while it loads or when there is none: the face then shows Steve. */
 export function usePeerSkin(p: Peer | null): string | undefined {
-  const key = p ? p.uid : ''
-  const [url, setUrl] = useState<string | null | undefined>(() => skins.get(key))
+  const uid = p?.uid ?? ''
+  const [url, setUrl] = useState<string | null | undefined>(() => skins.get(uid))
   useEffect(() => {
-    if (!p || !p.uid) { setUrl(undefined); return }
+    if (!p || !p.uid || !p.name) { setUrl(undefined); return }
     if (skins.has(p.uid)) { setUrl(skins.get(p.uid)); return }
     let live = true
     void window.api.skin({ type: p.premium ? 'msa' : 'offline', uuid: p.uid, name: p.name }).then(s => { skins.set(p.uid, s?.dataUrl ?? null); if (live) setUrl(s?.dataUrl ?? null) }).catch(() => undefined)

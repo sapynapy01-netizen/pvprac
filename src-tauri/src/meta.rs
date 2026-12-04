@@ -363,6 +363,16 @@ pub async fn steve() -> Option<Value> {
 }
 
 fn refreshed() -> &'static Mutex<HashSet<String>> { static R: OnceLock<Mutex<HashSet<String>>> = OnceLock::new(); R.get_or_init(Default::default) }
+/// "Refresh skin" / "Clear cache": forget what was fetched for this player so the next `fetch_skin` asks Mojang again.
+/// With `wipe` the saved copy is deleted too (the face shows Steve until the new skin arrives).
+pub fn forget_skin(kind: &str, uuid: &str, name: &str, wipe: bool) {
+    let key = if kind == "offline" { format!("name:{}", name.trim().to_lowercase()) } else { format!("{kind}:{uuid}") };
+    refreshed().lock().unwrap().remove(&key);
+    if wipe {
+        skin_cache().lock().unwrap().remove(&key);
+        let _ = fs::remove_file(skin_file(&key));
+    }
+}
 fn skin_file(key: &str) -> PathBuf { store::user_dir().join("skin-cache").join(format!("{}.json", hex::encode(<sha2::Sha256 as sha2::Digest>::digest(key.as_bytes())))) }
 
 /// The skin from a Minecraft profile (api.minecraftservices.com), the same source the real launcher uses. Not rate limited.

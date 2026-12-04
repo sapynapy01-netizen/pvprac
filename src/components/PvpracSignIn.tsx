@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Modal } from './N'
 import { toast } from '../lib/toast'
-import { beginSignIn, cancelSignIn, type Provider } from '../lib/pvauth'
+import { LogOut } from 'lucide-react'
+import { beginSignIn, cancelSignIn, signOut, usePvUser, type Provider } from '../lib/pvauth'
+import { linkedIgn, takenByOther, useIdentity } from '../lib/identity'
+import { ConfirmDialog } from './ConfirmDialog'
+import { useTransfer } from './TransferConfirm'
+import type { PublicAccount } from '@shared/types'
 import { copyText } from '../lib/clip'
 import { Logo } from './Icon'
 
@@ -12,8 +17,12 @@ const PROVIDERS = [
 
 const LABEL: Record<string, string> = { google: 'Google', discord: 'Discord' }
 
-/** Create a PvpRac account / sign in with Google or Discord (through the system browser). Once signed in the dialog closes; the account lives on the Accounts page. */
-export function PvpracSignIn({ onClose }: { onClose: () => void }) {
+/** Create a PvpRac account / sign in with Google or Discord (through the system browser). When signed in it is the account window: who you are, the linked Minecraft name and "Transfer to this IGN" (both it and Sign out ask first). */
+export function PvpracSignIn({ accounts, onClose }: { accounts: PublicAccount[]; onClose: () => void }) {
+  const user = usePvUser()
+  useIdentity()   // re-render when the link between this PvpRac account and a Minecraft name changes
+  const { ask, dialog } = useTransfer()
+  const [leaving, setLeaving] = useState(false)
   const [mode, setMode] = useState<'create' | 'signin'>('create')
   const [busy, setBusy] = useState<string>('')
   const [link, setLink] = useState('')
@@ -22,12 +31,42 @@ export function PvpracSignIn({ onClose }: { onClose: () => void }) {
   const close = () => { if (busy) cancelSignIn(); onClose() }
   const pick = async (id: Provider, name: string) => {
     setBusy(id); setNote(''); setLink('')
-    try { const r = await beginSignIn(id); setLink(r.url); const u = await r.done; toast(`Signed in as ${u.name}`); onClose(); return }
+    try { const r = await beginSignIn(id); setLink(r.url); const u = await r.done; toast(`Signed in as ${u.name}`) }
     catch (e) { const m = (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); if (!/cancelled/i.test(m)) setNote(`${name}: ${m}`) }
     finally { setBusy(''); setLink('') }
   }
   const copyLink = async () => toast(await copyText(link) ? 'Sign-in link copied. Paste it into your browser.' : 'Could not copy the link')
   const reopen = () => { if (link) void window.api.openExternal(link) }
+  const linked = user ? linkedIgn() : null
+  if (user) return (
+    <Modal title="Your PvpRac account" subtitle="You are signed in." onClose={close}>
+      <div className="signin">
+        <Logo className="si-logo" />
+        <div className="si-me"><span className="si-av" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span><span><b>{user.name}</b><small>{user.email || 'No email shared'} · {LABEL[user.provider] ?? user.provider}</small></span></div>
+        <div className="si-igns" aria-label="Minecraft names">
+          <p className="si-h">Linked Minecraft name</p>
+          <p className="si-sub">A PvpRac account works on one Minecraft name at a time. Your coins and cosmetics are on the account. To use it on another name, press Transfer.</p>
+          {accounts.length === 0 && <small className="si-fine">Add a Minecraft account from the Accounts page first.</small>}
+          {accounts.map(a => {
+            const mine = linked?.id === a.id; const other = !mine ? takenByOther(a.id) : null
+            return (
+              <div key={a.id} className={`si-ign${mine ? ' on' : ''}`}>
+                <span><b>{a.name}</b><small>{a.type === 'msa' ? 'Microsoft' : 'Offline'}{mine ? ' · linked to your PvpRac account' : other ? ` · belongs to PvpRac account “${other}”` : ''}</small></span>
+                {mine ? <span className="tag"><span className="dot" />Linked</span>
+                  : <button type="button" className="nb si-tr" disabled={!!other} title={other ? 'Another PvpRac account owns this name' : 'Move your PvpRac account to this name'} onClick={() => ask(a)}>Transfer to this IGN</button>}
+              </div>)
+          })}
+        </div>
+        <button type="button" className="nb si-btn" onClick={() => setLeaving(true)}><LogOut size={16} aria-hidden="true" /> Sign out</button>
+      </div>
+      {dialog}
+      {leaving && (
+        <ConfirmDialog title="Are you sure you want to sign out?" icon={<LogOut size={26} />} confirmLabel="Yes, sign out" cancelLabel="No, stay signed in"
+          onCancel={() => setLeaving(false)} onConfirm={() => { signOut(); toast('Signed out of PvpRac'); setLeaving(false); onClose() }}
+          subject={<><span className="si-av sm" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span><b>{user.name}</b><small>{LABEL[user.provider] ?? user.provider}</small></>}>
+          <p>Friends and chat stop until you sign in again. Your coins, cosmetics and friends stay saved on your account.</p>
+        </ConfirmDialog>)}
+    </Modal>)
   return (
     <Modal title={create ? 'Create your account' : 'Welcome back'} subtitle={create ? 'One PvpRac account for friends, chat and your Store items.' : 'Sign in to your PvpRac account.'} onClose={close}>
       <div className="signin">

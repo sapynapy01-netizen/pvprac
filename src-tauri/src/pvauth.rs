@@ -101,47 +101,37 @@ pub async fn exchange(url: &str, key: &str, code: &str, verifier: &str) -> Resul
     Ok(v)
 }
 
-fn base_ok(url: &str) -> bool {
-    url.strip_prefix("https://").map(|h| h.ends_with(".supabase.co") && !h.contains('/')).unwrap_or(false)
+/// The public relay that carries friend requests and (sealed) chat messages. Messages are encrypted on both ends, it only sees unreadable text.
+const RELAY: &str = "https://ntfy.sh";
+
+fn word(t: &str, max: usize) -> bool { !t.is_empty() && t.len() <= max && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') }
+
+/// Drops one message into a "room". Only rooms made by the launcher (pvprac-…) and short bodies are allowed.
+pub async fn relay_post(topic: &str, body: &str) -> Result<Value, String> {
+    if !topic.starts_with("pvprac-") || !word(topic, 64) { return Err("That room is not allowed.".to_string()); }
+    if body.is_empty() || body.len() > 3800 { return Err("That message is too long.".to_string()); }
+    let r = crate::http::client().post(format!("{RELAY}/{topic}")).body(body.to_string()).timeout(Duration::from_secs(15)).send().await
+        .map_err(|e| format!("Could not reach the chat relay: {e}"))?;
+    let status = r.status().as_u16();
+    Ok(json!({ "status": status }))
 }
 
-fn answer(status: u16, text: String) -> Value {
-    let body = if text.is_empty() { Value::Null } else { serde_json::from_str::<Value>(&text).unwrap_or(Value::String(text)) };
-    json!({ "status": status, "body": body })
-}
-
-/** One call to the project's REST API (friends, requests, messages) for the signed-in player: { status, body }. Only the project's own address
- *  and only /rest/v1/ paths are allowed, so the page can never use this to reach anything else. */
-pub async fn rest(url: &str, key: &str, token: &str, method: &str, path: &str, body: Value, prefer: &str) -> Result<Value, String> {
-    if !base_ok(url) { return Err("Unknown server.".to_string()); }
-    if !path.starts_with("/rest/v1/") || path.contains("..") { return Err("That request is not allowed.".to_string()); }
-    let m = match method {
-        "GET" => reqwest::Method::GET,
-        "POST" => reqwest::Method::POST,
-        "PATCH" => reqwest::Method::PATCH,
-        "DELETE" => reqwest::Method::DELETE,
-        _ => return Err("That request is not allowed.".to_string()),
-    };
-    let mut rq = crate::http::client().request(m, format!("{url}{path}")).header("apikey", key).header("Authorization", format!("Bearer {token}")).timeout(Duration::from_secs(15));
-    if !prefer.is_empty() { rq = rq.header("Prefer", prefer); }
-    if !body.is_null() { rq = rq.json(&body); }
-    let r = rq.send().await.map_err(|e| format!("Could not reach the server: {e}"))?;
+/// Everything new in the given rooms since `since` (a unix time in seconds, a duration like 12h, or "all"): { status, events: [{ id, time, topic, message }] }.
+pub async fn relay_poll(topics: &Value, since: &str) -> Result<Value, String> {
+    let list: Vec<String> = topics.as_array().map(|a| a.iter().filter_map(|t| t.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+    if list.is_empty() || list.len() > 140 || list.iter().any(|t| !t.starts_with("pvprac-") || !word(t, 64)) { return Err("Those rooms are not allowed.".to_string()); }
+    if !word(since, 16) { return Err("Bad time.".to_string()); }
+    let r = crate::http::client().get(format!("{RELAY}/{}/json?poll=1&since={since}", list.join(","))).timeout(Duration::from_secs(20)).send().await
+        .map_err(|e| format!("Could not reach the chat relay: {e}"))?;
     let status = r.status().as_u16();
     let text = r.text().await.unwrap_or_default();
-    Ok(answer(status, text))
-}
-
-/** Swaps the refresh token for a fresh session (the access token only lasts about an hour): { status, body }. */
-pub async fn refresh(url: &str, key: &str, refresh_token: &str) -> Result<Value, String> {
-    if !base_ok(url) { return Err("Unknown sign-in server.".to_string()); }
-    let r = crate::http::client()
-        .post(format!("{url}/auth/v1/token?grant_type=refresh_token"))
-        .header("apikey", key)
-        .json(&json!({ "refresh_token": refresh_token }))
-        .timeout(Duration::from_secs(15))
-        .send().await
-        .map_err(|e| format!("Could not reach the sign-in server: {e}"))?;
-    let status = r.status().as_u16();
-    let text = r.text().await.unwrap_or_default();
-    Ok(answer(status, text))
+    let mut events = Vec::new();
+    if status == 200 {
+        for line in text.lines() {
+            if let Ok(v) = serde_json::from_str::<Value>(line) {
+                if v["event"] == "message" && v["message"].is_string() { events.push(json!({ "id": v["id"], "time": v["time"], "topic": v["topic"], "message": v["message"] })); }
+            }
+        }
+    }
+    Ok(json!({ "status": status, "events": events }))
 }

@@ -84,6 +84,7 @@ const api = {
     prepare: () => call<void>('setup:prepare')
   },
   skin: (a: { type: 'msa' | 'offline'; uuid: string; name: string }) => call<SkinInfo | null>('skin:get', a),
+  skinForget: (a: { type: 'msa' | 'offline'; uuid: string; name: string }, wipe: boolean) => call<void>('skin:forget', a, wipe),
   servers: {
     list: () => call<{ servers: HostedServer[]; states: Record<string, ServerState> }>('srv:list'),
     versions: (kind: ServerKind, snapshots = false) => call<string[]>('srv:versions', kind, snapshots),
@@ -134,9 +135,9 @@ const api = {
   appReady: () => call<void>('app:ready'),
   checkUpdate: () => call<{ available: boolean; current: string; version?: string; url?: string; notes?: string }>('app:checkUpdate'),
   openExternal: (url: string) => call<void>('shell:openExternal', url),
-  pvapi: {
-    rest: (url: string, key: string, token: string, method: string, path: string, body: unknown, prefer: string) => call<{ status: number; body: unknown }>('pvapi:rest', url, key, token, method, path, body ?? null, prefer),
-    refresh: (url: string, key: string, refreshToken: string) => call<{ status: number; body: Record<string, unknown> | null }>('pvapi:refresh', url, key, refreshToken)
+  relay: {
+    post: (topic: string, body: string) => call<{ status: number }>('relay:post', topic, body),
+    poll: (topics: string[], since: string) => call<{ status: number; events: Array<{ id: string; time: number; topic: string; message: string }> }>('relay:poll', topics, since)
   },
   pvauth: {
     start: () => call<{ port: number; verifier: string; challenge: string }>('pvauth:start'),

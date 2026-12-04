@@ -214,6 +214,7 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "game:kill" => { launcher::kill_game(&s(a, 0)); Ok(Value::Null) }
         "gamelog:get" => ok(launcher::get_log(&s(a, 0))),
         "gamelog:open" => { let id = s(a, 0); let name = profiles::get(&id).map(|p| p.name).unwrap_or(id.clone()); launcher::open_log_window(&app, &id, &name); Ok(Value::Null) }
+        "skin:forget" => { let o = v(a, 0); meta::forget_skin(o["type"].as_str().unwrap_or("offline"), o["uuid"].as_str().unwrap_or(""), o["name"].as_str().unwrap_or(""), a.get(1).and_then(|x| x.as_bool()).unwrap_or(false)); Ok(Value::Null) }
         "skin:get" => { let o = v(a, 0); ok(meta::fetch_skin(o["type"].as_str().unwrap_or("offline"), o["uuid"].as_str().unwrap_or(""), o["name"].as_str().unwrap_or("")).await) }
 
         // ---- info, dialogs, shell
@@ -231,8 +232,8 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         // ---- PvpRac account sign-in (Supabase, PKCE)
         "pvauth:start" => ok(pvauth::start().await?),
         "pvauth:wait" => ok(pvauth::wait().await?),
-        "pvapi:rest" => ok(pvauth::rest(&s(a, 0), &s(a, 1), &s(a, 2), &s(a, 3), &s(a, 4), v(a, 5), &s(a, 6)).await?),
-        "pvapi:refresh" => ok(pvauth::refresh(&s(a, 0), &s(a, 1), &s(a, 2)).await?),
+        "relay:post" => ok(pvauth::relay_post(&s(a, 0), &s(a, 1)).await?),
+        "relay:poll" => ok(pvauth::relay_poll(&v(a, 0), &s(a, 1)).await?),
         "pvauth:cancel" => { pvauth::cancel(); Ok(Value::Null) }
         "pvauth:exchange" => ok(pvauth::exchange(&s(a, 0), &s(a, 1), &s(a, 2), &s(a, 3)).await?),
         "shell:openExternal" => { let u = s(a, 0); if u.starts_with("https://") { let _ = app.opener().open_url(u, None::<&str>); } Ok(Value::Null) }

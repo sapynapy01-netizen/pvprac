@@ -1,4 +1,4 @@
-import { getPvUser, usePvUser } from './lib/pvauth'
+import { usePvUser } from './lib/pvauth'
 import { startSocial } from './lib/social'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { BlockedMod, CrashAnalysis, LaunchState, Profile, PublicAccount, Settings as S } from '@shared/types'
@@ -46,7 +46,8 @@ export default function App() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [states, setStates] = useState<Record<string, LaunchState>>({})
   const [signUp, setSignUp] = useState(false)
-  useEffect(() => { const f = () => { if (getPvUser()) setPage('accounts'); else setSignUp(true) }; window.addEventListener('pvprac:signin', f); return () => window.removeEventListener('pvprac:signin', f) }, [])
+  const [wardrobeNav, setWardrobeNav] = useState<{ back: Page } | null>(null)
+  useEffect(() => { const f = () => setSignUp(true); window.addEventListener('pvprac:signin', f); return () => window.removeEventListener('pvprac:signin', f) }, [])
   const [createDialog, setCreateDialog] = useState(false)
   const [createVersion, setCreateVersion] = useState('')
   const [bell, setBell] = useState(false)
@@ -136,13 +137,18 @@ export default function App() {
   const current = profiles.find(p => p.id === openId) ?? profiles[0] ?? null
   const newVersion = (v = '') => { setCreateVersion(v); setCreateDialog(true) }
   // Practice, in-game preview, client mods and the HUD editor wait for the real client; they are kept in the code but not reachable.
-  const go = (p: Page) => setPage(['practice', 'ingame', 'gamemods', 'hud'].includes(p) ? 'home' : p)
+  const go = (p: Page) => { setWardrobeNav(null); setPage(['practice', 'ingame', 'gamemods', 'hud'].includes(p) ? 'home' : p) }
+  // "Skins" on an account card: that account becomes the one in use and the Wardrobe opens on its Skins tab, with a way back.
+  const openSkins = async (a: PublicAccount) => {
+    if (settings.selectedAccount !== a.id) { await window.api.accounts.select(a.id); await refresh() }
+    setWardrobeNav({ back: 'accounts' }); setPage('wardrobe')
+  }
   const bigPage = page === 'profile' || page === 'browse' || page === 'servers'
   const wrap = (el: React.ReactNode) => <div className="pagefull"><div className="h-full"><div className="h-full overflow-hidden rounded-[14px] border border-line bg-night">{el}</div></div></div>
 
   return (
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
-      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setPage('accounts')} onSignUp={() => { if (getPvUser()) setPage('accounts'); else setSignUp(true) }} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
+      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setPage('accounts')} onSignUp={() => setSignUp(true)} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
       <BigTip />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <div className="app">
@@ -154,13 +160,13 @@ export default function App() {
                 onOpenProfile={openProfile} onNew={() => newVersion()} onSelect={id => { update({ profile: id }); void window.api.profiles.select(id) }} onAll={() => go('profiles')} onServers={() => go('servers')}
                 onMods={() => { setBrowseSeed(''); setBrowseId(selected); go('browse') }} onNews={openBell} onCreateVersion={v => newVersion(v)} ramMb={settings.ramMb} onRam={mb => update({ ramMb: mb })} onChanged={refresh} onProfile={() => go('player')} onSocial={() => go('social')} onRewards={() => go('rewards')} onIngame={() => go('ingame')} />}
               {page === 'profiles' && <Profiles profiles={profiles} states={states} onLaunch={play} onOpen={openProfile} onNew={() => newVersion()} onChanged={refresh} />}
-              {page === 'wardrobe' && <Wardrobe account={account} />}
+              {page === 'wardrobe' && <Wardrobe key={wardrobeNav ? 'from-accounts' : 'plain'} account={account} initialTab={wardrobeNav ? 'skins' : 'inv'} onBack={wardrobeNav ? () => { const b = wardrobeNav.back; setWardrobeNav(null); setPage(b) } : undefined} />}
               {page === 'store' && <Store account={account} onPage={go} />}
               {page === 'practice' && <Practice />}
               {page === 'rewards' && <Rewards account={account} />}
               {page === 'clips' && <Clips />}
               {page === 'social' && <Social onAccounts={() => go('accounts')} onSignIn={() => setSignUp(true)} />}
-              {page === 'accounts' && <Accounts accounts={accounts} selected={settings.selectedAccount} onChanged={refresh} onSignIn={() => setSignUp(true)} />}
+              {page === 'accounts' && <Accounts accounts={accounts} selected={settings.selectedAccount} onChanged={refresh} onSkins={a => void openSkins(a)} />}
               {page === 'player' && <PlayerProfile account={account} profiles={profiles} onPage={go} onOpenProfile={openProfile} />}
               {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}
               {page === 'gamemods' && <ClientMods onPage={go} />}
@@ -174,7 +180,7 @@ export default function App() {
         </Suspense>
       </div>
       <Suspense fallback={null}>
-        {signUp && <PvpracSignIn onClose={() => setSignUp(false)} />}
+        {signUp && <PvpracSignIn accounts={accounts} onClose={() => setSignUp(false)} />}
         {blocked && <CheatNotice profile={blocked.profile} items={blocked.items} onClose={() => setBlocked(null)} />}
         {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}
         {createDialog && <CreateProfile initialVersion={createVersion} onClose={() => setCreateDialog(false)} onBrowse={() => { setCreateDialog(false); setBrowseSeed(''); setBrowseId(selected); go('browse') }} onCreated={async p => { setCreateDialog(false); await refresh(); toast('Version created'); openProfile(p.id) }} />}
