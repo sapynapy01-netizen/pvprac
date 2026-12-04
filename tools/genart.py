@@ -111,87 +111,6 @@ def hero():
     return '\n'.join(o)
 
 
-def scene(anim=True):
-    """The default Home background, in the same style as the Versions banner: a dark blocky night with a square moon, the purple portal,
-    stepped ridges, fog and embers. The middle is a calm lit plateau for the character; the moon and portal sit on the sides."""
-    rnd = random.Random(40)
-    W, H = 1800, 900
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice">']
-    css = ''
-    if anim:
-        css = ('<style>@media(prefers-reduced-motion:no-preference){'
-               '.tw{animation:tw 4s ease-in-out infinite}@keyframes tw{0%,100%{opacity:.15}50%{opacity:.85}}'
-               '.pg{animation:pg 3.4s ease-in-out infinite}@keyframes pg{0%,100%{opacity:.7}50%{opacity:1}}'
-               '.mn{animation:pg 9s ease-in-out infinite}'
-               '.fg{animation:fg 40s ease-in-out infinite alternate}@keyframes fg{from{transform:translateX(-70px)}to{transform:translateX(70px)}}'
-               '.em{animation:em 7s ease-in infinite}@keyframes em{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-150px)}}'
-               '.lp{animation:lp 3s ease-in-out infinite}@keyframes lp{0%,100%{opacity:.8}50%{opacity:1}}'
-               '}</style>')
-    o.append('<defs>' + css +
-        '<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#07070c"/><stop offset=".5" stop-color="#150d16"/><stop offset=".8" stop-color="#3b1a22"/><stop offset="1" stop-color="#5a2422"/></linearGradient>'
-        '<radialGradient id="moon"><stop stop-color="#f3d9c8" stop-opacity=".55"/><stop offset=".45" stop-color="#d9824f" stop-opacity=".16"/><stop offset="1" stop-color="#d9824f" stop-opacity="0"/></radialGradient>'
-        '<radialGradient id="portal"><stop stop-color="#b57bff" stop-opacity=".8"/><stop offset=".5" stop-color="#6a2bd6" stop-opacity=".26"/><stop offset="1" stop-color="#6a2bd6" stop-opacity="0"/></radialGradient>'
-        '<linearGradient id="pf" x2="0" y2="1"><stop stop-color="#b883ff"/><stop offset="1" stop-color="#4b1aa8"/></linearGradient>'
-        '<linearGradient id="fog" x2="0" y2="1"><stop stop-color="#9a8f9c" stop-opacity="0"/><stop offset=".5" stop-color="#9a8f9c" stop-opacity=".17"/><stop offset="1" stop-color="#9a8f9c" stop-opacity="0"/></linearGradient>'
-        '<radialGradient id="pool" cx=".5" cy=".5" r=".5"><stop stop-color="#ffb070" stop-opacity=".42"/><stop offset=".55" stop-color="#d9693a" stop-opacity=".14"/><stop offset="1" stop-color="#d9693a" stop-opacity="0"/></radialGradient>'
-        '<radialGradient id="lamp"><stop stop-color="#ffbe6b" stop-opacity=".75"/><stop offset="1" stop-color="#ffbe6b" stop-opacity="0"/></radialGradient>'
-        '<radialGradient id="vig" cx=".5" cy=".5" r=".78"><stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>'
-        '<filter id="b8"><feGaussianBlur stdDeviation="8"/></filter><filter id="b28"><feGaussianBlur stdDeviation="28"/></filter></defs>')
-    o.append(f'<rect width="{W}" height="{H}" fill="url(#sky)"/>')
-    for i in range(190):
-        x, y = rnd.randrange(W), rnd.randrange(int(H * .55)); sz = rnd.choice([2, 2, 3, 4])
-        cls = f' class="tw" style="animation-delay:{rnd.uniform(0, 4):.1f}s"' if anim and i % 4 == 0 else ''
-        o.append(f'<rect{cls} x="{x}" y="{y}" width="{sz}" height="{sz}" fill="#fff" opacity="{rnd.uniform(.12, .6):.2f}"/>')
-    # the square moon, upper right
-    o.append(f'<g{" class=\"mn\"" if anim else ""}><ellipse cx="1440" cy="200" rx="420" ry="330" fill="url(#moon)"/></g>')
-    o.append('<rect x="1390" y="150" width="104" height="104" fill="#efe1d5" transform="rotate(-8 1440 200)"/>')
-    for (dx, dy, w, h, a) in [(1400, 160, 28, 28, .18), (1450, 206, 36, 22, .16), (1422, 224, 22, 22, .14)]:
-        o.append(f'<rect x="{dx}" y="{dy}" width="{w}" height="{h}" fill="#b9a89b" opacity="{a}" transform="rotate(-8 1440 200)"/>')
-    # far and middle stepped ridges
-    o.append(f'<path d="{ridge(rnd, W, 520, 100, 40)}V{H}H0Z" fill="#2a1a2c"/>')
-    o.append(f'<path d="{ridge(rnd, W, 610, 80, 32)}V{H}H0Z" fill="#1a1022"/>')
-    # the portal, left third, on the middle ridge
-    px, py = 330, 470
-    o.append(f'<ellipse cx="{px + 60}" cy="{py + 100}" rx="290" ry="240" fill="url(#portal)" filter="url(#b28)"{" class=\"pg\"" if anim else ""}/>')
-    o.append(f'<rect x="{px}" y="{py}" width="120" height="200" fill="#120c1c"/>')
-    o.append(f'<rect x="{px + 24}" y="{py + 24}" width="72" height="152" fill="url(#pf)" opacity=".94"/>')
-    for i in range(7):
-        o.append(f'<rect x="{px + 24}" y="{py + 24 + i * 22 + rnd.randrange(6)}" width="72" height="3" fill="#e1c8ff" opacity="{rnd.uniform(.1, .3):.2f}"/>')
-    for i in range(14):
-        o.append(f'<rect x="{px + rnd.randrange(10, 110)}" y="{py + rnd.randrange(-120, 190)}" width="4" height="4" fill="#d9b8ff" opacity="{rnd.uniform(.3, .85):.2f}"/>')
-    o.append(f'<rect x="{px - 40}" y="{py + 190}" width="200" height="{760 - py - 190}" fill="#120c1a"/><rect x="{px - 40}" y="{py + 190}" width="200" height="4" fill="#3a2a44"/>')
-    # fog drifting between the ridges
-    for y, hh in [(520, 130), (640, 150)]:
-        o.append(f'<g{" class=\"fg\"" if anim else ""}><rect x="-120" y="{y}" width="{W + 240}" height="{hh}" fill="url(#fog)" filter="url(#b8)"/></g>')
-    # near ridge with silhouette trees; the middle stays a flat plateau
-    near = ridge(rnd, W, 730, 60, 48)
-    o.append(f'<path d="{near}V{H}H0Z" fill="#0d0a12"/>')
-    for x in sorted(rnd.sample(range(20, W - 20, 36), 30)):
-        if 640 < x < 1160: continue
-        s = rnd.choice([8, 10, 12, 14]); o.append(tree(x, rnd.choice([760, 790, 820]), s, '#0a0810', '#07060a'))
-    # the plateau: a wide dark slab with a warm pool of light, so the character stands on something
-    o.append(f'<ellipse cx="900" cy="745" rx="470" ry="70" fill="url(#pool)" filter="url(#b8)"/>')
-    o.append(f'<rect x="560" y="742" width="680" height="{H - 742}" fill="#0f0b14"/><rect x="560" y="742" width="680" height="5" fill="#3a2a38"/><rect x="560" y="747" width="680" height="3" fill="#000" opacity=".4"/>')
-    for sx in range(560, 1240, 68):
-        o.append(f'<rect x="{sx}" y="750" width="2" height="{H - 750}" fill="#000" opacity=".35"/>')
-    for yy in (800, 856):
-        o.append(f'<rect x="560" y="{yy}" width="680" height="2" fill="#000" opacity=".35"/>')
-    # two lamp posts on the plateau edges
-    for lx in (580, 1200):
-        o.append(f'<ellipse cx="{lx + 10}" cy="690" rx="120" ry="110" fill="url(#lamp)" filter="url(#b8)"{" class=\"lp\"" if anim else ""}/>')
-        o.append(f'<rect x="{lx + 7}" y="700" width="6" height="44" fill="#1a1219"/><rect x="{lx - 4}" y="672" width="28" height="30" fill="#ffbe6b"/><rect x="{lx - 6}" y="668" width="32" height="6" fill="#2a1d1a"/><rect x="{lx + 8}" y="672" width="4" height="30" fill="#7a3f12" opacity=".6"/>')
-    # drifting blocks
-    for _ in range(14):
-        x, y, sz = rnd.randrange(80, W - 80), rnd.randrange(80, 520), rnd.choice([10, 14, 18, 24])
-        o.append(f'<rect x="{x}" y="{y}" width="{sz}" height="{sz}" fill="#2a1d2e" opacity=".85"/><rect x="{x}" y="{y}" width="{sz}" height="{sz * .28:.1f}" fill="#4d3858" opacity=".9"/>')
-    # embers
-    for i in range(52):
-        x, y = rnd.randrange(W), rnd.randrange(360, H)
-        cls = f' class="em" style="animation-delay:{rnd.uniform(0, 7):.1f}s"' if anim else ''
-        o.append(f'<rect{cls} x="{x}" y="{y}" width="3" height="3" fill="#ff9d57" opacity="{rnd.uniform(.15, .6):.2f}"/>')
-    o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
-    return '\n'.join(o)
-
 def stage():
     rnd = random.Random(7)
     W, H = 900, 1100
@@ -238,5 +157,5 @@ def stage():
     o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
     return '\n'.join(o)
 
-for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage()), ('home-scene.svg', scene(True)), ('home-scene-still.svg', scene(False))):
+for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage())):
     p = os.path.join(OUT, name); open(p, 'w').write(svg); print(name, len(svg))

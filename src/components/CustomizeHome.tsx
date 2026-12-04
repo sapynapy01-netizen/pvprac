@@ -7,7 +7,7 @@ import { Toggle } from './ui'
 import type { Loadout } from './Worn'
 import { setNocturne, useNocturne } from '../lib/prefs'
 import { POSES, DEFAULT_POSE, poseAnimation } from '../lib/poses'
-import scenePoster from '../assets/nocturne/home-scene-still.svg'
+import scenePoster from '../assets/banners/b02.webp'
 import { BG_RULES, checkBgFile, saveBg, deleteBg, useStoredBg, type BgKind } from '../lib/homebg'
 
 /** One small, locked, animated character. Used for the pose cards and for the big preview. */
@@ -111,15 +111,15 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
         ) : (
           <>
             <div className="chd-grid bgmodes">
-              {/* PvpRac scene: the default, the fireplace */}
+              {/* PvpRac scene: the default, the desk picture */}
               <section className={`bmode ${effective === 'scene' ? 'on' : ''}`}>
                 <button type="button" role="radio" aria-checked={effective === 'scene'} aria-label="PvpRac scene background" className="bhead" onClick={() => setMode('scene')}>
                   <span className="bico"><Icon name="scene" /></span>
-                  <span className="btxt"><b>PvpRac Scene</b><small>A Minecraft night village</small></span>
+                  <span className="btxt"><b>PvpRac Scene</b><small>A cosy Minecraft desk by the window</small></span>
                   <span className="pbadge"><Icon name="check" /></span>
                 </button>
                 <div className="bdrop has bscenepic" data-testid="scene-pic"><i style={{ backgroundImage: `url(${scenePoster})` }} /></div>
-                <div className="brow"><span><b>Animate</b><small>Twinkling stars, a glowing portal and fireflies</small></span><Toggle on={animate} onChange={setAnimate} label="Animate" /></div>
+                <div className="brow"><span><b>Animate</b><small>A slow, gentle camera drift</small></span><Toggle on={animate} onChange={setAnimate} label="Animate" /></div>
               </section>
 
               {(['image', 'animated'] as const).map(kind => {
