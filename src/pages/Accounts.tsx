@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRightLeft, Check, Eraser, Image as ImageIcon, Link2Off, MoreHorizontal, Plus, RefreshCw, Search, Trash2, UserCheck } from 'lucide-react'
+import { ArrowRightLeft, Check, Eraser, Image as ImageIcon, LogOut, MoreHorizontal, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
 import type { DeviceCodeInfo, PublicAccount } from '@shared/types'
 import { Modal } from '../components/N'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -69,11 +69,11 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
   const items = (a: PublicAccount): MenuItem[] => {
     const mine = linked?.id === a.id; const other = pv && !mine ? takenByOther(a.id) : null
     const list: MenuItem[] = []
-    if (a.id !== selected) list.push({ id: 'use', label: 'Use this account', icon: <UserCheck size={17} />, run: () => void use(a) })
+    if (a.id !== selected) list.push({ id: 'use', label: 'Use this account', icon: <Check size={17} />, run: () => void use(a) })
     if (pv && !mine) list.push({ id: 'transfer', label: 'Transfer to this IGN', icon: <ArrowRightLeft size={17} />, off: !!other, title: other ? 'Another PvpRac account owns this name' : undefined, run: () => ask(a) })
     list.push({ id: 'refresh', label: 'Refresh skin', icon: <RefreshCw size={17} />, run: () => void refreshSkin(a, false) })
     list.push({ id: 'cache', label: 'Clear cache', icon: <Eraser size={17} />, run: () => void refreshSkin(a, true) })
-    if (mine) list.push({ id: 'release', label: 'Release claim', icon: <Link2Off size={17} />, run: () => setReleasing(a) })
+    if (mine) list.push({ id: 'release', label: 'Release claim', icon: <LogOut size={17} />, run: () => setReleasing(a) })
     list.push({ id: 'delete', label: 'Delete', icon: <Trash2 size={17} />, run: () => setRemoving(a) })
     return list
   }
@@ -109,7 +109,7 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
               </div>
               <div className="ac-bar">
                 <button type="button" className="ac-skins" onClick={() => onSkins(a)}><ImageIcon size={16} aria-hidden="true" /> Skins</button>
-                <button type="button" className="ac-more" aria-label={`Options for ${a.name}`} aria-haspopup="menu" aria-expanded={menu?.id === a.id} onClick={e => setMenu(m => m?.id === a.id ? null : { id: a.id, rect: e.currentTarget.getBoundingClientRect() })}><MoreHorizontal size={18} /></button>
+                <button type="button" className="ac-more" aria-label={`Options for ${a.name}`} aria-haspopup="menu" aria-expanded={menu?.id === a.id} onClick={e => { const rect = e.currentTarget.getBoundingClientRect(); setMenu(m => m?.id === a.id ? null : { id: a.id, rect }) }}><MoreHorizontal size={18} /></button>
               </div>
             </article>)
         })}
@@ -128,7 +128,7 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
           <p>{removing.name} will be taken out of the launcher on this PC.{removing.type === 'msa' ? ' You can sign in with it again at any time.' : ''} Coins and cosmetics are not deleted: they stay saved on your PvpRac account.</p>
         </ConfirmDialog>)}
       {releasing && (
-        <ConfirmDialog title="Release this name from your PvpRac account?" icon={<Link2Off size={26} />} confirmLabel="Yes, release" cancelLabel="No, keep it linked"
+        <ConfirmDialog title="Release this name from your PvpRac account?" icon={<LogOut size={26} />} confirmLabel="Yes, release" cancelLabel="No, keep it linked"
           onCancel={() => setReleasing(null)} onConfirm={() => { toast(releaseLink() ? `${releasing.name} released. Transfer your account to a name to use it again` : 'Nothing to release'); setReleasing(null) }}
           subject={<><AccHead a={releasing} size={28} /><b>{releasing.name}</b><small>{kind(releasing)}</small></>}>
           <p>Your PvpRac account will not be linked to any Minecraft name. Your coins and cosmetics stay on the account, but you cannot use them (or chat with friends) until you transfer it to a name again.</p>
