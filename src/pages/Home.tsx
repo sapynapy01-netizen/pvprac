@@ -165,8 +165,8 @@ export function Home(p: {
             {open
               ? <div className={`chip daily${rw.ready ? ' ready' : ''}`} role="group" aria-label="Daily reward">
                   <span className="chip-ico coin-ico" aria-hidden="true"><Coin size={24} /></span>
-                  <span className="chip-txt"><b>{rw.ready ? `+${rw.coins} coins ready` : 'Daily reward'}</b><small>{rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></span>
-                  <Btn v="primary" className="hd-btn" disabled={!rw.ready} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins} coins` : <><Clock size={13} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
+                  <span className="chip-txt"><b>Daily reward</b><small>{rw.ready ? 'Ready to claim' : rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></span>
+                  <Btn v="primary" className="hd-btn" disabled={!rw.ready} aria-label={rw.ready ? `Claim ${rw.coins} coins` : undefined} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins}` : <><Clock size={13} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
                 </div>
               : idn.access === 'locked'
                 ? <div className="chip lockcard" role="group" aria-label="Link Discord">

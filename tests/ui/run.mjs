@@ -169,7 +169,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
   { const r = await hoverCheck('Title bar: account chip', page.locator('.top .acct')); check('account chip is a dark grey (#202020), darker than the buttons', !!r && r.rest.bg === 'rgb(32, 32, 32)' && grey(r.rest.bd), JSON.stringify(r?.rest ?? {})) }
   await hoverCheck('Title bar: bell', page.locator('.top .bell'))
   await hoverCheck('Side rail item', page.locator('.rail button:not(.on)'))
-  await hoverCheck('Home: news chip', page.locator('.chip.news'))
+  await hoverCheck('Home: memory chip', page.locator('.chip.mem'))
   await nav('Versions')
   await audit('Versions')
   await hoverCheck('Versions: version card', page.locator('.vcard, .prow'))
@@ -267,7 +267,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Linking Discord moved the Microsoft account\'s coins and daily reward to its Discord id', await page.evaluate(() => !!localStorage.getItem('pvprac-store-v2:dc:1') && !localStorage.getItem('pvprac-store-v2:msa:8667ba71b85a4004af54457a9734eed7') && !!localStorage.getItem('pvprac-rewards-v1:dc:1') && !localStorage.getItem('pvprac-rewards-v1:msa:8667ba71b85a4004af54457a9734eed7')))
     check('Home has no greeting line, no stat chips on the hero and no week card', await page.locator('.hgreet').count() === 0 && await page.locator('.hstats').count() === 0 && await page.locator('.tweek').count() === 0 && await page.locator('.tquests').count() === 0)
     check('Home coin button sits inside the hero (top right)', await page.evaluate(() => { const h = document.querySelector('.hero').getBoundingClientRect(), c = document.querySelector('.hero .homebar .coinpill').getBoundingClientRect(); return c.right <= h.right && h.right - c.right < 40 && c.top - h.top < 40 }))
-    check('Home has no right column: one row of chips (shield, daily reward, memory, news) under the scene', await page.locator('.today,.newscol').count() === 0 && await page.locator('.chips .chip.shield').count() === 1 && await page.locator('.chips .chip.daily').count() === 1 && await page.locator('.chips .chip.mem').count() === 1 && await page.locator('.chips .chip.news').count() === 1)
+    check('Home has no right column: one row of chips (shield, daily reward, memory, tune-up) under the scene', await page.locator('.today,.newscol').count() === 0 && await page.locator('.chips .chip.shield').count() === 1 && await page.locator('.chips .chip.daily').count() === 1 && await page.locator('.chips .chip.mem').count() === 1)
     check('Home daily reward shows the countdown (claimed an hour ago in this test)', /Next in 2[23]h/.test(await page.locator('.chip.daily .hd-btn').innerText()) && await page.locator('.chip.daily .hd-btn').isDisabled())
     check('Account chip has no arrow', await page.locator('.top .acct .chev').count() === 0 && !/⌄/.test(await page.locator('.top .acct').innerText()))
     check('Name tag background is light and see-through (alpha < 0.6)', await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.hero .nametag')).backgroundColor; const m = c.match(/[\d.]+/g).map(Number); return m.length === 4 && m[3] < 0.6 && m[0] < 60 }))
