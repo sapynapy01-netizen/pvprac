@@ -454,14 +454,15 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     // updates: install by itself when opened, ask while running
     await page.evaluate(() => { localStorage.setItem('__upd', '9.9.9'); localStorage.removeItem('pvprac-auto-tried'); window.__installed = 0 }); await page.reload(); await page.waitForTimeout(4200)
     check('Opening PvpRac with an update waiting installs it with no question', await page.evaluate(() => window.__installed === 1) && await page.getByRole('alertdialog').count() === 0)
+    await page.evaluate(() => { localStorage.removeItem('__upd'); window.__installed = 0 }); await page.reload(); await page.waitForTimeout(3600)
     await page.evaluate(() => { localStorage.setItem('__upd', '9.9.10'); window.dispatchEvent(new Event('pvprac:check-update')) }); await page.waitForTimeout(700)
     check('A new update while PvpRac is running asks "Do you want to update"', await page.getByRole('alertdialog').count() === 1 && /Do you want to update/.test(await page.getByRole('alertdialog').innerText()) && await page.getByRole('button', { name: 'Yes, update now' }).count() === 1 && await page.getByRole('button', { name: 'No, later' }).count() === 1)
     await page.screenshot({ path: `${out}/update-popup.png` })
     await page.getByRole('button', { name: 'No, later' }).click(); await page.waitForTimeout(600)
-    check('No closes it and does not install', await page.getByRole('alertdialog').count() === 0 && await page.evaluate(() => window.__installed === 1))
+    check('No closes it and does not install', await page.getByRole('alertdialog').count() === 0 && await page.evaluate(() => !window.__installed))
     await page.evaluate(() => { localStorage.setItem('__upd', '9.9.11'); window.dispatchEvent(new Event('pvprac:check-update')) }); await page.waitForTimeout(700)
     await page.getByRole('button', { name: 'Yes, update now' }).click(); await page.waitForTimeout(600)
-    check('Yes installs the update', await page.evaluate(() => window.__installed === 2))
+    check('Yes installs the update', await page.evaluate(() => window.__installed === 1))
     await page.evaluate(() => { localStorage.removeItem('__upd'); localStorage.removeItem('pvprac-auto-tried') })
     // states
     await page.evaluate(() => window.__sess.clear()); await page.reload(); await page.waitForTimeout(800); await nav('Social'); await page.waitForTimeout(500)
