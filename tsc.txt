@@ -1,0 +1,2 @@
+src/components/TopBar.tsx(14,83): error TS2304: Cannot find name '__APP_VERSION__'.
+src/pages/ClientPages.tsx(68,93): error TS2304: Cannot find name '__APP_VERSION__'.

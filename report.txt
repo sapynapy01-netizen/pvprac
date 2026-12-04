@@ -1,0 +1,220 @@
+1280: Home never scrolls and the last buttons stay on screen: PASS {"ov":"hidden","sh":748,"ch":748,"bottom":764,"vh":800}
+Home character rotates by drag: PASS yaw 0 -> -210.65000000000003 -> -628.423548760854
+Wardrobe preview rotates by drag: PASS delta -82.5
+Wardrobe reset view: PASS 
+wheel does not zoom the skin: PASS 
+sleeve layer pivots with the arm: PASS 
+cape A view1 yaw 127.31510072280639deg
+cape A view2 yaw 296.2287408960121deg
+cape A view3 yaw 473.24118016536767deg
+cape A view4 yaw 644.5190514494702deg
+cape B view1 yaw 113.65923206387143deg
+cape B view2 yaw 264.7554886231916deg
+cape B view3 yaw 415.5684867886816deg
+cape B view4 yaw 574.987132003365deg
+cape C view1 yaw 91.09014494800567deg
+cape C view2 yaw 206.38605652909087deg
+cape C view3 yaw 305.38605652909087deg
+cape C view4 yaw 420.73790658425554deg
+Versions page has a plain title with the New version button (no banner): PASS
+Character preview stands on the generated stage art: PASS
+1000: Home never scrolls and the last buttons stay on screen: PASS {"ov":"hidden","sh":548,"ch":548,"bottom":584,"vh":600}
+1456: Home never scrolls and the last buttons stay on screen: PASS {"ov":"hidden","sh":784,"ch":784,"bottom":764,"vh":836}
+bag views: PASS 3 bag group(s) rendered
+hover Home: Manage all versions: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+normal button rests at #303030 / #525252: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+normal button hover is a lighter grey: PASS {"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+primary buttons use the same grey (no red fill): PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+hover Home: New version (primary): PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+title bar has no page-name label: PASS 
+no rising particles on the Home hero: PASS 
+active side-rail icon is light grey, not red: PASS {"color":"rgb(245, 245, 245)","stroke":"rgb(245, 245, 245)"}
+pencil button sits in the hero corner (bottom right) and has a clear border: PASS 
+no red in Home: PASS 
+no red in Customize Home dialog: PASS 
+hover Home: pencil (ghost): PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgb(212, 212, 212)"},"hov":{"bg":"rgb(59, 59, 59)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgb(212, 212, 212)"}}
+hover Title bar: account chip: PASS {"rest":{"bg":"rgb(32, 32, 32)","bd":"rgb(58, 58, 58)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(42, 42, 42)","bd":"rgb(85, 85, 85)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+account chip is a dark grey (#202020), darker than the buttons: PASS {"bg":"rgb(32, 32, 32)","bd":"rgb(58, 58, 58)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+hover Title bar: bell: PASS {"rest":{"bg":"rgba(0, 0, 0, 0)","bd":"rgba(0, 0, 0, 0)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(38, 38, 38)","bd":"rgb(64, 64, 64)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+hover Side rail item: PASS {"rest":{"bg":"rgba(0, 0, 0, 0)","bd":"rgb(139, 139, 147)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(28, 28, 28)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+hover Home: last played card: PASS {"rest":{"bg":"rgba(0, 0, 0, 0)","bd":"rgb(250, 250, 250)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgba(0, 0, 0, 0)","bd":"rgb(250, 250, 250)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+no red in Versions: PASS 
+hover Versions: version card: PASS {"rest":{"bg":"rgb(20, 20, 20)","bd":"rgb(38, 38, 38)","sh":"none","ul":"none","tf":"none","ol":"rgb(250, 250, 250)"},"hov":{"bg":"rgb(23, 23, 23)","bd":"rgb(64, 64, 64)","sh":"none","ul":"none","tf":"none","ol":"rgb(250, 250, 250)"}}
+hover Versions: New version: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+hover Versions: sort dropdown: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+sort dropdown rests at #303030 / #525252: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+sort dropdown hover is a lighter grey, not maroon: PASS {"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+open sort dropdown has a grey border: PASS {"bg":"rgb(58, 58, 58)","bd":"rgb(163, 163, 163)","sh":"none","ul":"none","tf":"none","ol":"rgb(255, 255, 255)"}
+hover Versions: filter tab: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+Versions filter tabs rest at #303030 / #525252: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+hover Versions: search field: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgb(163, 163, 163)"},"hov":{"bg":"rgb(48, 48, 48)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgb(163, 163, 163)"}}
+Versions search box rests at #303030 / #525252: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgb(163, 163, 163)"}
+no red in Mods: PASS 
+hover Mods: filter chip: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+hover Mods: tab: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+Mods tabs rest at #303030 / #525252: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+Hovering a mod card changes the card colour; the border stays and nothing is underlined: PASS {"rest":{"bg":"rgb(20, 20, 20)","bd":"rgb(38, 38, 38)","sh":"none","ul":"none","tf":"none","ol":"rgb(250, 250, 250)"},"hov":{"bg":"rgb(42, 42, 42)","bd":"rgb(38, 38, 38)","sh":"none","ul":"none","tf":"none","ol":"rgb(250, 250, 250)"}}
+hover Mods: search field: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgb(163, 163, 163)"},"hov":{"bg":"rgb(48, 48, 48)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgb(163, 163, 163)"}}
+Mods search box rests at #303030 / #525252: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgb(163, 163, 163)"}
+search icon is grey, sized to the text (about 16px) and centred on it: PASS {"box":40,"icon":16.1,"iconDy":0,"textDy":0,"gap":10,"stroke":"rgb(163, 163, 163)"}
+no red in Wardrobe: PASS 
+hover Wardrobe: tab: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+selected tab has no red underline: PASS {"bg":"rgb(69, 69, 69)","bd":"rgb(212, 212, 212)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+hover Wardrobe: Equip: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+Equip button is the standard grey: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+hover Wardrobe: tab (again): PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(58, 58, 58)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+Wardrobe tabs rest at #303030 / #525252: PASS {"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+"Equipped" button is green: PASS {"bg":"rgb(47, 158, 68)","bd":"rgb(105, 219, 124)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}
+no red in Store: PASS 
+hover Store: card: PASS {"rest":{"bg":"rgba(0, 0, 0, 0)","bd":"rgb(91, 139, 217)","sh":"rgba(0, 0, 0, 0.533) 0px 0px 0px 1px, color(srgb 0.356863 0.545098 0.85098 / 0.28) 0px 0px 22px 0px","ul":"none","tf":"none","ol":"rgb(250, 250, 250)"},"hov":{"bg":"rgba(0, 0, 0, 0)","bd":"rgb(91, 139, 217)","sh":"rgba(0, 0, 0, 0.533) 0px 0px 0px 1px, color(srgb 0.356863 0.545098 0.85098 / 0.5) 0px 0px 30px 0px","ul":"none","tf":"none","ol":"rgb(250, 250, 250)"}}
+Rail order is Store, Clips, Rewards: PASS 
+no red in Rewards: PASS 
+Rewards page: coin balance, one daily reward, a 15-day ladder, no quests: PASS 
+The reward ladder rises from 20 to 40 coins and stops at 40: PASS 
+daily reward adds day-1 coins (20) once: PASS 0 -> 20
+after claiming, a countdown of about 24 hours is shown (not "tomorrow"): PASS 
+daily reward cannot be taken twice: PASS 
+Store shows the same balance: PASS 
+the timer survives leaving the page: PASS 
+25 hours after the last claim the reward is ready and the streak goes on (day 4 = 24 coins): PASS 
+23 hours after the last claim it is still waiting (about 1 hour left): PASS Next reward in 59m 59s
+after more than 48 hours the streak starts over (day 1 = 20 coins): PASS 
+from day 15 on the reward stays at 40 coins: PASS 
+claiming on day 16 adds exactly 40 coins and keeps counting: PASS 
+Profile shows the signed-in PvpRac account and no Discord link: PASS 
+Name tag is one line with no hint text: PASS 
+Name tag is a button that says it opens the profile: PASS 
+Name tag keeps a clear gap above the head (>= 8px): PASS 
+Home shows no coin balance (removed for now); the balance lives on Rewards: PASS 20
+Coins and rewards are saved on the PvpRac account, not on the Minecraft name: PASS 
+Home has no greeting line, no stat chips on the hero and no week card: PASS 
+Home has the scene on the left, a Latest news column on the right, and the Last played card under the scene: PASS 
+Account chip has no arrow: PASS 
+Name tag background is light and see-through (alpha < 0.6): PASS 
+There is no big Play button or version switcher in the scene any more: PASS 
+The scene leaves room on the right for the news column (scene is narrower than the page): PASS 
+Latest news explains itself while there is no news: PASS 
+The Last played card is tall (>= 100px, like Dawn) and sits under the scene: PASS 
+Its Play button is a plain grey button like the others (#303030 / #525252): PASS 
+Last played shows one big row with its own Play button: PASS 
+Four buttons sit under it: Manage all versions, New version, Add mods, Friends: PASS 
+Home buttons are fully curved pills: PASS 
+There is a clear gap (>= 18px) between the Last played card and the buttons: PASS 
+Pencil button is the same grey as the others, a square with a small curve: PASS 
+Top bar shows PvpRac as plain text: PASS 
+The rail has a Social button and an Accounts button: PASS 
+The Home Friends button opens the Social page (no popup): PASS 
+Social has Chats, Friends and Requests tabs: PASS 
+Social shows your own UID with a copy button: PASS 
+Chats starts empty and says so: PASS 
+The page says messages are encrypted and kept on this PC: PASS 
+Friends starts empty and says so: PASS 
+Something that is not a UID is refused with a message: PASS 
+You cannot add your own UID: PASS 
+A UID sends a friend request (any letter case): PASS 
+Requests lists the request you sent, with Resend and Cancel: PASS 
+The other player sees your request on their Requests tab, counted on the tab and on the rail: PASS 
+It names you and has Accept and Decline (and resending did not make a second one): PASS 
+Declining removes it for them and your sent request disappears for you: PASS 
+After a decline you can ask again: PASS 
+The new request arrives: PASS 
+Accepting makes them a friend on the accepting side: PASS 
+The sender gets the friend too, without doing anything: PASS 
+The friend is marked Premium and their real skin is looked up by UID: PASS 
+Adding a friend you already have is refused: PASS 
+The Friends tab counts the friends: PASS 
+Searching friends filters the list: PASS 
+Search finds a friend by name: PASS 
+Messaging a friend opens the conversation: PASS 
+The message box is limited to 600 characters: PASS 
+With an empty box the button is a microphone, not Send: PASS 
+The box has attach, GIF and emoji buttons: PASS 
+Enter sends the message once: PASS 
+The box is empty again after sending: PASS 
+Nothing readable travels through the relay: the message text is sealed: PASS 
+The other side gets it in Chats with an unread badge, and the rail shows one too: PASS 
+Opening the chat shows the message and clears both badges: PASS 
+A reply arrives on its own within seconds: PASS 
+Shift+Enter makes a new line inside one message: PASS 
+Messages are in order (mine, theirs, mine): PASS 
+A message that fails to send is marked, with Retry and Delete: PASS 
+Retry sends it, once: PASS 
+The friend receives it exactly once: PASS 
+When the relay says it is busy the message is marked and the page says why: PASS 
+A failed message can be deleted: PASS 
+Polling afterwards does not duplicate any message: PASS 
+Friends and chats are still there after restarting the launcher: PASS 
+A message while the chat is closed shows an unread badge: PASS 
+When the relay cannot be reached the page says so and keeps your chats: PASS 
+It recovers by itself: PASS 
+The emoji button opens a picker with several groups: PASS 
+Picking an emoji puts it in the message box: PASS 
+An emoji message is sent: PASS 
+A file you attach appears as a download chip on your side: PASS 
+A GIF you send is shown as a picture: PASS 
+A file over 5 MB is refused with a message: PASS 
+The friend gets the file and the GIF, opened from the relay: PASS 
+The file is not readable on the relay (it is sealed): PASS 
+There is a microphone button, and pressing it does not break the page: PASS 
+New group opens a dialog with a name box and your friends: PASS 
+Create group needs a name and a friend: PASS 
+The group is created and listed in Chats: PASS 
+The friend is put in the group without doing anything: PASS 
+A group message reaches the other member, with the sender named: PASS 
+A reply in the group reaches the creator: PASS 
+Leaving a group asks first: PASS 
+After leaving, the group is gone from that side: PASS 
+Removing a friend asks "Are you sure" and names them: PASS 
+The red cross keeps the friend: PASS 
+The green tick removes the friend and their chat: PASS 
+The other player loses the friend (and the chat) too: PASS 
+Opening PvpRac with an update waiting installs it with no question: PASS 
+A new update while PvpRac is running asks "Do you want to update": PASS 
+No closes it and does not install: PASS 
+Yes installs the update: PASS 
+Social works without a PvpRac account (it follows the Minecraft account in use): PASS 
+Top bar has a Create account button: PASS 
+The top bar says plain PvpRac text, no picture: PASS 
+hover Title bar: Create account: PASS {"rest":{"bg":"rgb(48, 48, 48)","bd":"rgb(82, 82, 82)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"},"hov":{"bg":"rgb(59, 59, 59)","bd":"rgb(107, 107, 107)","sh":"none","ul":"none","tf":"none","ol":"rgba(0, 0, 0, 0)"}}
+Create account opens a dialog with just Google and Discord: PASS 
+The sign-in dialog shows the PvpRac logo (no lettering picture): PASS 
+The dialog can switch to Sign in: PASS 
+A failed or refused sign-in shows the reason and keeps the dialog open: PASS 
+While waiting for the browser there are Copy link, Open again and Cancel buttons: PASS 
+Copy link copies the Supabase sign-in link (PKCE, loopback return address): PASS 
+Open again opens the same link in the browser: PASS 
+After signing in the dialog shows the account, its linked IGN and a Sign out button: PASS 
+The top bar button now shows the PvpRac account name: PASS 
+Sign out asks "Are you sure" first: PASS 
+The red cross keeps you signed in: PASS 
+The green tick signs out, closes the window and clears the session: PASS 
+Escape closes the sign-in dialog: PASS 
+Last-played gear is the standard settings icon: PASS 
+Home: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Versions: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Servers: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Mods & Packs: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Wardrobe: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Store: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Clips: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Rewards: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Settings: content starts next to the rail (gap 28px) and reaches the right edge (28px): PASS 
+Clicking the name tag opens the Profile page: PASS 
+Profile shows the launches and the average launch time the launcher recorded: PASS AVERAGE LAUNCH
+7.0 s
+Over 2 launches
+A new launch shows up on the profile at once, without reopening it: PASS 
+Profile shows 6 stat cards (play time, launches, average, fastest, sessions, longest): PASS 
+Profile shows launch chart, versions, wardrobe, coins and account cards: PASS 
+Profile shows the UUID in dashed form: PASS 
+Profile play time comes from the launcher (Fabric 1.21.1 played 1h 30m): PASS 
+Profile shows this account's coin balance: PASS 
+no red in Profile: PASS 
+Profile has no horizontal overflow at 1000x700: PASS 
+Profile has no horizontal overflow at 1456x900: PASS 
+Coin button opens the Rewards page: PASS 
+On another IGN Home shows no coin pill: PASS 
+A Minecraft account without its own PvpRac account is asked to create one: PASS 
+The top bar offers to create an account on this Minecraft account too: PASS 
+CRASH: locator.click: Timeout 30000ms exceeded.
+ERRORS:
