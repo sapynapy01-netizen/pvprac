@@ -7,7 +7,7 @@ import { Toggle } from './ui'
 import type { Loadout } from './Worn'
 import { setNocturne, useNocturne } from '../lib/prefs'
 import { POSES, DEFAULT_POSE, poseAnimation } from '../lib/poses'
-import firePoster from '../assets/fireplace.jpg'
+import scenePoster from '../assets/nocturne/home-scene-still.svg'
 import { BG_RULES, checkBgFile, saveBg, deleteBg, useStoredBg, type BgKind } from '../lib/homebg'
 
 /** One small, locked, animated character. Used for the pose cards and for the big preview. */
@@ -83,7 +83,7 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
       </>}>
       <div className="chd-modal">
         <div className="chd-prev" data-testid="chd-preview">
-          <HomeBg mode={effective} imageUrl={url.image} animatedUrl={url.animated} play animate={animate} className="chd-bg" videoClass="chd-bg" />
+          <HomeBg mode={effective} imageUrl={url.image} animatedUrl={url.animated} play animate={animate} className="chd-bg" />
           <span className="chd-chip"><Icon name="eye" /> Preview</span>
           <Mini animation={poseAnimation(pose)} skinUrl={skinUrl} slim={slim} loadout={loadout} />
         </div>
@@ -115,11 +115,11 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
               <section className={`bmode ${effective === 'scene' ? 'on' : ''}`}>
                 <button type="button" role="radio" aria-checked={effective === 'scene'} aria-label="PvpRac scene background" className="bhead" onClick={() => setMode('scene')}>
                   <span className="bico"><Icon name="scene" /></span>
-                  <span className="btxt"><b>PvpRac Scene</b><small>The default fireplace scene</small></span>
+                  <span className="btxt"><b>PvpRac Scene</b><small>A Minecraft night village</small></span>
                   <span className="pbadge"><Icon name="check" /></span>
                 </button>
-                <div className="bdrop has bscenepic" data-testid="scene-pic"><i style={{ backgroundImage: `url(${firePoster})` }} /></div>
-                <div className="brow"><span><b>Animate</b><small>Moves the fire and the drifting sparks</small></span><Toggle on={animate} onChange={setAnimate} label="Animate" /></div>
+                <div className="bdrop has bscenepic" data-testid="scene-pic"><i style={{ backgroundImage: `url(${scenePoster})` }} /></div>
+                <div className="brow"><span><b>Animate</b><small>Twinkling stars, a glowing portal and fireflies</small></span><Toggle on={animate} onChange={setAnimate} label="Animate" /></div>
               </section>
 
               {(['image', 'animated'] as const).map(kind => {

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import fireVideo from '../assets/fireplace.webm'
-import firePoster from '../assets/fireplace.jpg'
+import { useEffect, useState } from 'react'
+import sceneArt from '../assets/nocturne/home-scene.svg'
+import sceneStill from '../assets/nocturne/home-scene-still.svg'
 
 export type BgMode = 'scene' | 'image' | 'animated'
 
@@ -25,27 +25,18 @@ function useStill(url: string | null, on: boolean): string | null {
   return still
 }
 
-/** The picture behind the Home character: the PvpRac scene (the fireplace video), or an uploaded image / animated image. */
-export function HomeBg({ mode, imageUrl, animatedUrl, play, animate, className = 'herobg', videoClass = 'scenevid', offset = 0 }: {
+/** The picture behind the Home character: the PvpRac scene (a Minecraft-style night village drawn in SVG), or an uploaded image / animated image. */
+export function HomeBg({ mode, imageUrl, animatedUrl, play, animate, className = 'herobg' }: {
   mode: BgMode; imageUrl: string | null; animatedUrl: string | null
   /** The launcher-wide Animations setting. */ play: boolean
   /** The scene's own Animate switch. */ animate: boolean
-  className?: string; videoClass?: string; offset?: number
+  className?: string
 }) {
-  const ref = useRef<HTMLVideoElement>(null)
   const running = play && animate
-  useEffect(() => {
-    const v = ref.current; if (!v) return
-    const sync = () => { if (running && !document.hidden) void v.play().catch(() => undefined); else v.pause() }
-    const seek = () => { if (offset && v.duration) v.currentTime = offset % v.duration }
-    v.addEventListener('loadedmetadata', seek); if (v.readyState >= 1) seek()
-    sync(); document.addEventListener('visibilitychange', sync)
-    return () => { document.removeEventListener('visibilitychange', sync); v.removeEventListener('loadedmetadata', seek) }
-  }, [running, offset, mode])
   const stillUrl = useStill(animatedUrl, mode === 'animated' && !play)
 
   if (mode === 'image' && imageUrl) return <div className={className} data-bg="image" style={{ backgroundImage: `url(${imageUrl})` }} />
   if (mode === 'animated' && animatedUrl) return <div className={className} data-bg="animated" style={{ backgroundImage: `url(${play ? animatedUrl : stillUrl ?? animatedUrl})` }} />
-  // The PvpRac scene: the fireplace, as a looping muted video (it shows the still poster while paused).
-  return <video ref={ref} className={videoClass} data-bg="scene" src={fireVideo} poster={firePoster} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />
+  // The PvpRac scene: an animated SVG (twinkling stars, a glowing portal, fireflies). It is a still picture when animations are off.
+  return <div className={className} data-bg="scene" style={{ backgroundImage: `url(${running ? sceneArt : sceneStill})` }} />
 }

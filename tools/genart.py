@@ -110,6 +110,110 @@ def hero():
     o.append(f'<rect width="{W}" height="{H}" fill="url(#fade)"/></svg>')
     return '\n'.join(o)
 
+
+def scene(anim=True):
+    """The default Home background: a bright Minecraft-style sunrise. Pink and gold sky, a low sun, misty blocky forest in layers,
+    big leaf blocks framing both sides, lime grass on dirt, flowers and bees. The middle stays open for the character."""
+    rnd = random.Random(7)
+    W, H, U = 1800, 900, 20
+    gy = 700
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice">']
+    css = ''
+    if anim:
+        css = ('<style>@media(prefers-reduced-motion:no-preference){'
+               '.sun{animation:sun 7s ease-in-out infinite;transform-origin:520px 250px}@keyframes sun{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}'
+               '.cl{animation:cl 120s linear infinite alternate}@keyframes cl{from{transform:translateX(-90px)}to{transform:translateX(110px)}}'
+               '.bee{animation:bee 6s ease-in-out infinite}@keyframes bee{0%,100%{transform:translate(0,0)}25%{transform:translate(26px,-14px)}50%{transform:translate(52px,4px)}75%{transform:translate(20px,12px)}}'
+               '.mote{animation:mote 9s ease-in-out infinite}@keyframes mote{0%,100%{opacity:0;transform:translate(0,0)}50%{opacity:.9;transform:translate(10px,-24px)}}'
+               '}</style>')
+    o.append('<defs>' + css +
+        '<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f2a7c3"/><stop offset=".34" stop-color="#f7bfb6"/><stop offset=".6" stop-color="#fbd9a6"/><stop offset=".78" stop-color="#fde9a2"/></linearGradient>'
+        '<radialGradient id="sunglow" cx=".5" cy=".5" r=".5"><stop stop-color="#fffbe0"/><stop offset=".18" stop-color="#fff2a6" stop-opacity=".95"/><stop offset=".5" stop-color="#ffd37a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="mist" x2="0" y2="1"><stop stop-color="#fff3c9" stop-opacity="0"/><stop offset="1" stop-color="#fff3c9" stop-opacity=".55"/></linearGradient>'
+        '<radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".62" stop-color="#3a1a2a" stop-opacity="0"/><stop offset="1" stop-color="#3a1a2a" stop-opacity=".38"/></radialGradient>'
+        '<filter id="b8"><feGaussianBlur stdDeviation="8"/></filter></defs>')
+    o.append(f'<rect width="{W}" height="{H}" fill="url(#sky)"/>')
+    # sun: big soft glow plus a square sun block, low on the left
+    o.append('<g class="sun">' if anim else '<g>')
+    o.append('<circle cx="520" cy="250" r="480" fill="url(#sunglow)"/>')
+    o.append('<rect x="480" y="210" width="80" height="80" fill="#fffbe6"/><rect x="470" y="220" width="100" height="60" fill="#fffbe6" opacity=".6"/><rect x="490" y="200" width="60" height="100" fill="#fffbe6" opacity=".6"/>')
+    o.append('</g>')
+    # pixel cloud bands
+    def cloud(cx, cy, n, col, op, cls):
+        g = [f'<g class="{cls}" opacity="{op}" fill="{col}">' if anim else f'<g opacity="{op}" fill="{col}">']
+        for k in range(n):
+            g.append(f'<rect x="{cx + k * U}" y="{cy + rnd.choice([0, 0, -U])}" width="{U}" height="{U}"/>')
+        for k in range(1, n - 1):
+            g.append(f'<rect x="{cx + k * U}" y="{cy + U}" width="{U}" height="{U}"/>')
+        g.append('</g>'); return ''.join(g)
+    for (cx, cy, n, col, op) in [(120, 120, 14, '#fff', .55), (900, 70, 18, '#fff', .5), (1350, 190, 16, '#ffe3ec', .55), (300, 260, 12, '#ffe9cf', .5), (1000, 300, 14, '#fff6d8', .5), (1600, 80, 9, '#fff', .5)]:
+        o.append(cloud(cx, cy, n, col, op, 'cl'))
+    # tree helper: a blocky tree made of a trunk and stacked leaf blocks
+    def tree(x, base, h, w, trunk, leaves, edge, op=1.0):
+        g = [f'<g opacity="{op}">']
+        g.append(f'<rect x="{x - U}" y="{base - h}" width="{U * 2}" height="{h}" fill="{trunk}"/>')
+        top = base - h
+        rows = max(3, h // U // 2)
+        for r in range(rows):
+            span = (w // U) - (abs(r - rows // 2) if r > rows // 2 else 0) * 2
+            span = max(3, span)
+            for c in range(span):
+                cx = x - span * U // 2 + c * U
+                cy = top - (rows - r) * U + 3 * U
+                col = rnd.choice(leaves)
+                g.append(f'<rect x="{cx}" y="{cy}" width="{U}" height="{U}" fill="{col}"/>')
+                if edge and (c in (0, span - 1) or r == 0):
+                    g.append(f'<rect x="{cx}" y="{cy}" width="{U}" height="{U}" fill="none" stroke="{edge}" stroke-width="3" opacity=".55"/>')
+        g.append('</g>'); return ''.join(g)
+    # far forest (misty, pale gold-green), mid forest, then the ground
+    for x in range(40, W, 150):
+        o.append(tree(x + rnd.randrange(-30, 30), 640, rnd.choice([170, 200, 230]), rnd.choice([160, 200, 240]), '#c8b76a', ['#d9d286', '#cfc974', '#e0d98f'], None, .55))
+    o.append(f'<rect x="0" y="560" width="{W}" height="140" fill="url(#mist)"/>')
+    for x in range(10, W, 190):
+        o.append(tree(x + rnd.randrange(-40, 40), 690, rnd.choice([180, 220, 260]), rnd.choice([200, 240, 280]), '#8a7a3a', ['#b8b23c', '#a9a732', '#c4bd46'], '#e6e46a', .85))
+    # rolling ground blocks on both sides, flat in the middle for the character
+    def ground(x0, x1, top):
+        for gx in range(x0, x1, U):
+            o.append(f'<rect x="{gx}" y="{top}" width="{U}" height="{H - top}" fill="#6e3f33"/>')
+    def lawn(x0, x1, top):
+        o.append(f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="{U + 6}" fill="#8fd626"/><rect x="{x0}" y="{top}" width="{x1 - x0}" height="8" fill="#c6ff4a"/><rect x="{x0}" y="{top + U}" width="{x1 - x0}" height="6" fill="#4f8a14"/>')
+    steps = [(0, 360, gy - 60), (360, 760, gy), (760, 1180, gy + 0), (1180, 1500, gy - 40), (1500, 1800, gy - 100)]
+    for (x0, x1, top) in steps:
+        ground(x0, x1, top)
+    # dirt texture
+    for (x0, x1, top) in steps:
+        for gx in range(x0, x1, U):
+            for gyy in range(top + U + 6, H, U):
+                v = rnd.random()
+                if v < .32: o.append(f'<rect x="{gx}" y="{gyy}" width="{U}" height="{U}" fill="#5c342a" opacity=".7"/>')
+                elif v < .5: o.append(f'<rect x="{gx}" y="{gyy}" width="{U}" height="{U}" fill="#82503f" opacity=".7"/>')
+                elif v < .54: o.append(f'<rect x="{gx + 4}" y="{gyy + 4}" width="{U - 8}" height="{U - 8}" fill="#9a8f86" opacity=".7"/>')
+    for (x0, x1, top) in steps:
+        lawn(x0, x1, top)
+    # grass tufts and flowers
+    for x in range(10, W, 70):
+        top = [t for (a, b, t) in steps if a <= x < b][0]
+        if rnd.random() < .55:
+            o.append(f'<rect x="{x}" y="{top - 14}" width="6" height="14" fill="#6bb21c"/><rect x="{x + 8}" y="{top - 22}" width="6" height="22" fill="#7fc923"/><rect x="{x + 16}" y="{top - 10}" width="6" height="10" fill="#6bb21c"/>')
+    for x in (150, 560, 1010, 1290, 1560):
+        top = [t for (a, b, t) in steps if a <= x < b][0]
+        c = rnd.choice(['#e63b5a', '#ff8fb0', '#ffd24a'])
+        o.append(f'<rect x="{x + 8}" y="{top - 30}" width="4" height="30" fill="#3d7d18"/><rect x="{x}" y="{top - 40}" width="20" height="14" fill="{c}"/><rect x="{x + 6}" y="{top - 46}" width="8" height="26" fill="{c}"/><rect x="{x + 7}" y="{top - 36}" width="6" height="6" fill="#fff2a0"/>')
+    # big framing trees at both edges (near, dark olive with lime edges)
+    o.append(tree(70, gy - 60, 380, 260, '#4a3a1e', ['#5c7a12', '#4e6c10', '#6a8b18'], '#b6e03a', 1))
+    o.append(tree(1730, gy - 100, 400, 280, '#4a3a1e', ['#5c7a12', '#4e6c10', '#6a8b18'], '#b6e03a', 1))
+    o.append(tree(1420, gy - 40, 240, 180, '#5a4426', ['#7d9a1c', '#6f8f16', '#8fae24'], '#c8ee4a', 1))
+    # bees
+    for (bx, by) in [(1010, 560), (420, 600), (1450, 520)]:
+        o.append(f'<g class="bee" style="animation-delay:{rnd.uniform(0, 5):.1f}s"><rect x="{bx}" y="{by}" width="16" height="12" fill="#ffd028"/><rect x="{bx + 5}" y="{by}" width="4" height="12" fill="#3a2a10"/><rect x="{bx + 12}" y="{by + 2}" width="4" height="4" fill="#3a2a10"/><rect x="{bx + 2}" y="{by - 6}" width="10" height="6" fill="#fff" opacity=".8"/></g>' if anim else f'<g><rect x="{bx}" y="{by}" width="16" height="12" fill="#ffd028"/><rect x="{bx + 5}" y="{by}" width="4" height="12" fill="#3a2a10"/><rect x="{bx + 2}" y="{by - 6}" width="10" height="6" fill="#fff" opacity=".8"/></g>')
+    # floating pollen
+    for i in range(26):
+        x, y = rnd.randrange(80, W - 80), rnd.randrange(300, gy - 30)
+        cls = f' class="mote" style="animation-delay:{rnd.uniform(0, 9):.1f}s"' if anim else ''
+        o.append(f'<rect{cls} x="{x}" y="{y}" width="5" height="5" fill="#fff6b8" opacity="{0 if anim else rnd.uniform(.3, .7):.2f}"/>')
+    o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
+    return '\n'.join(o)
+
 def stage():
     rnd = random.Random(7)
     W, H = 900, 1100
@@ -156,5 +260,5 @@ def stage():
     o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
     return '\n'.join(o)
 
-for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage())):
+for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage()), ('home-scene.svg', scene(True)), ('home-scene-still.svg', scene(False))):
     p = os.path.join(OUT, name); open(p, 'w').write(svg); print(name, len(svg))

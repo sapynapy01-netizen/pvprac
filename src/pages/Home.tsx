@@ -8,7 +8,7 @@ import { PlayButton, isBusy } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { useScan } from '../lib/protect'
 import { Banner } from '../components/Banner'
-import { MemoryStick, Newspaper, Undo2, Zap } from 'lucide-react'
+import { ChevronDown, MemoryStick, Newspaper, Undo2, Zap } from 'lucide-react'
 import { LinkButton } from '../components/LinkGate'
 import { MAX_DAY, claimDaily, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
 import { toast } from '../lib/toast'
@@ -25,24 +25,8 @@ import { poseAnimation } from '../lib/poses'
 import scene1 from '../assets/nocturne/scene1.svg'
 import scene2 from '../assets/nocturne/scene2.svg'
 import scene3 from '../assets/nocturne/scene3.svg'
-import fireVideo from '../assets/fireplace.webm'
-import firePoster from '../assets/fireplace.jpg'
 
 export const SCENES = [{ name: 'Ashen Citadel', src: scene1 }, { name: 'Silent Expanse', src: scene2 }, { name: 'Crimson Woods', src: scene3 }]
-
-/** The fireplace scene behind the character: a muted, looping video that pauses when the window is hidden or animations are off. */
-export function HeroVideo({ play = true, className = 'scenevid', offset = 0 }: { play?: boolean; className?: string; offset?: number }) {
-  const ref = useRef<HTMLVideoElement>(null)
-  useEffect(() => {
-    const v = ref.current; if (!v) return
-    const sync = () => { if (play && !document.hidden) void v.play().catch(() => undefined); else v.pause() }
-    const seek = () => { if (offset && v.duration) v.currentTime = offset % v.duration }
-    v.addEventListener('loadedmetadata', seek); if (v.readyState >= 1) seek()
-    sync(); document.addEventListener('visibilitychange', sync)
-    return () => { document.removeEventListener('visibilitychange', sync); v.removeEventListener('loadedmetadata', seek) }
-  }, [play, offset])
-  return <video ref={ref} className={className} src={fireVideo} poster={firePoster} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />
-}
 
 /** Forces a re-render every second so "X seconds ago" labels stay live instead of freezing until something else updates. */
 export function useTicker(ms = 1000) {
@@ -113,6 +97,16 @@ export function Home(p: {
   useEffect(() => { if (!tuneId) { setTune(null); return }; let live = true; void window.api.options.audit(tuneId).then(a => { if (live) setTune(a) }).catch(() => undefined); return () => { live = false } }, [tuneId, selState?.stage === 'running'])
   const tuneDo = (run: () => Promise<OptionAudit>) => { setTuneErr(''); run().then(setTune).catch(e => setTuneErr(e instanceof Error ? e.message : String(e))) }
   const scan = useScan()
+  // One small popover at a time (game memory or PvP tune-up); it closes on Escape or a click anywhere else.
+  const [pop, setPop] = useState<'mem' | 'tune' | null>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!pop) return
+    const down = (e: MouseEvent) => { if (!chipsRef.current?.contains(e.target as Node)) setPop(null) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setPop(null) }
+    document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
+  }, [pop])
   // Game memory: the slider changes this version's own setting when it has one, otherwise the launcher-wide one.
   const [totalMb, setTotalMb] = useState(16384)
   useEffect(() => { void window.api.system().then(i => { if (i?.totalMemMb) setTotalMb(i.totalMemMb) }).catch(() => undefined) }, [])
@@ -132,7 +126,7 @@ export function Home(p: {
       <div className="homegrid fill">
         <div className="homemain">
           <div className="hero" ref={heroRef}>
-            <HomeBg mode={n.bgMode} imageUrl={imageUrl} animatedUrl={animatedUrl} play={p.animate && !p.gameRunning} animate={n.bgAnimate} offset={12} />
+            <HomeBg mode={n.bgMode} imageUrl={imageUrl} animatedUrl={animatedUrl} play={p.animate && !p.gameRunning} animate={n.bgAnimate} />
             <div className="fog" />
             <NModel loadout={equipped} flat noAuto className="stand" skinUrl={skin?.dataUrl} animation={poseAnimation(n.pose)} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} yaw={yaw} onYaw={setYaw} />
             {p.account && <button type="button" className="nametag" title="Open your profile" aria-label={`${p.account.name}, open your profile`} onClick={p.onProfile}><b>{p.account.name}</b></button>}
@@ -140,6 +134,7 @@ export function Home(p: {
           {idn.access === 'locked' && <button type="button" className="coinpill link" title="Link Discord to unlock coins and cosmetics" aria-label="Link Discord to unlock coins" onClick={p.onRewards}><Lock size={18} /><span>Link Discord</span></button>}
           {(idn.access === 'premium' || idn.access === 'linked') && <button type="button" className="coinpill" title="Open Rewards" aria-label={`${store.coins.toLocaleString()} coins, open Rewards`} onClick={p.onRewards}><Coin size={28} /><span>{store.coins.toLocaleString()}</span></button>}
             </div>
+            <Btn v="ghost" className="sq heroedit" aria-label="Customize Home" title="Customize Home" onClick={() => setEditing(true)}><Icon name="pencil" /></Btn>
             <div className="hero-bottom">
               {sel
                 ? <div className="herop" aria-label={`Selected version: ${sel.name}`}>
@@ -158,8 +153,66 @@ export function Home(p: {
                   </div>
                 : <div className="herop"><div className="herop-txt"><small className="kick">Welcome</small><h2>{p.account ? 'Create your first version' : 'Add an account to begin'}</h2></div>
                     <div className="herop-act">{p.account ? <Btn v="primary" className="big" onClick={p.onNew}><Icon name="plus" /> New version</Btn> : <Btn v="primary" className="big" onClick={p.onAddAccount}>Add account</Btn>}</div></div>}
-              <Btn v="ghost" className="sq" aria-label="Customize Home" title="Customize Home" onClick={() => setEditing(true)}><Icon name="pencil" /></Btn>
             </div>
+          </div>
+
+          <div className="chips" ref={chipsRef}>
+            <button type="button" className={`chip shield${scan && scan.flagged > 0 ? ' warn' : ''}`} aria-label="Mod shield" onClick={p.onMods}>
+              <span className="chip-ico" aria-hidden="true">{scan && scan.flagged > 0 ? <ShieldAlert size={19} /> : <ShieldCheck size={19} />}</span>
+              <span className="chip-txt"><b>{!scan ? 'Mod shield is on' : scan.flagged > 0 ? `${scan.flagged} mod${scan.flagged === 1 ? '' : 's'} flagged` : 'No cheat clients found'}</b>
+                <small>{scan ? `${scan.jars} mod file${scan.jars === 1 ? '' : 's'} checked ${timeAgo(new Date(scan.at * 1000).toISOString())}` : 'Checked at start and before every launch'}</small></span>
+            </button>
+            {open
+              ? <div className={`chip daily${rw.ready ? ' ready' : ''}`} role="group" aria-label="Daily reward">
+                  <span className="chip-ico coin-ico" aria-hidden="true"><Coin size={24} /></span>
+                  <span className="chip-txt"><b>{rw.ready ? `+${rw.coins} coins ready` : 'Daily reward'}</b><small>{rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></span>
+                  <Btn v="primary" className="hd-btn" disabled={!rw.ready} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins} coins` : <><Clock size={13} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
+                </div>
+              : idn.access === 'locked'
+                ? <div className="chip lockcard" role="group" aria-label="Link Discord">
+                    <span className="chip-ico" aria-hidden="true"><Lock size={19} /></span>
+                    <span className="chip-txt"><b>Daily rewards</b><small>Link Discord to earn coins</small></span>
+                    <LinkButton account={p.account} />
+                  </div>
+                : null}
+            <div className="chipwrap">
+              <button type="button" className={`chip mem${pop === 'mem' ? ' on' : ''}`} aria-label="Game memory" aria-expanded={pop === 'mem'} onClick={() => setPop(pop === 'mem' ? null : 'mem')}>
+                <span className="chip-ico" aria-hidden="true"><MemoryStick size={19} /></span>
+                <span className="chip-txt"><b>{(ram / 1024).toFixed(ram % 1024 ? 1 : 0)} GB memory</b><small>{ramNote}</small></span>
+                <ChevronDown size={15} className="chev" aria-hidden="true" />
+              </button>
+              {pop === 'mem' && (
+                <div className="pop mem" role="dialog" aria-label="Game memory">
+                  <header><h2>Game memory</h2><b>{(ram / 1024).toFixed(ram % 1024 ? 1 : 0)} GB</b></header>
+                  <input type="range" aria-label="Game memory" min={2048} max={maxRam} step={512} value={Math.min(Math.max(ram, 2048), maxRam)} onChange={e => setRam(Number(e.target.value))} />
+                  <small>{ramNote}{ownRam ? ` · only for ${sel?.name}` : ' · all versions'}</small>
+                </div>)}
+            </div>
+            {sel && tune && (tune.items.length > 0 || tune.canUndo) && (
+              <div className="chipwrap">
+                <button type="button" className={`chip tune${pop === 'tune' ? ' on' : ''}`} aria-label="PvP tune-up" aria-expanded={pop === 'tune'} onClick={() => setPop(pop === 'tune' ? null : 'tune')}>
+                  <span className="chip-ico" aria-hidden="true"><Zap size={19} /></span>
+                  <span className="chip-txt"><b>PvP tune-up</b><small>{tune.items.length > 0 ? `${tune.items.length} setting${tune.items.length === 1 ? '' : 's'} to fix` : 'All set'}</small></span>
+                  <ChevronDown size={15} className="chev" aria-hidden="true" />
+                </button>
+                {pop === 'tune' && (
+                  <div className="pop tune" role="dialog" aria-label="PvP tune-up">
+                    <header><h2>PvP tune-up</h2>{tune.canUndo && <button type="button" className="nb ghost" onClick={() => tuneDo(() => window.api.options.undo(sel.id))}><Undo2 size={14} /> Undo</button>}</header>
+                    {tune.items.map(t => (
+                      <div key={t.key} className="tune-row">
+                        <div title={t.why}><b>{t.label}</b><small>{t.key === 'maxFps' ? `${t.current} fps → ${t.suggested === '260' ? 'unlimited' : t.suggested}` : `${t.current === 'true' ? 'on' : t.current === 'false' ? 'off' : t.current} → ${t.suggested === 'true' ? 'on' : t.suggested === 'false' ? 'off' : t.suggested}`}</small></div>
+                        <button type="button" className="nb" aria-label={`Fix ${t.label}`} onClick={() => tuneDo(() => window.api.options.apply(sel.id, t.key))}>Fix</button>
+                      </div>))}
+                    {tune.items.length === 0 && <small>All set. Your changes can be undone.</small>}
+                    {tuneErr && <small className="tune-err" role="alert">{tuneErr}</small>}
+                  </div>)}
+              </div>)}
+            {SHOW_NEWS && (
+              <button type="button" className="chip news" aria-label="Latest news" onClick={() => (items[0]?.type === 'release' ? p.onCreateVersion(items[0].version) : p.onNews())}>
+                <span className="chip-ico" aria-hidden="true"><Newspaper size={19} /></span>
+                <span className="chip-txt"><b>{items[0] ? items[0].title.replace(/^Minecraft:? (Java Edition )?/, '') : 'Latest news'}</b>
+                  <small>{items[0] ? `${items[0].type === 'release' ? 'Release' : 'Snapshot'} · ${timeAgo(items[0].date)}` : 'Nothing new right now'}</small></span>
+              </button>)}
           </div>
 
           <div className="spread sectionhead vhead"><h2>Your versions</h2>
@@ -183,62 +236,6 @@ export function Home(p: {
             })}</div>
             : <div className="minis-empty">Your other versions will show up here, with their own Play button.</div>}
         </div>
-
-        <aside className="newscol today">
-          <section className={`tcard shield${scan && scan.flagged > 0 ? ' warn' : ''}`} aria-label="Mod shield">
-            <span className="sh-ico" aria-hidden="true">{scan && scan.flagged > 0 ? <ShieldAlert size={22} /> : <ShieldCheck size={22} />}</span>
-            <div className="sh-txt">
-              <b>{!scan ? 'Mod shield is on' : scan.flagged > 0 ? `${scan.flagged} mod${scan.flagged === 1 ? '' : 's'} flagged` : 'No cheat clients found'}</b>
-              <small>{scan ? `${scan.jars} mod file${scan.jars === 1 ? '' : 's'} checked ${timeAgo(new Date(scan.at * 1000).toISOString())}` : 'Checks your mods when the launcher opens and before every launch'}</small>
-            </div>
-          </section>
-          {open && (
-            <section className={`tcard daily${rw.ready ? ' ready' : ''}`} aria-label="Daily reward">
-              <header><h2>Daily reward</h2><small>{rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></header>
-              <div className="dr-row">
-                <span className="dr-coin"><Coin size={30} /></span>
-                <div className="dr-txt"><b>{rw.ready ? `+${rw.coins} coins` : fmtWait(rw.waitMs)}</b><small>{rw.ready ? `Day ${rw.day} is ready` : `until day ${rw.day} (+${rw.coins})`}</small></div>
-                <Btn v="primary" className="hd-btn" disabled={!rw.ready} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins} coins` : <><Clock size={13} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
-              </div>
-              <div className="dr-ladder" aria-label={`Streak progress, day ${rw.streak} of ${MAX_DAY}`}>
-                {Array.from({ length: MAX_DAY }, (_, i) => <u key={i} className={i < rw.streak ? 'on' : ''} />)}
-              </div>
-            </section>)}
-          {idn.access === 'locked' && (
-            <section className="tcard lockcard" aria-label="Link Discord">
-              <span className="lk-ico"><Lock size={20} /></span>
-              <h2>Daily rewards</h2>
-              <p>Link Discord to earn coins and keep your cosmetics on your own account.</p>
-              <LinkButton account={p.account} />
-            </section>)}
-          <section className="tcard mem" aria-label="Game memory">
-            <header><h2><MemoryStick size={16} aria-hidden="true" /> Game memory</h2><b>{(ram / 1024).toFixed(ram % 1024 ? 1 : 0)} GB</b></header>
-            <input type="range" aria-label="Game memory" min={2048} max={maxRam} step={512} value={Math.min(Math.max(ram, 2048), maxRam)} onChange={e => setRam(Number(e.target.value))} />
-            <small>{ramNote}{ownRam ? ` · only for ${sel?.name}` : ' · all versions'}</small>
-          </section>
-          {sel && tune && (tune.items.length > 0 || tune.canUndo) && (
-            <section className="tcard tune" aria-label="PvP tune-up">
-              <header><h2><Zap size={16} aria-hidden="true" /> PvP tune-up</h2>{tune.canUndo && <button type="button" className="nb ghost" onClick={() => tuneDo(() => window.api.options.undo(sel.id))}><Undo2 size={14} /> Undo</button>}</header>
-              {tune.items.map(t => (
-                <div key={t.key} className="tune-row">
-                  <div title={t.why}><b>{t.label}</b><small>{t.key === 'maxFps' ? `${t.current} fps → ${t.suggested === '260' ? 'unlimited' : t.suggested}` : `${t.current === 'true' ? 'on' : t.current === 'false' ? 'off' : t.current} → ${t.suggested === 'true' ? 'on' : t.suggested === 'false' ? 'off' : t.suggested}`}</small></div>
-                  <button type="button" className="nb" aria-label={`Fix ${t.label}`} onClick={() => tuneDo(() => window.api.options.apply(sel.id, t.key))}>Fix</button>
-                </div>))}
-              {tune.items.length === 0 && <small>All set. Your changes can be undone.</small>}
-              {tuneErr && <small className="tune-err" role="alert">{tuneErr}</small>}
-            </section>)}
-          <section className="tnews" aria-label="Latest news">
-            <header><h2><Newspaper size={16} aria-hidden="true" /> Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></header>
-            {items.length === 0 && <div className="empty">Nothing new right now. Announcements will appear here.</div>}
-            {items.slice(0, 3).map(x => (
-              <button key={x.version} type="button" className="newscard" onClick={() => x.type === 'release' ? p.onCreateVersion(x.version) : p.onNews()}>
-                {x.image && <div className="newsbg" style={{ backgroundImage: `url(${x.image})` }} />}
-                <span className={`tag ${x.type === 'release' ? 'red' : ''}`}>{x.type === 'release' ? 'Release' : 'Snapshot'}</span>
-                <b>{x.title.replace(/^Minecraft:? (Java Edition )?/, '')}</b>
-                <small>{timeAgo(x.date)}{x.type === 'release' ? ' · Create this version' : ''}</small>
-              </button>))}
-          </section>
-        </aside>
       </div>
       {editing && <CustomizeHome skinUrl={skin?.dataUrl} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} loadout={equipped} onClose={() => setEditing(false)} />}
     </div>
