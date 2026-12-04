@@ -1551,3 +1551,67 @@ input.cp-vol{flex:none;width:96px}
 .tune-row small{display:block;color:var(--tx2);line-height:1.35;margin-top:1px}
 .tune-row .nb{flex:none;height:32px;padding:0 14px}
 .tune-err{color:#f0a0a0}
+
+/* ======== 0.9.15 Home v2: compact Play dock, tidy right column, vector coin, softer page background ======== */
+.coin{background:none!important;border-radius:0!important;box-shadow:none!important;image-rendering:auto;vertical-align:middle;flex:none}
+.coin:after{content:none!important}
+.pagewrap.homelock{background:radial-gradient(900px 420px at 78% -6%,rgba(160,72,84,.17),transparent 70%),radial-gradient(760px 420px at 4% 104%,rgba(70,86,170,.11),transparent 70%),#0a0a0a}
+.page.home .homegrid.fill{grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+.page.home .homemain{gap:0}
+.page.home .homemain .hero{border-radius:18px;border:1px solid rgba(255,255,255,.09);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+/* coin balance: a dark glass pill with the gold coin, not a gold slab */
+.hero .homebar .coinpill{height:40px;padding:0 16px 0 8px;gap:8px;border-radius:999px;background:rgba(10,10,12,.72)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff!important;font-weight:700;font-size:15px;backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.4)!important;text-shadow:none}
+.hero .homebar .coinpill:hover{background:rgba(26,26,30,.85)!important;border-color:rgba(255,215,120,.5)!important;filter:none}
+.hero .homebar .coinpill span{font-variant-numeric:tabular-nums;letter-spacing:.2px}
+/* Play dock: one slim bar over the lower left of the hero */
+.hero-bottom{left:14px;right:14px;bottom:14px}
+.herop{max-width:min(560px,66%);gap:8px 12px;padding:9px 10px 9px 12px;border-radius:14px;background:rgba(12,12,15,.8);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.herop-art{opacity:.22}
+.herop-txt{flex:1 1 140px;gap:0}
+.herop-txt h2{font-size:17px;font-weight:700;letter-spacing:-.2px}
+.herop-txt small{font-size:12px}
+.herop-txt .kick{font-size:10px;letter-spacing:.9px;margin-bottom:1px;color:#8fd6a4}
+.herop .herop-btn{height:44px;min-width:132px;padding:0 20px;font-size:15px;border-radius:11px;background:linear-gradient(180deg,#fff,#dcdce3);color:#0b0b0d;border:1px solid #fff;box-shadow:0 4px 14px rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.12)}
+.herop .herop-btn:not(:disabled):hover{background:linear-gradient(180deg,#fff,#eeeef3);box-shadow:0 6px 22px rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.1);transform:translateY(-1px)}
+.herop .herop-btn:not(:disabled):active{transform:translateY(0);box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+.herop .hb{height:44px;min-height:44px;border-radius:11px}
+.herop .hb.sq{width:44px;padding:0}
+.herop .nb.big,.herop .nb.sq{height:44px}
+.hero-bottom>.sq{width:40px;height:40px;border-radius:11px;background:rgba(12,12,15,.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14)}
+/* versions row */
+.page.home .vhead{margin:18px 0 10px;gap:12px}
+.page.home .vhead h2{font-size:17px;margin:0}
+.page.home .vhead .actions{display:flex;gap:8px;margin:0}
+.page.home .vhead .actions .nb{flex:none;height:38px;min-height:38px;padding:0 14px;font-size:13px;border-radius:10px}
+.minis{gap:10px}
+.mini{border-radius:12px;background:linear-gradient(180deg,#17171b,#121215);border-color:#26262c}
+.mini:hover{border-color:#4b4b55}
+.mini-open{padding:9px 6px 9px 11px}
+.minis-empty{padding:16px 18px;border:1px dashed var(--bd2);border-radius:12px;color:var(--tx2);font-size:13px}
+/* right column: same card everywhere */
+.page.home .newscol.today{gap:10px;overflow:auto;padding-right:2px;scrollbar-width:thin}
+.page.home .tcard,.page.home .tnews{border-radius:14px;background:linear-gradient(180deg,#151518,#111113);border:1px solid #26262c;padding:13px 14px}
+.page.home .tcard header,.page.home .tnews header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px}
+.page.home .tcard h2,.page.home .tnews h2{margin:0;font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:7px;color:#f1f1f4}
+.page.home .tcard h2 svg,.page.home .tnews h2 svg{color:#a9a9b4}
+.page.home .tnews{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:150px;overflow:visible}
+.page.home .tnews header .nb.ghost{height:28px;min-height:28px;padding:0 8px;font-size:12px;margin:0}
+.page.home .tnews .newscard{flex:none;min-height:88px;max-height:none;border-radius:11px}
+.page.home .tnews .empty{display:grid;place-items:center;text-align:center;flex:1;min-height:90px;padding:14px;border:1px dashed var(--bd2);border-radius:11px;color:var(--tx2);font-size:12.5px}
+@media(max-height:859px){.page.home .tnews .newscard:nth-of-type(n+2){display:block}}
+@media(max-height:759px){.page.home .tnews{display:flex}}
+.tcard.daily{gap:10px}
+.tcard.daily .dr-row{display:flex;align-items:center;gap:10px}
+.tcard.daily .dr-coin{width:44px;height:44px;border-radius:12px;background:radial-gradient(circle at 50% 35%,#34301f,#1a1913);border:1px solid #3d3822}
+.tcard.daily .dr-txt{flex:1;min-width:0}
+.tcard.daily .dr-txt b{font-size:16px}
+.tcard.daily .dr-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.tcard.daily .hd-btn{flex:none;height:34px;min-height:34px;padding:0 11px;font-size:12.5px;border-radius:9px;width:auto}
+.tcard.daily .dr-ladder u{height:5px}
+.tcard.daily.ready{border-color:#6a5a22;box-shadow:0 0 0 1px rgba(246,209,91,.18) inset}
+.tcard.daily.ready .hd-btn{background:linear-gradient(180deg,#f9d567,#e3a22a)!important;border-color:#ffe28a!important;color:#2a1a00!important;font-weight:700}
+.shield{padding:11px 14px!important}
+.sh-ico{width:36px;height:36px;border-radius:10px}
+.mem{gap:8px!important}
+.mem input[type=range]{margin:0}
+@media(max-width:1180px){.page.home .homegrid.fill{grid-template-columns:minmax(0,1fr)}}

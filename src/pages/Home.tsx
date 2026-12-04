@@ -8,9 +8,9 @@ import { PlayButton, isBusy } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
 import { useScan } from '../lib/protect'
 import { Banner } from '../components/Banner'
-import { MemoryStick, Undo2, Zap } from 'lucide-react'
+import { MemoryStick, Newspaper, Undo2, Zap } from 'lucide-react'
 import { LinkButton } from '../components/LinkGate'
-import { COOLDOWN_MS, MAX_DAY, claimDaily, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
+import { MAX_DAY, claimDaily, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
 import { toast } from '../lib/toast'
 import { useStore } from '../lib/loadout'
 import { useIdentity } from '../lib/identity'
@@ -144,7 +144,7 @@ export function Home(p: {
               {sel
                 ? <div className="herop" aria-label={`Selected version: ${sel.name}`}>
                     <span className="herop-art" aria-hidden="true"><Banner mc={sel.mcVersion} /></span>
-                    <ProfileIcon profile={sel} size={64} tilt={-8} />
+                    <ProfileIcon profile={sel} size={46} tilt={-8} />
                     <div className="herop-txt">
                       <small className="kick">{selRunning ? 'Running now' : isBusy(selState) ? 'Getting ready' : 'Ready to play'}</small>
                       <h2>{sel.name}</h2>
@@ -152,8 +152,8 @@ export function Home(p: {
                     </div>
                     <div className="herop-act">
                       <PlayButton state={selState} onClick={() => p.onLaunch(sel.id)} className="herop-btn" label={`Play ${sel.name}`} idleText="Play" />
-                      {selRunning && <Btn v="primary" className="big" aria-label={`Stop ${sel.name}`} onClick={() => void window.api.game.kill(sel.id)}>■ Stop</Btn>}
-                      <Btn className="big sq" aria-label={`${sel.name} settings`} title="Version settings" onClick={() => p.onOpenProfile(sel.id)}><Icon name="settings" /></Btn>
+                      {selRunning && <Btn v="primary" className="hb" aria-label={`Stop ${sel.name}`} onClick={() => void window.api.game.kill(sel.id)}>■ Stop</Btn>}
+                      <Btn className="hb sq" aria-label={`${sel.name} settings`} title="Version settings" onClick={() => p.onOpenProfile(sel.id)}><Icon name="settings" /></Btn>
                     </div>
                   </div>
                 : <div className="herop"><div className="herop-txt"><small className="kick">Welcome</small><h2>{p.account ? 'Create your first version' : 'Add an account to begin'}</h2></div>
@@ -162,24 +162,26 @@ export function Home(p: {
             </div>
           </div>
 
-          {others.length > 0 && <>
-            <div className="spread sectionhead"><h2>Jump back in</h2><Btn v="ghost" onClick={p.onAll}>View all <Icon name="arrow" /></Btn></div>
-            <div className="minis">{others.map(pr => {
+          <div className="spread sectionhead vhead"><h2>Your versions</h2>
+            <div className="actions">
+              <Btn onClick={p.onAll}><Icon name="versions" /> Manage all versions</Btn>
+              <Btn v="primary" onClick={p.onNew}><Icon name="plus" /> New version</Btn>
+            </div>
+          </div>
+          {others.length > 0
+            ? <div className="minis">{others.map(pr => {
               const st = p.states[pr.id]; const run = st?.stage === 'running'
               return (
                 <div key={pr.id} className={`mini${run ? ' live' : ''}`}>
                   <span className="mini-art" aria-hidden="true"><Banner mc={pr.mcVersion} /></span>
                   <button type="button" className="mini-open" aria-label={`Open ${pr.name}`} onClick={() => p.onOpenProfile(pr.id)}>
-                    <ProfileIcon profile={pr} size={40} tilt={-8} />
+                    <ProfileIcon profile={pr} size={38} tilt={-8} />
                     <span className="mini-txt"><b>{pr.name}</b><small>{run ? 'Running now' : [profileSubtitle(pr), pr.lastPlayed ? timeAgo(pr.lastPlayed) : 'not played yet'].join(' · ')}</small></span>
                   </button>
-                  <button type="button" className="mini-play" disabled={isBusy(st) && !run} aria-label={run ? `Launch another instance of ${pr.name}` : `Play ${pr.name}`} title={run ? 'Launch another' : isBusy(st) ? 'Starting' : 'Play'} onClick={() => p.onLaunch(pr.id)}>{isBusy(st) && !run ? <span className="mini-pct">{st?.progress == null ? '…' : `${Math.round(st.progress * 100)}%`}</span> : <Play size={16} fill="currentColor" />}</button>
+                  <button type="button" className="mini-play" disabled={isBusy(st) && !run} aria-label={run ? `Launch another instance of ${pr.name}` : `Play ${pr.name}`} title={run ? 'Launch another' : isBusy(st) ? 'Starting' : 'Play'} onClick={() => p.onLaunch(pr.id)}>{isBusy(st) && !run ? <span className="mini-pct">{st?.progress == null ? '…' : `${Math.round(st.progress * 100)}%`}</span> : <Play size={15} fill="currentColor" />}</button>
                 </div>)
-            })}</div></>}
-          <div className="actions">
-            <Btn className="big" onClick={p.onAll}><Icon name="versions" /> Manage all versions</Btn>
-            <Btn v="primary" className="big" onClick={p.onNew}><Icon name="plus" /> New version</Btn>
-          </div>
+            })}</div>
+            : <div className="minis-empty">Your other versions will show up here, with their own Play button.</div>}
         </div>
 
         <aside className="newscol today">
@@ -194,14 +196,13 @@ export function Home(p: {
             <section className={`tcard daily${rw.ready ? ' ready' : ''}`} aria-label="Daily reward">
               <header><h2>Daily reward</h2><small>{rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></header>
               <div className="dr-row">
-                <span className="dr-coin"><Coin size={40} /></span>
+                <span className="dr-coin"><Coin size={30} /></span>
                 <div className="dr-txt"><b>{rw.ready ? `+${rw.coins} coins` : fmtWait(rw.waitMs)}</b><small>{rw.ready ? `Day ${rw.day} reward is ready` : `until day ${rw.day} (+${rw.coins})`}</small></div>
+                <Btn v="primary" className="hd-btn" disabled={!rw.ready} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins} coins` : <><Clock size={13} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
               </div>
-              <div className="dr-bar" aria-hidden="true"><i style={{ width: `${rw.ready ? 100 : Math.round((1 - rw.waitMs / COOLDOWN_MS) * 100)}%` }} /></div>
               <div className="dr-ladder" aria-label={`Streak progress, day ${rw.streak} of ${MAX_DAY}`}>
                 {Array.from({ length: MAX_DAY }, (_, i) => <u key={i} className={i < rw.streak ? 'on' : ''} />)}
               </div>
-              <Btn v="primary" className="hd-btn" disabled={!rw.ready} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins} coins` : <><Clock size={14} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
             </section>)}
           {idn.access === 'locked' && (
             <section className="tcard lockcard" aria-label="Link Discord">
@@ -227,7 +228,7 @@ export function Home(p: {
               {tuneErr && <small className="tune-err" role="alert">{tuneErr}</small>}
             </section>)}
           <section className="tnews" aria-label="Latest news">
-            <div className="spread sectionhead"><h2>Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></div>
+            <header><h2><Newspaper size={16} aria-hidden="true" /> Latest news</h2><Btn v="ghost" onClick={p.onNews}>View all <Icon name="arrow" /></Btn></header>
             {items.length === 0 && <div className="empty">Nothing new right now. Announcements will appear here.</div>}
             {items.slice(0, 3).map(x => (
               <button key={x.version} type="button" className="newscard" onClick={() => x.type === 'release' ? p.onCreateVersion(x.version) : p.onNews()}>
