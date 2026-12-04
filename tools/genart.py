@@ -111,6 +111,78 @@ def hero():
     return '\n'.join(o)
 
 
+def cave(anim=True):
+    """The Home background: a dark Minecraft cave. A stone wall of big soft blocks, a glowing lava column on the left, purple crystals on the right,
+    a calm spotlight in the middle for the character, and embers drifting up. Moody and dark, not pixel art."""
+    rnd = random.Random(52)
+    W, H = 1800, 900
+    css = ''
+    if anim:
+        css = ('<style>@media(prefers-reduced-motion:no-preference){'
+               '.lv{animation:lv 4.5s ease-in-out infinite}@keyframes lv{0%,100%{opacity:.78}50%{opacity:1}}'
+               '.em{animation:em 8s ease-in infinite}@keyframes em{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}100%{opacity:0;transform:translate(26px,-240px)}}'
+               '.cr{animation:cr 5s ease-in-out infinite}@keyframes cr{0%,100%{opacity:.6}50%{opacity:1}}'
+               '.dust{animation:dust 14s ease-in-out infinite}@keyframes dust{0%,100%{opacity:0;transform:translate(0,0)}50%{opacity:.55;transform:translate(18px,-30px)}}'
+               '}</style>')
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice">',
+         '<defs>' + css +
+         '<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#0a0a0d"/><stop offset=".6" stop-color="#121014"/><stop offset="1" stop-color="#0b0809"/></linearGradient>'
+         '<linearGradient id="lava" x2="0" y2="1"><stop stop-color="#ffd27a"/><stop offset=".35" stop-color="#ff9a3c"/><stop offset="1" stop-color="#d9441a"/></linearGradient>'
+         '<radialGradient id="lglow"><stop stop-color="#ff8a3a" stop-opacity=".55"/><stop offset=".5" stop-color="#d9531f" stop-opacity=".18"/><stop offset="1" stop-color="#d9531f" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="cglow"><stop stop-color="#b57bff" stop-opacity=".5"/><stop offset=".5" stop-color="#6a2bd6" stop-opacity=".16"/><stop offset="1" stop-color="#6a2bd6" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="spot" cx=".5" cy=".5" r=".5"><stop stop-color="#cfc6c0" stop-opacity=".22"/><stop offset=".6" stop-color="#8d8480" stop-opacity=".07"/><stop offset="1" stop-color="#8d8480" stop-opacity="0"/></radialGradient>'
+         '<linearGradient id="floor" x2="0" y2="1"><stop stop-color="#1b1618"/><stop offset="1" stop-color="#070506"/></linearGradient>'
+         '<radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".72"/></radialGradient>'
+         '<filter id="b10"><feGaussianBlur stdDeviation="10"/></filter><filter id="b30"><feGaussianBlur stdDeviation="30"/></filter></defs>',
+         f'<rect width="{W}" height="{H}" fill="url(#bg)"/>']
+    # wall: big soft blocks with a hairline between them
+    cw, ch = 100, 80
+    for r in range(0, H // ch + 1):
+        off = 50 if r % 2 else 0
+        for c in range(-1, W // cw + 2):
+            v = rnd.random(); g = 20 + int(v * 16)
+            o.append(f'<rect x="{c * cw + off}" y="{r * ch}" width="{cw}" height="{ch}" fill="rgb({g},{g - 1},{g + 3})" stroke="#050506" stroke-width="2" opacity=".9"/>')
+    # ceiling stalactites and a stepped floor
+    o.append(f'<path d="{ridge(rnd, W, 70, 60, 40)}V0H0Z" fill="#050506"/>')
+    for x in sorted(rnd.sample(range(60, W - 60, 90), 9)):
+        hh = rnd.choice([60, 90, 130, 170])
+        o.append(f'<path d="M{x - 26} 40 L{x + 26} 40 L{x + 14} {40 + hh * .6} L{x + 6} {40 + hh} L{x - 6} {40 + hh * .7} L{x - 14} {40 + hh * .45}Z" fill="#050506"/>')
+    # spotlight behind the character
+    o.append('<ellipse cx="900" cy="470" rx="470" ry="420" fill="url(#spot)"/>')
+    # lava column on the left
+    lx = 300
+    o.append(f'<ellipse cx="{lx + 50}" cy="420" rx="330" ry="470" fill="url(#lglow)" filter="url(#b30)"{" class=\"lv\"" if anim else ""}/>')
+    o.append(f'<g{" class=\"lv\"" if anim else ""}><rect x="{lx}" y="0" width="100" height="700" fill="url(#lava)"/><rect x="{lx + 18}" y="0" width="22" height="700" fill="#fff0b8" opacity=".55"/><rect x="{lx + 66}" y="0" width="10" height="700" fill="#a02e10" opacity=".5"/></g>')
+    for yy in range(40, 700, 120):
+        o.append(f'<rect x="{lx - 10}" y="{yy}" width="120" height="6" fill="#ffe2a0" opacity=".25"/>')
+    # lava pool at its foot
+    o.append(f'<ellipse cx="{lx + 50}" cy="740" rx="340" ry="52" fill="#ff7a2a" opacity=".5" filter="url(#b10)"/>')
+    # stone either side of the lava
+    o.append(f'<rect x="{lx - 40}" y="0" width="40" height="700" fill="#07070a" opacity=".55"/><rect x="{lx + 100}" y="0" width="40" height="700" fill="#07070a" opacity=".55"/>')
+    # purple crystals, right
+    cx0 = 1420
+    o.append(f'<ellipse cx="{cx0 + 60}" cy="610" rx="340" ry="260" fill="url(#cglow)" filter="url(#b30)"{" class=\"cr\"" if anim else ""}/>')
+    for (dx, hgt, w) in [(0, 150, 36), (44, 230, 44), (96, 120, 32), (136, 180, 40), (-40, 90, 28)]:
+        base = 720
+        o.append(f'<g{" class=\"cr\"" if anim else ""}><path d="M{cx0 + dx} {base} L{cx0 + dx + w * .5} {base - hgt} L{cx0 + dx + w} {base}Z" fill="#8a52e6"/><path d="M{cx0 + dx + w * .5} {base - hgt} L{cx0 + dx + w} {base} L{cx0 + dx + w * .5} {base}Z" fill="#5a2cb0"/></g>')
+    # floor: dark stepped stone with a faint rim light
+    o.append(f'<path d="{ridge(rnd, W, 760, 26, 60)}V{H}H0Z" fill="url(#floor)"/>')
+    o.append(f'<rect x="0" y="800" width="{W}" height="{H - 800}" fill="#070506" opacity=".7"/>')
+    o.append(f'<ellipse cx="900" cy="790" rx="360" ry="40" fill="#ff9a5a" opacity=".12" filter="url(#b10)"/>')
+    # embers and dust
+    for i in range(46):
+        x = int(rnd.gauss(lx + 50, 220)) if i % 2 else rnd.randrange(W)
+        y = rnd.randrange(300, 780)
+        cls = f' class="em" style="animation-delay:{rnd.uniform(0, 8):.1f}s"' if anim else ''
+        o.append(f'<rect{cls} x="{x}" y="{y}" width="4" height="4" fill="#ffae5a" opacity="{0 if anim else rnd.uniform(.25, .7):.2f}"/>')
+    for i in range(22):
+        x, y = rnd.randrange(W), rnd.randrange(60, 700)
+        cls = f' class="dust" style="animation-delay:{rnd.uniform(0, 14):.1f}s"' if anim else ''
+        o.append(f'<rect{cls} x="{x}" y="{y}" width="3" height="3" fill="#e9e1da" opacity="{0 if anim else rnd.uniform(.12, .3):.2f}"/>')
+    o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
+    return '\n'.join(o)
+
+
 def stage():
     rnd = random.Random(7)
     W, H = 900, 1100
@@ -157,5 +229,5 @@ def stage():
     o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
     return '\n'.join(o)
 
-for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage())):
+for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage()), ('home-scene.svg', cave(True)), ('home-scene-still.svg', cave(False))):
     p = os.path.join(OUT, name); open(p, 'w').write(svg); print(name, len(svg))

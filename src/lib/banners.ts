@@ -4,9 +4,9 @@ import type { CSSProperties } from 'react'
 const files = import.meta.glob('../assets/banners/b*.webp', { eager: true, import: 'default' }) as Record<string, string>
 const list = Object.keys(files).sort().map(k => files[k])
 
-// minor version -> banner number (1-based). Banner 4 (the cinema picture) is the Home background, so no version uses it. 1.21 gets the Trial Chambers art, 1.20 the raid art, and so on.
-const BY_MINOR: Record<number, number> = { 8: 6, 9: 3, 10: 2, 11: 9, 12: 18, 13: 5, 14: 1, 15: 7, 16: 12, 17: 10, 18: 15, 19: 14, 20: 11, 21: 13 }
-const SPARE = [17, 19, 20, 16, 8, 5, 21, 2]
+// minor version -> banner number (1-based). 1.21 gets the Trial Chambers art, 1.20 the raid art, and so on.
+const BY_MINOR: Record<number, number> = { 8: 6, 9: 3, 10: 2, 11: 9, 12: 4, 13: 5, 14: 1, 15: 7, 16: 12, 17: 10, 18: 15, 19: 14, 20: 11, 21: 13 }
+const SPARE = [17, 19, 20, 16, 8, 5, 2, 4]
 
 function hash(id: string) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h }
 

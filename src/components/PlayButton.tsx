@@ -3,7 +3,7 @@ import type { LaunchState } from '@shared/types'
 
 export const isBusy = (s?: LaunchState) => !!s && !['idle', 'error'].includes(s.stage)
 
-export function PlayButton({ state, onClick, className = 'h-14 w-48 text-lg', label = 'Play', idleText = 'Play' }: { state?: LaunchState; onClick: () => void; className?: string; label?: string; idleText?: string }) {
+export function PlayButton({ state, onClick, className = 'h-14 w-48 text-lg', label = 'Play', idleText = 'Play', sub }: { state?: LaunchState; onClick: () => void; className?: string; label?: string; idleText?: string; sub?: string }) {
   const busy = isBusy(state)
   const pct = state?.progress == null ? null : Math.round(state.progress * 100)
   const another = state?.stage === 'running'   // the game is open: pressing again starts a second copy
@@ -19,6 +19,7 @@ export function PlayButton({ state, onClick, className = 'h-14 w-48 text-lg', la
         </span>
       )}
       <span className="relative flex items-center justify-center gap-2">{another ? <Plus size={16} /> : !busy && <Play size={16} fill="currentColor" />}{text}</span>
+      {sub && <small className="play-sub">{sub}</small>}
     </button>
   )
 }

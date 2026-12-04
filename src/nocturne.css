@@ -1645,4 +1645,51 @@ input.cp-vol{flex:none;width:96px}
 .minis.one .mini{max-width:none}
 /* the picture is dimmed a little at the bottom: only the bottom edge is darkened a little so the dock stays readable */
 .hero:after{background:linear-gradient(0deg,rgba(14,6,12,.62),transparent 40%),linear-gradient(180deg,rgba(14,6,12,.3),rgba(14,6,12,.16) 40%,transparent 70%)}
-.herop{justify-content:center}
+
+/* ======== 0.9.15 Home v4: cave background, big Launch block under the character, quick version slots, Last played row, three buttons ======== */
+.hero .herobg[data-bg=scene]{background-size:cover;background-position:50% 100%}
+.hero:after{background:linear-gradient(0deg,rgba(6,4,6,.55),transparent 38%)}
+.hero-bottom{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100% - 150px));display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px}
+.launch{position:relative;display:flex;align-items:stretch;justify-content:center;gap:0;width:100%}
+.launch .launch-btn{flex:0 1 340px;min-width:230px;height:62px;padding:0 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-radius:14px 0 0 14px;font-size:20px;font-weight:800;letter-spacing:.2px;line-height:1.15}
+.launch .launch-btn:not(:disabled){background:linear-gradient(180deg,#fff,#dcdce3);color:#0b0b0d;border:1px solid #fff;box-shadow:0 8px 26px rgba(0,0,0,.5),inset 0 -2px 0 rgba(0,0,0,.12)}
+.launch .launch-btn:not(:disabled):hover{background:linear-gradient(180deg,#fff,#eeeef3);transform:none;box-shadow:0 10px 30px rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.1)}
+.launch .launch-btn:disabled{opacity:1;color:#fff;background:#2c2c32;border:1px solid #4a4a52}
+.launch .play-sub{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;letter-spacing:0;color:inherit;opacity:.62}
+.launch .launch-sw{width:54px;border-radius:0 14px 14px 0;background:linear-gradient(180deg,#f2f2f6,#d3d3db);color:#0b0b0d;border:1px solid #fff;border-left:1px solid rgba(0,0,0,.22);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+.launch .launch-sw:hover{background:#fff}
+.launch .launch-sw[aria-expanded=true] svg{transform:rotate(180deg)}
+.launch .launch-stop,.launch .launch-set{height:62px;min-height:62px;margin-left:10px;border-radius:14px}
+.launch .launch-set{width:56px;padding:0;display:inline-grid;place-items:center;background:rgba(12,12,15,.78);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18)}
+.launch .big{height:56px;padding:0 28px;font-size:17px;border-radius:14px}
+.vmenu{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(380px,100%);max-height:230px;overflow:auto;padding:6px;border-radius:14px;background:#17171c;border:1px solid #3a3a43;box-shadow:0 20px 44px rgba(0,0,0,.65);z-index:30;display:grid;gap:2px}
+.vmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:10px;background:transparent;border:1px solid transparent;color:#f1f1f4;text-align:left;cursor:pointer}
+.vmenu button:hover,.vmenu button.on{background:#232329;border-color:#34343c}
+.vmenu button span{display:grid;min-width:0;flex:1;line-height:1.25}
+.vmenu b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vmenu small{font-size:11.5px;color:var(--tx2)}
+.vmenu .vmenu-new{color:#c9c9d4;border-top:1px solid #2a2a31;border-radius:0 0 10px 10px;margin-top:4px;padding-top:11px}
+.slots{display:flex;gap:10px;width:100%}
+.slot{flex:1 1 0;min-width:0;height:50px;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:12px;background:rgba(12,12,15,.8);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);color:#f1f1f4;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.slot:hover{background:rgba(30,30,36,.9);border-color:rgba(255,255,255,.34)}
+.slot span{display:grid;min-width:0;flex:1;line-height:1.25}
+.slot b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot small{font-size:11px;color:#a3a3ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.add{justify-content:center;color:#b6b6c0;border-style:dashed}
+.slot.add b{font-weight:600}
+.hero .heroedit{bottom:14px}
+/* Last played: one big row like a library entry */
+.page.home .vhead{margin:18px 0 10px}
+.page.home .vhead h2{display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
+.page.home .vhead h2 svg{color:#a9a9b4}
+.minis.one .mini{min-height:78px;border-radius:14px}
+.minis.one .mini-txt b{font-size:18px}
+.minis.one .mini-txt small{font-size:13px}
+.minis.one .mini-play{width:auto;min-width:104px;height:46px;padding:0 20px;border-radius:12px;background:linear-gradient(180deg,#fff,#dcdce3);color:#0b0b0d;border:1px solid #fff;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-right:16px}
+.minis.one .mini-play:disabled{background:#2c2c32;color:#fff;border-color:#4a4a52}
+.minis.one .mini-play:not(:disabled):hover{background:#fff}
+.homebtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.homebtns .nb{height:46px;min-height:46px;justify-content:center;border-radius:12px;font-weight:650}
+@media(max-height:719px){.homebtns{display:none}.slot small{display:none}.slot{height:42px}.launch .launch-btn,.launch .launch-sw,.launch .launch-stop,.launch .launch-set{height:54px;min-height:54px}}
+@media(max-height:659px){.slots{display:none}}
+@media(max-width:1000px){.hero-bottom{width:calc(100% - 120px)}.slot span small{display:none}}

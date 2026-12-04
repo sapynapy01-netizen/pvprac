@@ -102,6 +102,13 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.16 - Home mixed from Fast Client and Dawn
+- **Play dock removed.** The Play control is now a big Launch block right under the character (like Fast Client): a large Play button that shows the version's name, an arrow that opens a list to switch version, and the version settings button. While the game runs it shows Stop as well.
+- **Three quick slots** under it hold your other versions (most recently played first); one click makes a version the one Play launches. Empty slots say "Add a version".
+- **New background**: a dark Minecraft cave drawn for PvpRac (a glowing lava column, purple crystals, a soft spotlight behind the character, embers drifting up). Still picture when Animations are off.
+- **Last played** (like Dawn's library): one big row with the version you played last and a Play button, and three buttons under it: Manage all versions, New version, Add mods.
+- Removed from Home: the right column, the chip row, the shield/daily/memory/tune-up cards (the daily reward is on Rewards, memory in Settings, the mod warning still pops up by itself).
+
 ## 0.9.15 - Home redesign
 - **New Home background**: the fireplace video is gone. Home now uses the Minecraft cinema picture (the crowd of characters in the red seats). It drifts very slowly while animations are on and is still otherwise. No version uses this picture as its banner any more (1.12 got another one).
 - **Whole Home layout redone**: the right column is removed. The character stands in the middle, with the name tag above and a slim version dock at the bottom centre (version icon, name, last played, Play, settings). Customize Home is the pencil in the bottom-right corner, the coin balance is top-right.
