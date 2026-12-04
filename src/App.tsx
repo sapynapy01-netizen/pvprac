@@ -13,6 +13,7 @@ import { toast, useToast } from './lib/toast'
 import { BigTip } from './components/BigTip'
 import { setActiveAccount } from './lib/identity'
 const Servers = lazy(() => import('./pages/Servers').then(m => ({ default: m.Servers })))
+const PvpracSignIn = lazy(() => import('./components/PvpracSignIn').then(m => ({ default: m.PvpracSignIn })))
 const AccountDialog = lazy(() => import('./components/AccountDialog').then(m => ({ default: m.AccountDialog })))
 const CreateProfile = lazy(() => import('./components/CreateProfile').then(m => ({ default: m.CreateProfile })))
 const Profiles = lazy(() => import('./pages/Profiles').then(m => ({ default: m.Profiles })))
@@ -42,6 +43,7 @@ export default function App() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [states, setStates] = useState<Record<string, LaunchState>>({})
   const [accountDialog, setAccountDialog] = useState(false)
+  const [signUp, setSignUp] = useState(false)
   const [createDialog, setCreateDialog] = useState(false)
   const [createVersion, setCreateVersion] = useState('')
   const [bell, setBell] = useState(false)
@@ -134,7 +136,7 @@ export default function App() {
 
   return (
     <div dir={['ur', 'ar', 'fa'].includes(settings.language) ? 'rtl' : 'ltr'}>
-      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
+      <TopBar page={page} accountName={account?.name ?? ''} skinUrl={accountSkin?.dataUrl} onAccount={() => setAccountDialog(true)} onSignUp={() => setSignUp(true)} unread={!!latestNews && latestNews !== seenNews} onBell={openBell} />
       <BigTip />
       <UpdateBanner auto={settings.autoUpdate !== false && !gameRunning} />
       <div className="app">
@@ -164,6 +166,7 @@ export default function App() {
         </Suspense>
       </div>
       <Suspense fallback={null}>
+        {signUp && <PvpracSignIn onClose={() => setSignUp(false)} />}
         {accountDialog && <AccountDialog accounts={accounts} selected={settings.selectedAccount} onClose={() => setAccountDialog(false)} onChanged={refresh} />}
         {blocked && <CheatNotice profile={blocked.profile} items={blocked.items} onClose={() => setBlocked(null)} />}
         {crash && <CrashHelper analysis={crash} onClose={() => setCrash(null)} onPlayAgain={play} />}

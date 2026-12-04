@@ -5,6 +5,7 @@ import type { Settings as S, SystemInfo } from '@shared/types'
 import { Toggle } from './ui'
 import { useNocturne } from '../lib/prefs'
 import { allBanners } from '../lib/banners'
+import wordmark from '../assets/wordmark.png'
 
 type Tab = 'general' | 'appearance' | 'performance' | 'java' | 'window' | 'about' | 'legal' | 'reset'
 interface Item { id: Tab; label: string; icon: typeof Cog; desc: string; art: number; keys: string }
@@ -85,7 +86,7 @@ export function SettingsModal({ settings, onChange, onClose, onReset, inline = f
     <>
       <header className="sethome">
         <div className="sethome-t">
-          <h1 className="wtitle">{ur ? 'PvpRac ترتیبات' : 'PvpRac Settings'}</h1>
+          <h1 className="wtitle">{ur ? 'PvpRac ترتیبات' : <><img className="wmark-h" src={wordmark} alt="PvpRac" draggable={false} /> Settings</>}</h1>
           <p>{label('Launcher preferences')} · PvpRac Launcher {sys.appVersion}</p>
         </div>
         <label className="searchbox"><Search size={16} /><input aria-label={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} placeholder={ur ? 'ترتیبات تلاش کریں' : 'Search settings'} value={q} onChange={e => setQ(e.target.value)} /></label>
