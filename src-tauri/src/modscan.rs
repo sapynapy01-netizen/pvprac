@@ -252,7 +252,7 @@ fn scan_depth(path: &Path, depth: u32) -> Option<Finding> {
     }
     // Jars inside the jar: Fabric's own jar-in-jar folder, or a loader carrying its payload under any name. Each one is judged the same way.
     if depth < NEST_DEPTH {
-        let mut inner: Vec<String> = entries.iter().filter(|(n, sz)| *sz >= 1024 && !n.ends_with('/') && !n.ends_with(".class") && {
+        let mut inner: Vec<String> = entries.iter().filter(|(n, sz)| *sz >= 64 && !n.ends_with('/') && !n.ends_with(".class") && {
             let l = n.to_lowercase();
             l.ends_with(".jar") || !DATA_EXT.contains(&l.rsplit('.').next().unwrap_or(""))
         }).map(|(n, _)| n.clone()).collect();
