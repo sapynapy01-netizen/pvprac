@@ -442,6 +442,9 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.screenshot({ path: `${out}/cheat-notice.png` })
     await audit('Cheat notice')
     await page.keyboard.press('Escape'); await page.waitForTimeout(250)
+    const before = await page.evaluate(() => (window.__calls || []).filter(c => c === 'mods:scanAll').length)
+    await page.waitForTimeout(2200); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(300)
+    check('Every profile is scanned when the launcher opens and again when its window comes back to the front', before >= 1 && await page.evaluate(() => (window.__calls || []).filter(c => c === 'mods:scanAll').length) > before)
     check('Escape closes the notice', await page.getByRole('alertdialog').count() === 0)
   } catch (e) { report.push('cheat notice: ' + e.message.split('\n')[0]) }
   // ---- 0.9.8: Clips

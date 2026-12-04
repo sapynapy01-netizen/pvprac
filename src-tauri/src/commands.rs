@@ -49,6 +49,13 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
 
         // ---- profiles + versions
         "profiles:list" => ok(profiles::list()),
+        // Looks at the mods folder of every profile. The window calls this when it opens and whenever it is brought back to the front,
+        // so a cheat mod dropped into a folder while the launcher was closed is switched off and reported at once.
+        "mods:scanAll" => {
+            let (app2, list) = (app.clone(), profiles::list());
+            let n = tokio::task::spawn_blocking(move || list.iter().map(|p| modscan::enforce(&app2, &p.id, &profiles::instance_dir(&p.id)).len()).sum::<usize>()).await.unwrap_or(0);
+            ok(n)
+        }
         "profiles:select" => {
             let p = prof(&s(a, 0))?;
             let r = store::patch_settings(&json!({ "profile": p.id }));

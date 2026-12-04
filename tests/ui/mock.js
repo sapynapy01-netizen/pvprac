@@ -34,6 +34,7 @@
       case 'srv:address': return { lan: '192.168.1.5' }
       case 'srv:props:get': return { 'server-port': '25565', motd: 'A Minecraft Server' }
       case 'browse:search': return { hits, total: hits.length }
+      case 'mods:scanAll': return 0
       case 'browse:installed': return [{ id: 'i1', title: 'Fabric API', type: 'mod', file: 'fabric-api.jar', version: '0.100', enabled: true }, { id: 'i2', title: 'Sodium', type: 'mod', file: 'sodium.jar', version: '0.6', enabled: true }]
       case 'logs:get': return '[INFO] Launcher log line one\n[WARN] A warning\n[ERROR] An error'
       case 'worlds:list': return [{ name: 'New World', modified: now }]

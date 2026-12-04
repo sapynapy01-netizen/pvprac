@@ -51,6 +51,7 @@ const api = {
   },
   versions: () => call<{ versions: McVersionInfo[]; latestLoader: string | null }>('versions:list'),
   news: () => call<{ entries: NewsEntry[] }>('news:list'),
+  mods: { scanAll: () => call<number>('mods:scanAll') },
   browse: {
     search: (o: { query: string; type: ProjectType; profileId: string; category?: string; offset?: number }) => call<{ hits: BrowseHit[]; total: number }>('browse:search', o),
     install: (o: { ref: string; type: ProjectType; profileId: string; versionId?: string; deps?: string[]; enable?: string[] }) => call<InstalledItem[]>('browse:install', o),

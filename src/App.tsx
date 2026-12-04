@@ -76,10 +76,22 @@ export default function App() {
   const seenBlocked = useRef('')
   useEffect(() => window.api.onModsBlocked(m => {
     const key = m.profileId + '|' + m.items.map(i => i.file + i.disabled).join(',')
-    if (m.items.length === 0 || seenBlocked.current === key) return
+    // Something that was just switched off is always shown; a "suspicious" notice is only repeated when the set of files changes.
+    const fresh = m.items.some(i => i.disabled)
+    if (m.items.length === 0 || (!fresh && seenBlocked.current === key)) return
     seenBlocked.current = key
     setBlocked({ profile: profiles.find(p => p.id === m.profileId)?.name ?? 'Your profile', items: m.items })
   }), [profiles])
+  // Look at every profile's mods folder when the launcher opens and each time the window comes back to the front, so the warning
+  // appears by itself, without opening the Mods page.
+  useEffect(() => {
+    let last = 0
+    const scan = () => { const t = Date.now(); if (t - last < 2000) return; last = t; void window.api.mods.scanAll().catch(() => undefined) }
+    const first = setTimeout(scan, 700)
+    const onVis = () => { if (document.visibilityState === 'visible') scan() }
+    window.addEventListener('focus', scan); document.addEventListener('visibilitychange', onVis)
+    return () => { clearTimeout(first); window.removeEventListener('focus', scan); document.removeEventListener('visibilitychange', onVis) }
+  }, [])
   useEffect(() => window.api.onGameCrash(a => { if (a.diagnoses.length > 0) setCrash(a) }), [])
   useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('global-search')?.focus() } }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [])
   const gameRunning = Object.values(states).some(s => s.stage === 'running')
