@@ -108,7 +108,6 @@
 - **New background**: a dark Minecraft cave drawn for PvpRac (a glowing lava column, purple crystals, a soft spotlight behind the character, embers drifting up). Still picture when Animations are off.
 - **Last played** (like Dawn's library): one big row with the version you played last and a Play button, and three buttons under it: Manage all versions, New version, Add mods.
 - Removed from Home: the right column, the chip row, the shield/daily/memory/tune-up cards (the daily reward is on Rewards, memory in Settings, the mod warning still pops up by itself).
-- **Clips and Store** now open with a banner in the same night style as the Versions page (a red recording light and film frames for Clips, hanging lanterns and floating gems for the Store).
 
 ## 0.9.15 - Home redesign
 - **New Home background**: the fireplace video is gone. Home now uses the Minecraft cinema picture (the crowd of characters in the red seats). It drifts very slowly while animations are on and is still otherwise. No version uses this picture as its banner any more (1.12 got another one).

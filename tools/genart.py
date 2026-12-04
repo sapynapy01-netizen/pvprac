@@ -111,49 +111,6 @@ def hero():
     return '\n'.join(o)
 
 
-def phero(kind):
-    """Wide page banners in the same night style as the Versions banner: 'clips' (a red recording light, film frames, a spotlight)
-    and 'store' (hanging lanterns, floating gem blocks, market stalls)."""
-    rnd = random.Random(60 if kind == 'clips' else 61)
-    W, H = 1600, 280
-    top, mid, low = ('#07070c', '#170b12', '#5a1f22') if kind == 'clips' else ('#07070c', '#150f1d', '#3a2145')
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice">',
-         f'<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="{top}"/><stop offset=".6" stop-color="{mid}"/><stop offset="1" stop-color="{low}"/></linearGradient>'
-         '<radialGradient id="red"><stop stop-color="#ff4a4a" stop-opacity=".7"/><stop offset=".5" stop-color="#c02020" stop-opacity=".22"/><stop offset="1" stop-color="#c02020" stop-opacity="0"/></radialGradient>'
-         '<radialGradient id="gold"><stop stop-color="#ffc766" stop-opacity=".8"/><stop offset="1" stop-color="#ffc766" stop-opacity="0"/></radialGradient>'
-         '<radialGradient id="vio"><stop stop-color="#b57bff" stop-opacity=".6"/><stop offset="1" stop-color="#b57bff" stop-opacity="0"/></radialGradient>'
-         '<linearGradient id="cone" x2="0" y2="1"><stop stop-color="#e9dfe0" stop-opacity=".22"/><stop offset="1" stop-color="#e9dfe0" stop-opacity="0"/></linearGradient>'
-         '<linearGradient id="fade" x2="0" y2="1"><stop offset=".6" stop-color="#0a0a0a" stop-opacity="0"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>'
-         '<filter id="b14"><feGaussianBlur stdDeviation="14"/></filter></defs>',
-         f'<rect width="{W}" height="{H}" fill="url(#sky)"/>']
-    for _ in range(80):
-        x, y = rnd.randrange(W), rnd.randrange(150); sz = rnd.choice([2, 2, 3])
-        o.append(f'<rect x="{x}" y="{y}" width="{sz}" height="{sz}" fill="#fff" opacity="{rnd.uniform(.12, .55):.2f}"/>')
-    o.append(f'<path d="{ridge(rnd, W, 200, 30, 32)}V{H}H0Z" fill="#241524"/>')
-    o.append(f'<path d="{ridge(rnd, W, 232, 22, 28)}V{H}H0Z" fill="#150d19"/>')
-    if kind == 'clips':
-        o.append('<polygon points="1040,0 1160,0 1300,280 900,280" fill="url(#cone)"/>')
-        o.append('<circle cx="1090" cy="120" r="150" fill="url(#red)" filter="url(#b14)"/><rect x="1056" y="86" width="68" height="68" fill="#ff5a5a"/><rect x="1056" y="86" width="68" height="14" fill="#ffb0b0" opacity=".6"/>')
-        for i, (x, y, w, h) in enumerate([(1230, 50, 120, 76), (1370, 110, 100, 64), (740, 70, 110, 70)]):
-            o.append(f'<g opacity=".55" transform="rotate({(-6, 5, -4)[i]} {x + w / 2} {y + h / 2})"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#1a1222" stroke="#6a5a78" stroke-width="3"/>')
-            for k in range(6):
-                o.append(f'<rect x="{x + 8 + k * (w - 16) // 6}" y="{y - 1}" width="8" height="6" fill="#0a0810"/><rect x="{x + 8 + k * (w - 16) // 6}" y="{y + h - 5}" width="8" height="6" fill="#0a0810"/>')
-            o.append('</g>')
-    else:
-        for x in range(60, W, 130):
-            yy = 40 + rnd.choice([0, 14, 28])
-            o.append(f'<line x1="{x}" y1="0" x2="{x}" y2="{yy}" stroke="#3a2a3a" stroke-width="3"/><circle cx="{x}" cy="{yy + 18}" r="50" fill="url(#gold)" filter="url(#b14)" opacity=".55"/><rect x="{x - 12}" y="{yy}" width="24" height="34" fill="#ffc15c"/><rect x="{x - 14}" y="{yy - 4}" width="28" height="6" fill="#3a2a1d"/><rect x="{x - 14}" y="{yy + 32}" width="28" height="6" fill="#3a2a1d"/>')
-        for (x, y, c) in [(1180, 90, '#b57bff'), (1290, 60, '#ffc15c'), (1390, 110, '#7bd7ff')]:
-            o.append(f'<circle cx="{x}" cy="{y}" r="70" fill="url(#vio)" filter="url(#b14)" opacity=".5"/><rect x="{x - 22}" y="{y - 22}" width="44" height="44" fill="{c}" transform="rotate(14 {x} {y})"/><rect x="{x - 22}" y="{y - 22}" width="44" height="12" fill="#fff" opacity=".35" transform="rotate(14 {x} {y})"/>')
-        for x in range(120, W, 260):
-            o.append(f'<rect x="{x}" y="196" width="110" height="44" fill="#0e0912"/><rect x="{x - 8}" y="184" width="126" height="16" fill="#5a2a34"/><rect x="{x - 8}" y="184" width="42" height="16" fill="#8a3a48"/><rect x="{x + 42}" y="184" width="42" height="16" fill="#8a3a48"/>')
-    o.append(f'<path d="{ridge(rnd, W, 258, 12, 40)}V{H}H0Z" fill="#0b090f"/>')
-    for _ in range(20):
-        x, y = rnd.randrange(W), rnd.randrange(100, H); o.append(f'<rect x="{x}" y="{y}" width="3" height="3" fill="#ff9d57" opacity="{rnd.uniform(.15, .55):.2f}"/>')
-    o.append(f'<rect width="{W}" height="{H}" fill="url(#fade)"/></svg>')
-    return '\n'.join(o)
-
-
 def cave(anim=True):
     """The Home background: a dark Minecraft cave. A stone wall of big soft blocks, a glowing lava column on the left, purple crystals on the right,
     a calm spotlight in the middle for the character, and embers drifting up. Moody and dark, not pixel art."""
@@ -272,5 +229,5 @@ def stage():
     o.append(f'<rect width="{W}" height="{H}" fill="url(#vig)"/></svg>')
     return '\n'.join(o)
 
-for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage()), ('clips-hero.svg', phero('clips')), ('store-hero.svg', phero('store')), ('home-scene.svg', cave(True)), ('home-scene-still.svg', cave(False))):
+for name, svg in (('versions-bg.svg', versions()), ('versions-hero.svg', hero()), ('stage-bg.svg', stage()), ('home-scene.svg', cave(True)), ('home-scene-still.svg', cave(False))):
     p = os.path.join(OUT, name); open(p, 'w').write(svg); print(name, len(svg))
