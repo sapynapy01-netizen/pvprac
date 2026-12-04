@@ -1,6 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getPvUser, subscribePv } from './pvauth'
-import { linkedAccount, subscribeIdentity } from './identity'
+import { getActive, subscribeIdentity } from './identity'
 import { toast } from './toast'
 import { derivePair, fingerprint, inboxTopic, makeIdentity, open, randomId, seal, unb64, type Identity, type Pair } from './e2e'
 
@@ -37,7 +36,7 @@ export const plain = (u: string) => u.replace(/-/g, '').toLowerCase()
 interface SavedFriend { id: string; pk: string; uid: string; name: string; premium: boolean }
 interface SavedMsg { id: string; from: 'me' | 'them'; body: string; at: number; n: number }
 interface Saved {
-  v: 2; ident: Identity
+  v: 3; ident: Identity
   friends: Record<string, SavedFriend>
   incoming: Array<SavedFriend & { reqId: string; at: number }>
   outgoing: Array<{ reqId: string; uid: string; at: number }>
@@ -47,14 +46,14 @@ interface Saved {
 interface Ctx { pvId: string; saved: Saved; pairs: Map<string, Pair>; inbox: string; uid: string; name: string; premium: boolean; fid: string }
 let ctx: Ctx | null = null
 const pending: Record<string, Msg[]> = {}
-const key = (pvId: string) => `pvprac-social-v2:${pvId}`
+const key = (pvId: string) => `pvprac-social-v3:${pvId}`
 
 function persist() { if (!ctx) return; try { localStorage.setItem(key(ctx.pvId), JSON.stringify(ctx.saved)) } catch { /* storage unavailable */ } }
 
 async function load(pvId: string, uid: string, name: string, premium: boolean): Promise<Ctx> {
   let saved: Saved | null = null
-  try { const v = JSON.parse(localStorage.getItem(key(pvId)) ?? 'null') as Saved | null; if (v && v.v === 2 && v.ident) saved = v } catch { /* start fresh */ }
-  if (!saved) saved = { v: 2, ident: await makeIdentity(), friends: {}, incoming: [], outgoing: [], msgs: {}, seen: {}, n: 0, cursor: 0, handled: [] }
+  try { const v = JSON.parse(localStorage.getItem(key(pvId)) ?? 'null') as Saved | null; if (v && v.v === 3 && v.ident) saved = v } catch { /* start fresh */ }
+  if (!saved) saved = { v: 3, ident: await makeIdentity(), friends: {}, incoming: [], outgoing: [], msgs: {}, seen: {}, n: 0, cursor: 0, handled: [] }
   const pairs = new Map<string, Pair>()
   for (const f of Object.values(saved.friends)) pairs.set(f.id, await derivePair(saved.ident, f.pk))
   return { pvId, saved, pairs, inbox: await inboxTopic(uid), uid, name, premium, fid: await fingerprint(saved.ident.pub) }
@@ -201,13 +200,12 @@ async function ingest(events: Array<{ id: string; time: number; topic: string; m
 
 // ---------- the polling loop
 async function cycleOnce() {
-  const pv = getPvUser()
-  if (!pv) { ctx = null; if (state.status !== 'signedout') { state = { ...EMPTY }; emit() } return }
-  const acc = linkedAccount()
+  // Social belongs to the Minecraft account in use (online or offline): switching account switches friends, requests and chats at once.
+  const acc = getActive().account
   if (!acc) { ctx = null; state = { ...EMPTY, status: 'unlinked' }; emit(); return }
   const uid = plain(acc.uuid), premium = acc.type === 'msa'
   try {
-    if (!ctx || ctx.pvId !== pv.id) { state = { ...EMPTY, status: 'loading' }; emit(); ctx = await load(pv.id, uid, acc.name, premium) }
+    if (!ctx || ctx.pvId !== uid) { state = { ...EMPTY, status: 'loading' }; emit(); ctx = await load(uid, uid, acc.name, premium) }
     else if (ctx.uid !== uid || ctx.name !== acc.name || ctx.premium !== premium) { ctx.inbox = await inboxTopic(uid); ctx.uid = uid; ctx.name = acc.name; ctx.premium = premium }
   } catch (e) { state = { ...EMPTY, status: 'unlinked', error: (e as Error).message }; emit(); return }
   publish()
@@ -251,7 +249,6 @@ export function startSocial(quick: boolean): () => void {
     if (running === 0) { if (timer) clearTimeout(timer); timer = undefined } else schedule()
   }
 }
-subscribePv(() => { ctx = null; void cycle() })
 subscribeIdentity(() => { void cycle() })
 
 // ---------- actions

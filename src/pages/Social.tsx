@@ -4,7 +4,6 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Head } from '../components/Head'
 import { toast } from '../lib/toast'
 import { copyText } from '../lib/clip'
-import { usePvUser } from '../lib/pvauth'
 import { MAX_LEN, accept, cancelRequest, decline, discardMessage, markSeen, removeFriend, resendRequest, sendMessage, sendRequest, startSocial, unreadOf, usePeerSkin, useSocial, type Friend, type Msg, type Peer, type Req } from '../lib/social'
 
 type Tab = 'chats' | 'friends' | 'requests'
@@ -25,8 +24,7 @@ function Empty({ icon, title, text, children }: { icon: React.ReactNode; title: 
 }
 
 /** Social: chats, friends and friend requests between PvpRac players. No database: see lib/social.ts. */
-export function Social({ onAccounts, onSignIn }: { onAccounts: () => void; onSignIn: () => void }) {
-  const pv = usePvUser()
+export function Social({ onAccounts }: { onAccounts: () => void }) {
   const s = useSocial()
   const [tab, setTab] = useState<Tab>('chats')
   const [open, setOpen] = useState<string | null>(null)
@@ -73,13 +71,9 @@ export function Social({ onAccounts, onSignIn }: { onAccounts: () => void; onSig
 
   const head = <div className="sp-head"><h1 className="wtitle">Social</h1><p>Chat with your friends and manage friend requests.</p></div>
 
-  if (!pv) return (
-    <div className="page sp">{head}
-      <Empty icon={<Users size={26} />} title="Sign in to use Social" text="Create a PvpRac account with Google or Discord to add friends and chat with them."><button type="button" className="nb sp-pill primary" onClick={onSignIn}><UserPlus size={16} aria-hidden="true" /> Sign in or create account</button></Empty>
-    </div>)
   if (s.status === 'unlinked') return (
     <div className="page sp">{head}
-      <Empty icon={<Users size={26} />} title="Link a Minecraft name first" text="Friends find you by your Minecraft UID. Open Accounts and choose “Transfer to this IGN” on the account you play with."><button type="button" className="nb sp-pill primary" onClick={onAccounts}>Open Accounts</button></Empty>
+      <Empty icon={<Users size={26} />} title="Add a Minecraft account first" text="Friends and chat belong to the Minecraft account you play with, online or offline. Add one on the Accounts page."><button type="button" className="nb sp-pill primary" onClick={onAccounts}>Open Accounts</button></Empty>
     </div>)
   if (!ready) return (
     <div className="page sp">{head}

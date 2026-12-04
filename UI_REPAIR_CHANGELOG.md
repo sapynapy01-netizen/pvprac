@@ -102,6 +102,13 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.22 - Account banners, confirm-to-switch, Social follows the account in use
+- Account cards use the new picture with a black tilt; Add account is laid out like Create version with Online and Offline picture cards.
+- Pressing an account card asks "Do you want to use this account?" and everything (top bar, Wardrobe, Social) follows at once.
+- Social and chat now belong to the Minecraft account in use, online or offline, with no PvpRac sign-in needed. Friends and chats are kept per account.
+- Only the PvpRac account window moves the account to another name (with confirmation). A name owned by another PvpRac account offers "Use another PvpRac account".
+- The PvpRac account window and sign-in use banner cards.
+
 ## 0.9.21 - Accounts redesign, slim scrollbar, chat without a database
 - Accounts page redesigned: search, cards with a generated banner and tilted head, selected tick, Skins button (opens Wardrobe > Skins with a back button) and a ... menu; Add account card opens the Microsoft/Offline window.
 - PvpRac account settings are back in the account window, with confirmations (sign out, remove account).

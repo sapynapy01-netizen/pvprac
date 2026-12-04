@@ -165,7 +165,7 @@ export default function App() {
               {page === 'practice' && <Practice />}
               {page === 'rewards' && <Rewards account={account} />}
               {page === 'clips' && <Clips />}
-              {page === 'social' && <Social onAccounts={() => go('accounts')} onSignIn={() => setSignUp(true)} />}
+              {page === 'social' && <Social onAccounts={() => go('accounts')} />}
               {page === 'accounts' && <Accounts accounts={accounts} selected={settings.selectedAccount} onChanged={refresh} onSkins={a => void openSkins(a)} />}
               {page === 'player' && <PlayerProfile account={account} profiles={profiles} onPage={go} onOpenProfile={openProfile} />}
               {page === 'ingame' && <InGame profile={profiles.find(p => p.id === selected) ?? null} onPage={go} onOpenWorlds={id => openProfile(id, 'worlds')} />}

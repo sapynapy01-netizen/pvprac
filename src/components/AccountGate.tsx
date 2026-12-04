@@ -4,13 +4,17 @@ import { Btn } from './N'
 import { allBanners } from '../lib/banners'
 import { useIdentity } from '../lib/identity'
 import { useTransfer } from './TransferConfirm'
-import { openSignInDialog } from '../lib/pvauth'
+import { openSignInDialog, signOut } from '../lib/pvauth'
+import { ConfirmDialog } from './ConfirmDialog'
+import { toast } from '../lib/toast'
+import { useState } from 'react'
 
 /** What the player sees on a page that needs coins or cosmetics when this Minecraft account cannot use them yet:
  *  not signed in to PvpRac, the PvpRac account is linked to another IGN (offer the transfer), or the IGN belongs to another PvpRac account. */
 export function AccountGate({ account, what = 'coins and cosmetics' }: { account: PublicAccount | null; what?: string }) {
   const idn = useIdentity()
   const { ask, dialog } = useTransfer()
+  const [switching, setSwitching] = useState(false)
   const art = <div className="lg-art" style={{ backgroundImage: `url(${allBanners[2] ?? ''})` }} aria-hidden="true" />
   if (!account) {
     return (
@@ -45,7 +49,9 @@ export function AccountGate({ account, what = 'coins and cosmetics' }: { account
         <div className="lg-body">
           <span className="lg-ico"><Lock size={26} /></span>
           <h2>{account.name} belongs to another PvpRac account</h2>
-          <p>On this PC, {account.name} is already linked to the PvpRac account “{idn.takenBy}”. Choose another Minecraft account from the account menu, or sign in to that PvpRac account.</p>
+          <p>On this PC, {account.name} is already linked to the PvpRac account “{idn.takenBy}”. Create another PvpRac account to save your coins and items on this name, or choose another Minecraft account.</p>
+          <div className="lg-act"><Btn v="primary" className="big" onClick={() => setSwitching(true)}><UserPlus size={17} /> Use another PvpRac account</Btn></div>
+          {switching && <ConfirmDialog title="Switch to another PvpRac account?" icon={<UserPlus size={26} />} confirmLabel="Yes, switch" cancelLabel="No, stay" onCancel={() => setSwitching(false)} onConfirm={() => { setSwitching(false); signOut(); toast('Signed out. Create or sign in to another PvpRac account'); openSignInDialog() }}><p>You will be signed out of “{idn.takenBy}”. Its coins and items stay saved on that account.</p></ConfirmDialog>}
         </div>
       </section>)
   }

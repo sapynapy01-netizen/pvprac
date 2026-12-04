@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRightLeft, Check, Eraser, Image as ImageIcon, LogOut, MoreHorizontal, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { Check, Eraser, Image as ImageIcon, LogOut, MoreHorizontal, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
 import type { DeviceCodeInfo, PublicAccount } from '@shared/types'
-import { Modal } from '../components/N'
+import { Btn, Modal } from '../components/N'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Head } from '../components/Head'
-import { useTransfer } from '../components/TransferConfirm'
 import { toast } from '../lib/toast'
 import { usePvUser } from '../lib/pvauth'
 import { linkedIgn, releaseLink, takenByOther, useIdentity } from '../lib/identity'
-import { accountBanner, addedOn } from '../lib/accbanner'
+import { accountBanner, accountCrop, addedOn, modeArt } from '../lib/accbanner'
 import { useSkin } from './Home'
 
 const kind = (a: PublicAccount) => (a.type === 'msa' ? 'Microsoft' : 'Offline')
@@ -53,10 +52,17 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
   const [removing, setRemoving] = useState<PublicAccount | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
   const [releasing, setReleasing] = useState<PublicAccount | null>(null)
-  const { ask, dialog } = useTransfer()
+  const [using, setUsing] = useState<PublicAccount | null>(null)
+  const [useBusy, setUseBusy] = useState(false)
 
   const shown = accounts.filter(a => !q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))
-  const use = async (a: PublicAccount) => { await window.api.accounts.select(a.id); await onChanged(); toast(`Playing as ${a.name}`) }
+  const askUse = (a: PublicAccount) => { if (a.id === selected) toast(`You are already playing as ${a.name}`); else setUsing(a) }
+  const doUse = async () => {
+    if (!using) return
+    setUseBusy(true)
+    try { await window.api.accounts.select(using.id); await onChanged(); toast(`Now playing as ${using.name}`) } catch (e) { toast(clean(e)) }
+    setUseBusy(false); setUsing(null)
+  }
   const doRemove = async () => {
     if (!removing) return
     setRemoveBusy(true)
@@ -67,10 +73,9 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
     try { await window.api.skinForget(skinArg(a), wipe); await window.api.skin(skinArg(a)); toast(wipe ? `Skin cache cleared for ${a.name}` : `Refreshing the skin of ${a.name}…`) } catch (e) { toast(clean(e)) }
   }
   const items = (a: PublicAccount): MenuItem[] => {
-    const mine = linked?.id === a.id; const other = pv && !mine ? takenByOther(a.id) : null
+    const mine = linked?.id === a.id
     const list: MenuItem[] = []
-    if (a.id !== selected) list.push({ id: 'use', label: 'Use this account', icon: <Check size={17} />, run: () => void use(a) })
-    if (pv && !mine) list.push({ id: 'transfer', label: 'Transfer to this IGN', icon: <ArrowRightLeft size={17} />, off: !!other, title: other ? 'Another PvpRac account owns this name' : undefined, run: () => ask(a) })
+    if (a.id !== selected) list.push({ id: 'use', label: 'Use this account', icon: <Check size={17} />, run: () => askUse(a) })
     list.push({ id: 'refresh', label: 'Refresh skin', icon: <RefreshCw size={17} />, run: () => void refreshSkin(a, false) })
     list.push({ id: 'cache', label: 'Clear cache', icon: <Eraser size={17} />, run: () => void refreshSkin(a, true) })
     if (mine) list.push({ id: 'release', label: 'Release claim', icon: <LogOut size={17} />, run: () => setReleasing(a) })
@@ -95,7 +100,8 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
                 el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`); el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`); el.classList.add('hot')
               }}
               onPointerLeave={e => { const el = e.currentTarget; el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.classList.remove('hot') }}>
-              <span className="ac-art" aria-hidden="true" style={{ backgroundImage: `url(${accountBanner(a.uuid || a.name)})` }} />
+              <span className="ac-art" aria-hidden="true" style={{ backgroundImage: `url(${accountBanner()})`, backgroundPosition: accountCrop(a.uuid || a.name) }} />
+              <button type="button" className="ac-hit" aria-label={`Use ${a.name}`} onClick={() => askUse(a)} />
               <span className="ac-slant" aria-hidden="true" />
               <span className="ac-glare" aria-hidden="true" />
               {isSel && <span className="ac-check" role="img" aria-label="Selected account" title="Selected account"><Check size={17} strokeWidth={3} /></span>}
@@ -120,7 +126,12 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
 
       {menu && menuAcc && <Menu anchor={menu.rect} items={items(menuAcc)} onClose={() => setMenu(null)} />}
       {adding && <AddAccount onClose={() => setAdding(false)} onChanged={onChanged} />}
-      {dialog}
+      {using && (
+        <ConfirmDialog title="Do you want to use this account?" icon={<Check size={26} />} confirmLabel="Yes, use it" cancelLabel="No, keep mine" busy={useBusy}
+          onCancel={() => setUsing(null)} onConfirm={() => void doUse()}
+          subject={<><AccHead a={using} size={28} /><b>{using.name}</b><small>{kind(using)}</small></>}>
+          <p>The launcher, Wardrobe, Social and your skin switch to {using.name} right away.</p>
+        </ConfirmDialog>)}
       {removing && (
         <ConfirmDialog title="Are you sure you want to remove this account?" icon={<Trash2 size={26} />} confirmLabel="Yes, remove" cancelLabel="No, keep it" busy={removeBusy}
           onCancel={() => setRemoving(null)} onConfirm={() => void doRemove()}
@@ -137,54 +148,73 @@ export function Accounts({ accounts, selected, onChanged, onSkins }: { accounts:
   )
 }
 
-/** Add a Microsoft or an offline account. */
+/** Add a Microsoft (online) or an offline account, laid out like "Create version": two picture cards, then the details. */
 function AddAccount({ onClose, onChanged }: { onClose: () => void; onChanged: () => Promise<void> }) {
+  const [step, setStep] = useState<'kind' | 'form'>('kind')
   const [tab, setTab] = useState<'msa' | 'offline'>('msa')
   const [code, setCode] = useState<DeviceCodeInfo | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [name, setName] = useState('')
   useEffect(() => window.api.onDeviceCode(setCode), [])
+  const cancel = () => { void window.api.accounts.cancelLogin(); setBusy(false); setCode(null) }
+  const close = () => { if (busy) cancel(); onClose() }
   const addMicrosoft = async () => {
     setBusy(true); setError(''); setCode(null)
     try { await window.api.accounts.loginMicrosoft(); await onChanged(); toast('Microsoft account added'); onClose() }
     catch (e) { setError(clean(e)) }
     finally { setBusy(false); setCode(null) }
   }
-  const cancel = () => { void window.api.accounts.cancelLogin(); setBusy(false); setCode(null) }
   const addOffline = async () => {
     setError('')
     try { await window.api.accounts.addOffline(name); await onChanged(); toast('Offline account added'); onClose() }
     catch (e) { setError(clean(e)) }
   }
+  const online = tab === 'msa'
   return (
-    <Modal title="Add an account" subtitle="Microsoft for online servers, offline for the rest." onClose={() => { if (busy) cancel(); onClose() }}>
-      <div className="tabs acct-tabs" role="tablist" style={{ marginBottom: 12 }}>
-        <button type="button" role="tab" aria-selected={tab === 'msa'} className={`tab ${tab === 'msa' ? 'on' : ''}`} onClick={() => setTab('msa')}>Microsoft</button>
-        <button type="button" role="tab" aria-selected={tab === 'offline'} className={`tab ${tab === 'offline' ? 'on' : ''}`} onClick={() => setTab('offline')}>Offline</button>
-      </div>
-      {tab === 'msa' ? (
-        code ? (
-          <div className="ap-code">
-            <p>Open the page below and enter this code.</p>
-            <div className="ap-codebox">{code.userCode}</div>
-            <div className="ap-row">
-              <button type="button" className="nb ap-btn" onClick={() => window.api.openExternal(code.verificationUri)}>Open {code.verificationUri.replace('https://', '')}</button>
-              <button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button>
-            </div>
-            <small>Waiting for you to finish signing in…</small>
-          </div>
-        ) : busy ? (
-          <div className="ap-code"><p>Finish signing in inside the Microsoft window that just opened.</p><button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button></div>
-        ) : <button type="button" className="nb ap-btn primary ap-wide" onClick={() => void addMicrosoft()}><Plus size={16} aria-hidden="true" /> Sign in with Microsoft</button>
+    <Modal wide title="Add an account" subtitle={step === 'kind' ? 'How do you want to play?' : online ? 'Online · Microsoft' : 'Offline'} onClose={close}
+      footer={<>
+        <Btn className="big" onClick={() => { if (step === 'kind') close(); else { if (busy) cancel(); setStep('kind'); setError('') } }}>{step === 'kind' ? 'Cancel' : 'Back'}</Btn>
+        <span className="spacer" />
+        {step === 'kind' && <Btn v="primary" className="big" onClick={() => setStep('form')}>Next</Btn>}
+        {step === 'form' && !online && <Btn v="primary" className="big" onClick={() => void addOffline()}>Add account</Btn>}
+      </>}>
+      {step === 'kind' ? (
+        <div className="kinds acc-kinds" role="tablist">
+          <button type="button" role="tab" aria-selected={online} className={`kind ${online ? 'on' : ''}`} onClick={() => setTab('msa')}>
+            <div className="kart" style={{ backgroundImage: `url(${modeArt.online})` }} />
+            <div className="kbody"><h3>Online <span className="rec">Microsoft</span></h3><p>Sign in with your Microsoft account to play on any server and use your real skin and capes.</p></div>
+          </button>
+          <button type="button" role="tab" aria-selected={!online} className={`kind ${!online ? 'on' : ''}`} onClick={() => setTab('offline')}>
+            <div className="kart" style={{ backgroundImage: `url(${modeArt.offline})` }} />
+            <div className="kbody"><h3>Offline</h3><p>Pick any username. Works on servers that don't check accounts, and on singleplayer.</p></div>
+          </button>
+        </div>
       ) : (
-        <div className="ap-offline">
-          <div className="ap-row">
-            <input className="ap-input" aria-label="Offline username" placeholder="Username" maxLength={16} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && void addOffline()} />
-            <button type="button" className="nb ap-btn primary" onClick={() => void addOffline()}><Plus size={16} aria-hidden="true" /> Add</button>
+        <>
+          <div className="vhero acc-hero" style={{ backgroundImage: `url(${online ? modeArt.online : modeArt.offline})` }}>
+            <div className="vhero-t"><b>{online ? 'Online account' : 'Offline account'}</b><small>{online ? 'Sign in with Microsoft' : 'Choose a username'}</small></div>
           </div>
-          <small>Offline accounts only work on servers that don't verify accounts, and your skin will not load.</small>
-        </div>)}
+          {online ? (
+            code ? (
+              <div className="ap-code">
+                <p>Open the page below and enter this code.</p>
+                <div className="ap-codebox">{code.userCode}</div>
+                <div className="ap-row">
+                  <button type="button" className="nb ap-btn" onClick={() => window.api.openExternal(code.verificationUri)}>Open {code.verificationUri.replace('https://', '')}</button>
+                  <button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button>
+                </div>
+                <small>Waiting for you to finish signing in…</small>
+              </div>
+            ) : busy ? (
+              <div className="ap-code"><p>Finish signing in inside the Microsoft window that just opened.</p><button type="button" className="nb ap-btn" onClick={cancel}>Cancel</button></div>
+            ) : <button type="button" className="nb ap-btn primary ap-wide" onClick={() => void addMicrosoft()}><Plus size={16} aria-hidden="true" /> Sign in with Microsoft</button>
+          ) : (
+            <div className="ap-offline">
+              <input className="ap-input" aria-label="Offline username" placeholder="Username" maxLength={16} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && void addOffline()} autoFocus />
+              <small>Offline accounts only work on servers that don't verify accounts, and your skin will not load.</small>
+            </div>)}
+        </>)}
       {error && <p className="ap-error" role="alert">{error}</p>}
     </Modal>
   )

@@ -9,6 +9,8 @@ import { useTransfer } from './TransferConfirm'
 import type { PublicAccount } from '@shared/types'
 import { copyText } from '../lib/clip'
 import { Logo } from './Icon'
+import { allBanners } from '../lib/banners'
+import { accountBanner, accountCrop } from '../lib/accbanner'
 
 const PROVIDERS = [
   { id: 'google', name: 'Google', d: 'M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z' },
@@ -39,10 +41,9 @@ export function PvpracSignIn({ accounts, onClose }: { accounts: PublicAccount[];
   const reopen = () => { if (link) void window.api.openExternal(link) }
   const linked = user ? linkedIgn() : null
   if (user) return (
-    <Modal title="Your PvpRac account" subtitle="You are signed in." onClose={close}>
-      <div className="signin">
-        <Logo className="si-logo" />
-        <div className="si-me"><span className="si-av" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span><span><b>{user.name}</b><small>{user.email || 'No email shared'} · {LABEL[user.provider] ?? user.provider}</small></span></div>
+    <Modal wide title="Your PvpRac account" subtitle="You are signed in." onClose={close}>
+      <div className="signin si-wide">
+        <div className="si-hero" style={{ backgroundImage: `url(${accountBanner()})` }}><span className="si-slant" aria-hidden="true" /><div className="si-me"><span className="si-av" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span><span><b>{user.name}</b><small>{user.email || 'No email shared'} · {LABEL[user.provider] ?? user.provider}</small></span></div></div>
         <div className="si-igns" aria-label="Minecraft names">
           <p className="si-h">Linked Minecraft name</p>
           <p className="si-sub">A PvpRac account works on one Minecraft name at a time. Your coins and cosmetics are on the account. To use it on another name, press Transfer.</p>
@@ -50,9 +51,9 @@ export function PvpracSignIn({ accounts, onClose }: { accounts: PublicAccount[];
           {accounts.map(a => {
             const mine = linked?.id === a.id; const other = !mine ? takenByOther(a.id) : null
             return (
-              <div key={a.id} className={`si-ign${mine ? ' on' : ''}`}>
-                <span><b>{a.name}</b><small>{a.type === 'msa' ? 'Microsoft' : 'Offline'}{mine ? ' · linked to your PvpRac account' : other ? ` · belongs to PvpRac account “${other}”` : ''}</small></span>
-                {mine ? <span className="tag"><span className="dot" />Linked</span>
+              <div key={a.id} className={`si-ign${mine ? ' on' : ''}`} style={{ backgroundImage: `url(${accountBanner()})`, backgroundPosition: accountCrop(a.uuid || a.name) }}>
+                <span className="si-shade" aria-hidden="true" /><span className="si-ignt"><b>{a.name}</b><small>{a.type === 'msa' ? 'Microsoft' : 'Offline'}{mine ? ' · linked to your PvpRac account' : other ? ` · belongs to PvpRac account “${other}”` : ''}</small></span>
+                {mine ? <span className="tag si-tag"><span className="dot" />Linked</span>
                   : <button type="button" className="nb si-tr" disabled={!!other} title={other ? 'Another PvpRac account owns this name' : 'Move your PvpRac account to this name'} onClick={() => ask(a)}>Transfer to this IGN</button>}
               </div>)
           })}
@@ -68,13 +69,13 @@ export function PvpracSignIn({ accounts, onClose }: { accounts: PublicAccount[];
         </ConfirmDialog>)}
     </Modal>)
   return (
-    <Modal title={create ? 'Create your account' : 'Welcome back'} subtitle={create ? 'One PvpRac account for friends, chat and your Store items.' : 'Sign in to your PvpRac account.'} onClose={close}>
-      <div className="signin">
+    <Modal wide title={create ? 'Create your account' : 'Welcome back'} subtitle={create ? 'One PvpRac account for friends, chat and your Store items.' : 'Sign in to your PvpRac account.'} onClose={close}>
+      <div className="signin si-wide">
         <Logo className="si-logo" />
-        <div className="si-list">
-          {PROVIDERS.map(p => (
-            <button key={p.id} type="button" className="nb si-btn" disabled={!!busy} onClick={() => void pick(p.id as Provider, p.name)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="si-ico"><path d={p.d} fill="currentColor" /></svg>
+        <div className="si-list si-cards">
+          {PROVIDERS.map((p, i) => (
+            <button key={p.id} type="button" className="nb si-btn si-card" style={{ backgroundImage: `url(${allBanners[i === 0 ? 11 : 4] ?? ''})` }} disabled={!!busy} onClick={() => void pick(p.id as Provider, p.name)}>
+              <span className="si-shade" aria-hidden="true" /><svg viewBox="0 0 24 24" aria-hidden="true" className="si-ico"><path d={p.d} fill="currentColor" /></svg>
               <span>{busy === p.id ? `Finish signing in with ${p.name} in your browser…` : `Continue with ${p.name}`}</span>
             </button>))}
         </div>
