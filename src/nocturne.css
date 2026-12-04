@@ -1623,9 +1623,9 @@ input.cp-vol{flex:none;width:96px}
 .herop-txt{flex:0 1 auto;min-width:150px;margin-right:6px}
 .herop{max-width:min(520px,66%)}
 
-/* ======== 0.9.16 Home v3: sunrise scene, centred character, bottom dock, one row of chips (no right column) ======== */
+/* ======== 0.9.16 Home v3: night scene, centred character, bottom dock, one row of chips (no right column) ======== */
 .page.home .homegrid.fill{grid-template-columns:minmax(0,1fr);gap:0}
-.hero .herobg[data-bg=scene]{background-size:cover;background-position:50% 94%}
+.hero .herobg[data-bg=scene]{background-size:cover;background-position:50% 100%}
 .page.home .homemain .hero{border-radius:20px;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .hero .stage{left:0;right:auto;width:100%}
 .hero .nametag{left:50%}
@@ -1670,5 +1670,5 @@ button.chip:hover,.chip.on{border-color:#5a5a66!important;background:linear-grad
 .pop small{color:var(--tx2)}
 @media(max-height:719px){.page.home .vhead{margin:12px 0 8px}.chip{height:50px;min-height:50px}.chip-ico{width:32px;height:32px}.chip-txt small{display:none}}
 @media(max-height:659px){.minis,.minis-empty{display:none}}
-/* the sunrise is bright: only the bottom edge is darkened a little so the dock stays readable */
+/* the scene stays dark: only the bottom edge is darkened a little so the dock stays readable */
 .hero:after{background:linear-gradient(0deg,rgba(24,10,20,.5),transparent 34%),linear-gradient(180deg,rgba(60,16,40,.16),transparent 28%)}

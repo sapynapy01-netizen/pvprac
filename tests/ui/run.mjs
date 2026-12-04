@@ -594,7 +594,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
       await page.getByRole('button', { name: 'Reset to Default' }).click(); await page.waitForTimeout(300)
       check('Reset to Default goes back to the PvpRac scene', /PvpRac Scene/.test(await page.locator('.bmode.on').innerText()))
       await page.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(1000)
-      check('Home shows the sunrise scene again', await page.locator('.hero [data-bg=scene]').count() === 1 && await page.locator('.hero [data-bg=image]').count() === 0)
+      check('Home shows the night scene again', await page.locator('.hero [data-bg=scene]').count() === 1 && await page.locator('.hero [data-bg=image]').count() === 0)
       await page.getByRole('button', { name: 'Customize Home' }).click(); await page.waitForTimeout(500); await page.getByRole('tab', { name: 'Character' }).click(); await page.waitForTimeout(300); await page.getByRole('radio', { name: 'Radiant', exact: true }).click(); await page.waitForTimeout(500) }
     await page.screenshot({ path: `${out}/chd-final.png` })
     await page.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(1200)
@@ -612,7 +612,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.getByRole('button', { name: 'Reset to Default' }).click(); await page.waitForTimeout(300)
     check('reset selects Wave', await page.getByRole('radio', { name: 'Wave', exact: true }).getAttribute('aria-checked') === 'true')
     await page.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(900)
-    check('reset saved: Wave + sunrise scene', /\bwave\b/.test(await page.locator('.hero .model').first().getAttribute('class') ?? '') && await page.locator('.hero [data-bg=scene]').count() === 1)
+    check('reset saved: Wave + night scene', /\bwave\b/.test(await page.locator('.hero .model').first().getAttribute('class') ?? '') && await page.locator('.hero [data-bg=scene]').count() === 1)
     await page.getByRole('button', { name: 'Customize Home' }).click(); await page.waitForTimeout(500)
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     check('Escape closes the dialog', await page.getByRole('dialog').count() === 0)
