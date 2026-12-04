@@ -2,15 +2,17 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import http from 'node:http'
 // A tiny stand-in for the public chat relay (ntfy), shared by every test window. It stores whatever it is given, like the real one does.
-const relayLog = []; let relayFail = 0, relayLimit = 0
+const relayFiles = new Map(); const relayLog = []; let relayFail = 0, relayLimit = 0
 const relay = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', '*')
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end() }
-  if (u.pathname === '/ctl') { if (u.searchParams.get('reset')) relayLog.length = 0; if (u.searchParams.get('fail')) relayFail = Number(u.searchParams.get('fail')); if (u.searchParams.get('limit')) relayLimit = Number(u.searchParams.get('limit')); res.writeHead(200); return res.end(JSON.stringify({ log: relayLog })) }
+  if (u.pathname === '/ctl') { if (u.searchParams.get('reset')) { relayLog.length = 0; relayFiles.clear() } if (u.searchParams.get('fail')) relayFail = Number(u.searchParams.get('fail')); if (u.searchParams.get('limit')) relayLimit = Number(u.searchParams.get('limit')); res.writeHead(200); return res.end(JSON.stringify({ log: relayLog })) }
   if (u.pathname === '/post') { let body = ''; req.on('data', c => { body += c }); req.on('end', () => {
     if (relayLimit > 0) { relayLimit--; res.writeHead(429); return res.end('{}') }
     if (relayFail > 0) { relayFail--; res.writeHead(500); return res.end('{}') }
     relayLog.push({ id: Math.random().toString(36).slice(2, 14), time: Math.floor(Date.now() / 1000), topic: u.searchParams.get('topic'), message: body }); res.writeHead(200); res.end('{}') }); return }
+  if (u.pathname === '/upload') { let body = ''; req.on('data', c => { body += c }); req.on('end', () => { const id = Math.random().toString(36).slice(2, 12); relayFiles.set(id, body); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ status: 200, url: 'http://localhost:4174/file/' + id })) }); return }
+  if (u.pathname.startsWith('/file/')) { const f = relayFiles.get(u.pathname.slice(6)); if (f === undefined) { res.writeHead(404); return res.end() } res.writeHead(200); return res.end(f) }
   if (u.pathname === '/poll') { const topics = (u.searchParams.get('topics') || '').split(','), since = u.searchParams.get('since') || 'all'
     const min = since === 'all' ? 0 : /^\d+$/.test(since) ? Number(since) : /^(\d+)h$/.test(since) ? Date.now() / 1000 - 3600 * parseInt(since) : 0
     res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ status: 200, events: relayLog.filter(e => topics.includes(e.topic) && e.time >= min) })) }
@@ -356,7 +358,8 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.getByRole('button', { name: 'Message Friend_Two' }).click(); await page.waitForTimeout(400)
     check('Messaging a friend opens the conversation', await page.locator('.sp-chead').count() === 1 && /Friend_Two/.test(await page.locator('.sp-chead').innerText()) && /No messages yet/.test(await page.locator('.sp-msgs').innerText()))
     check('The message box is limited to 600 characters', await page.getByLabel('Message Friend_Two').getAttribute('maxlength') === '600')
-    check('Send is disabled while the box is empty', await page.getByRole('button', { name: 'Send', exact: true }).isDisabled())
+    check('With an empty box the button is a microphone, not Send', await page.getByRole('button', { name: 'Record a voice message' }).count() === 1 && await page.getByRole('button', { name: 'Send', exact: true }).count() === 0)
+    check('The box has attach, GIF and emoji buttons', await page.getByRole('button', { name: 'Attach a file' }).count() === 1 && await page.getByRole('button', { name: 'Send a GIF' }).count() === 1 && await page.getByRole('button', { name: 'Emoji', exact: true }).count() === 1)
     await page.getByLabel('Message Friend_Two').fill('hello there'); await page.keyboard.press('Enter'); await page.waitForTimeout(900)
     check('Enter sends the message once', await page.locator('.sp-msg2.me').count() === 1 && /hello there/.test(await page.locator('.sp-msg2.me').innerText()) && await page.locator('.sp-msg2.wait').count() === 0)
     check('The box is empty again after sending', await page.getByLabel('Message Friend_Two').inputValue() === '')
@@ -392,6 +395,50 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('When the relay cannot be reached the page says so and keeps your chats', await until(async () => /Offline/i.test(await page.locator('.sp-note').innerText()), 9000) && await page.locator('.sp-msg2').count() >= 4)
     await page.evaluate(() => localStorage.removeItem('__relaydown'))
     check('It recovers by itself', await until(async () => await page.locator('.sp-note').count() === 0, 9000))
+    // emoji, files, GIFs, voice
+    await page.getByRole('button', { name: 'Emoji', exact: true }).click(); await page.waitForTimeout(200)
+    check('The emoji button opens a picker with several groups', await page.locator('.sp-emoji').count() === 1 && await page.locator('.sp-etabs button').count() >= 3 && await page.locator('.sp-egrid button').count() > 20)
+    const em = await page.locator('.sp-egrid button').first().getAttribute('aria-label')
+    await page.locator('.sp-egrid button').first().click(); await page.waitForTimeout(150)
+    check('Picking an emoji puts it in the message box', (await page.getByLabel('Message Friend_Two').inputValue()).includes(em))
+    await page.screenshot({ path: `${out}/social-emoji.png` })
+    await page.keyboard.press('Enter'); await page.waitForTimeout(900)
+    check('An emoji message is sent', (await page.locator('.sp-msg2.me').last().innerText()).includes(em) && await page.locator('.sp-emoji').count() === 0)
+    await page.locator('input[aria-label="Attach a file"]').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('hello file') })
+    check('A file you attach appears as a download chip on your side', await until(async () => /note\.txt/.test(await page.locator('.sp-msg2.me.hasfile').last().innerText()) && await page.locator('.sp-msg2.me.hasfile a.sp-file').count() === 1))
+    await page.locator('input[aria-label="Attach a GIF"]').setInputFiles({ name: 'dot.gif', mimeType: 'image/gif', buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') })
+    check('A GIF you send is shown as a picture', await until(async () => await page.locator('.sp-msg2.me img.sp-img').count() === 1))
+    await page.locator('input[aria-label="Attach a file"]').setInputFiles({ name: 'big.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(5 * 1024 * 1024 + 10) })
+    await page.waitForTimeout(500)
+    check('A file over 5 MB is refused with a message', await page.locator('.sp-msg2.me.hasfile').count() === 2)
+    await page.screenshot({ path: `${out}/social-files.png` })
+    await pb.locator('.sp-row').filter({ hasText: 'Steve_Test' }).click(); await pb.waitForTimeout(600)
+    check('The friend gets the file and the GIF, opened from the relay', await until(async () => await pb.locator('.sp-msg2:not(.me) a.sp-file').count() === 1 && /note\.txt/.test(await pb.locator('.sp-msg2:not(.me) a.sp-file').innerText()) && await pb.locator('.sp-msg2:not(.me) img.sp-img').count() === 1))
+    check('The file is not readable on the relay (it is sealed)', await (async () => { const { log } = await ctl('x=1'); return !/hello file/.test(JSON.stringify(log)) })())
+    check('There is a microphone button, and pressing it does not break the page', await (async () => { await page.getByRole('button', { name: 'Record a voice message' }).click(); await page.waitForTimeout(700); if (await page.locator('.sp-recording').count()) await page.getByRole('button', { name: 'Cancel recording' }).click(); await page.waitForTimeout(300); return await page.getByLabel('Message Friend_Two').count() === 1 })())
+    // group chat
+    await tabOf(page, 0).click(); await page.waitForTimeout(150)
+    await page.getByRole('button', { name: 'New group' }).click(); await page.waitForTimeout(300)
+    check('New group opens a dialog with a name box and your friends', await page.locator('.modal').count() === 1 && await page.getByLabel('Group name').count() === 1 && /Friend_Two/.test(await page.locator('.sp-pick').innerText()))
+    check('Create group needs a name and a friend', await page.getByRole('button', { name: 'Create group' }).isDisabled())
+    await page.getByLabel('Group name').fill('Squad'); await page.locator('.sp-pickrow').first().click(); await page.waitForTimeout(150)
+    await page.screenshot({ path: `${out}/social-newgroup.png` })
+    await page.getByRole('button', { name: 'Create group' }).click(); await page.waitForTimeout(1200)
+    check('The group is created and listed in Chats', await page.locator('.modal').count() === 0 && await page.getByRole('button', { name: 'Group Squad' }).count() === 1)
+    await tabOf(pb, 0).click()
+    check('The friend is put in the group without doing anything', await until(async () => await pb.getByRole('button', { name: 'Group Squad' }).count() === 1))
+    await page.getByRole('button', { name: 'Group Squad' }).click(); await page.waitForTimeout(400)
+    await page.getByLabel('Message Squad').fill('group hello'); await page.keyboard.press('Enter'); await page.waitForTimeout(900)
+    await pb.getByRole('button', { name: 'Group Squad' }).click(); await pb.waitForTimeout(500)
+    check('A group message reaches the other member, with the sender named', await until(async () => /group hello/.test(await pb.locator('.sp-msgs').innerText()) && /Steve_Test/.test(await pb.locator('.sp-msgs .sp-by').first().innerText())))
+    await pb.getByLabel('Message Squad').fill('hi squad'); await pb.keyboard.press('Enter')
+    check('A reply in the group reaches the creator', await until(async () => /hi squad/.test(await page.locator('.sp-msgs').innerText())))
+    await page.screenshot({ path: `${out}/social-group.png` })
+    await pb.getByRole('button', { name: 'Leave Squad' }).click(); await pb.waitForTimeout(300)
+    check('Leaving a group asks first', await pb.getByRole('alertdialog').count() === 1 && /leave this group/.test(await pb.getByRole('alertdialog').innerText()))
+    await pb.getByRole('button', { name: 'Yes, leave' }).click(); await pb.waitForTimeout(800)
+    check('After leaving, the group is gone from that side', await pb.getByRole('button', { name: 'Group Squad' }).count() === 0)
+    await page.getByRole('button', { name: 'Chat with Friend_Two' }).click(); await page.waitForTimeout(300)
     // removing a friend asks first
     await tabOf(page, 1).click(); await page.waitForTimeout(200)
     await page.getByRole('button', { name: 'Remove Friend_Two' }).first().click(); await page.waitForTimeout(300)
@@ -404,13 +451,25 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('The green tick removes the friend and their chat', await page.getByRole('alertdialog').count() === 0 && await page.locator('.sp-list .sp-row').count() === 0 && await page.locator('.sp-chead').count() === 0)
     check('The other player loses the friend (and the chat) too', await until(async () => await pb.locator('.sp-list .sp-row').count() === 0))
     await ctxB.close()
+    // updates: install by itself when opened, ask while running
+    await page.evaluate(() => { localStorage.setItem('__upd', '9.9.9'); localStorage.removeItem('pvprac-auto-tried'); window.__installed = 0 }); await page.reload(); await page.waitForTimeout(4200)
+    check('Opening PvpRac with an update waiting installs it with no question', await page.evaluate(() => window.__installed === 1) && await page.getByRole('alertdialog').count() === 0)
+    await page.evaluate(() => { localStorage.setItem('__upd', '9.9.10'); window.dispatchEvent(new Event('pvprac:check-update')) }); await page.waitForTimeout(700)
+    check('A new update while PvpRac is running asks "Do you want to update"', await page.getByRole('alertdialog').count() === 1 && /Do you want to update/.test(await page.getByRole('alertdialog').innerText()) && await page.getByRole('button', { name: 'Yes, update now' }).count() === 1 && await page.getByRole('button', { name: 'No, later' }).count() === 1)
+    await page.screenshot({ path: `${out}/update-popup.png` })
+    await page.getByRole('button', { name: 'No, later' }).click(); await page.waitForTimeout(600)
+    check('No closes it and does not install', await page.getByRole('alertdialog').count() === 0 && await page.evaluate(() => window.__installed === 1))
+    await page.evaluate(() => { localStorage.setItem('__upd', '9.9.11'); window.dispatchEvent(new Event('pvprac:check-update')) }); await page.waitForTimeout(700)
+    await page.getByRole('button', { name: 'Yes, update now' }).click(); await page.waitForTimeout(600)
+    check('Yes installs the update', await page.evaluate(() => window.__installed === 2))
+    await page.evaluate(() => { localStorage.removeItem('__upd'); localStorage.removeItem('pvprac-auto-tried') })
     // states
-    await page.evaluate(() => localStorage.removeItem('pvprac-session-v1')); await page.reload(); await page.waitForTimeout(800); await nav('Social'); await page.waitForTimeout(500)
+    await page.evaluate(() => window.__sess.clear()); await page.reload(); await page.waitForTimeout(800); await nav('Social'); await page.waitForTimeout(500)
     check('Social works without a PvpRac account (it follows the Minecraft account in use)', await page.locator('.sp-tabs [role=tab]').count() === 3 && /8667ba71-b85a-4004-af54-457a9734eed7/.test(await page.locator('.sp-me').innerText()))
-    await page.evaluate(() => localStorage.setItem('pvprac-session-v1', JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } })))
+    await page.evaluate(() => window.__sess.set({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } }))
     await page.reload(); await page.waitForTimeout(900)
     // ---- Create a PvpRac account (signed out first)
-    await page.evaluate(() => localStorage.removeItem('pvprac-session-v1')); await page.reload(); await page.waitForTimeout(1200)
+    await page.evaluate(() => window.__sess.clear()); await page.reload(); await page.waitForTimeout(1200)
     check('Top bar has a Create account button', await page.locator('.top .signup').count() === 1 && /Create account/.test(await page.locator('.top .signup').innerText()))
     check('The top bar says plain PvpRac text, no picture', /PvpRac/.test(await page.locator('.top .brand').innerText()) && await page.locator('.top .brand img.wmark').count() === 0)
     await hoverCheck('Title bar: Create account', page.locator('.top .signup'))
@@ -438,14 +497,14 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await page.getByRole('button', { name: 'Sign out' }).click(); await page.waitForTimeout(300)
     check('Sign out asks "Are you sure" first', await page.getByRole('alertdialog').count() === 1 && /sign out/.test(await page.getByRole('alertdialog').innerText()))
     await page.getByRole('button', { name: 'No, stay signed in' }).click(); await page.waitForTimeout(300)
-    check('The red cross keeps you signed in', await page.getByRole('alertdialog').count() === 0 && await page.locator('.signin').count() === 1 && await page.evaluate(() => !!localStorage.getItem('pvprac-session-v1')))
+    check('The red cross keeps you signed in', await page.getByRole('alertdialog').count() === 0 && await page.locator('.signin').count() === 1 && await page.evaluate(() => !!window.__sess.get()))
     await page.getByRole('button', { name: 'Sign out' }).click(); await page.waitForTimeout(300)
     await page.getByRole('button', { name: 'Yes, sign out' }).click(); await page.waitForTimeout(400)
-    check('The green tick signs out, closes the window and clears the session', await page.locator('.signin').count() === 0 && await page.evaluate(() => !localStorage.getItem('pvprac-session-v1')))
+    check('The green tick signs out, closes the window and clears the session', await page.locator('.signin').count() === 0 && await page.evaluate(() => !window.__sess.get()))
     await page.locator('.top .signup').click(); await page.waitForTimeout(300)
     await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     check('Escape closes the sign-in dialog', await page.locator('.signin').count() === 0)
-    await page.evaluate(() => localStorage.setItem('pvprac-session-v1', JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } })))
+    await page.evaluate(() => window.__sess.set({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } }))
     await page.reload(); await page.waitForTimeout(1200)
     await page.screenshot({ path: `${out}/home-new.png` })
     check('Last-played gear is the standard settings icon', await page.locator('.minis .nb.sq svg.lucide-settings').count() >= 1)
@@ -488,6 +547,9 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await nav('Home'); await page.waitForTimeout(500)
     check('On another IGN Home shows no coin pill', await page.locator('.coinpill').count() === 0)
     await page.screenshot({ path: `${out}/home-locked.png` })
+    await nav('Store'); check('A Minecraft account without its own PvpRac account is asked to create one', await page.locator('.lgate').count() === 1 && /Sign in to use/.test(await page.locator('.lgate').innerText()) && await page.locator('.ccard').count() === 0)
+    check('The top bar offers to create an account on this Minecraft account too', /Create account/.test(await page.locator('.top .signup').innerText()))
+    await page.getByRole('button', { name: /Create account \/ Sign in/ }).click(); await page.waitForTimeout(400); await page.locator('.si-btn').first().click(); await page.waitForTimeout(900)
     await nav('Store'); check('Store says the PvpRac account is linked to another IGN and offers the transfer', await page.locator('.lgate').count() === 1 && await page.locator('.ccard').count() === 0 && /linked to Steve_Test/.test(await page.locator('.lgate').innerText()) && await page.getByRole('button', { name: /Transfer to this IGN/ }).count() === 1)
     await page.screenshot({ path: `${out}/store-locked.png` })
     await nav('Rewards'); check('Rewards are locked on that IGN', await page.locator('.lgate').count() === 1 && await page.locator('.rwcard').count() === 0)
@@ -522,19 +584,19 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     await nav('Home'); await page.waitForTimeout(400)
     check('Back on Steve_Test the coins are all there', await rewardCoins() === msaCoins, `${await rewardCoins()} vs ${msaCoins}`)
     // a different PvpRac account cannot take an IGN that belongs to another one
-    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-session-v1')); s.user = { id: 'pv-2', email: 'two@example.com', name: 'Second', provider: 'discord' }; localStorage.setItem('pvprac-session-v1', JSON.stringify(s)) })
+    await page.evaluate(() => { const s = window.__sess.get(); s.user = { id: 'pv-2', email: 'two@example.com', name: 'Second', provider: 'discord' }; window.__sess.set(s) })
     await page.reload(); await page.waitForTimeout(1000)
     await nav('Store')
     check('A second PvpRac account on the same IGN is told the name belongs to another account', await page.locator('.ccard').count() === 0 && /belongs to another PvpRac account/.test(await page.locator('.lgate').innerText()) && /Tester One/.test(await page.locator('.lgate').innerText()))
-    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('pvprac-session-v1')); s.user = { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' }; localStorage.setItem('pvprac-session-v1', JSON.stringify(s)) })
+    await page.evaluate(() => { const s = window.__sess.get(); s.user = { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' }; window.__sess.set(s) })
     // signed out: coins and cosmetics are locked with a sign-in prompt
-    await page.evaluate(() => localStorage.removeItem('pvprac-session-v1')); await page.reload(); await page.waitForTimeout(1000)
+    await page.evaluate(() => window.__sess.clear()); await page.reload(); await page.waitForTimeout(1000)
     await nav('Store')
     check('Signed out, the Store asks you to sign in to PvpRac', await page.locator('.lgate').count() === 1 && /Sign in to use/.test(await page.locator('.lgate').innerText()) && await page.locator('.ccard').count() === 0)
     await page.locator('.lgate').getByRole('button', { name: /Create account/ }).click(); await page.waitForTimeout(400)
     check('The Store prompt opens the PvpRac sign-in window', await page.locator('.signin').count() === 1)
     await page.keyboard.press('Escape'); await page.waitForTimeout(250)
-    await page.evaluate(() => localStorage.setItem('pvprac-session-v1', JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } })))
+    await page.evaluate(() => window.__sess.set({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } }))
     await page.reload(); await page.waitForTimeout(1000)
     await nav('Home'); await page.waitForTimeout(400)
     check('Signing back in brings the same coins back', await rewardCoins() === msaCoins, `${await rewardCoins()} vs ${msaCoins}`) }

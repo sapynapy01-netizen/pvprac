@@ -233,6 +233,8 @@ pub async fn call(app: AppHandle, channel: String, args: Vec<Value>) -> Result<V
         "pvauth:start" => ok(pvauth::start().await?),
         "pvauth:wait" => ok(pvauth::wait().await?),
         "relay:post" => ok(pvauth::relay_post(&s(a, 0), &s(a, 1)).await?),
+        "relay:upload" => ok(pvauth::relay_upload(&s(a, 0), &s(a, 1)).await?),
+        "relay:download" => ok(pvauth::relay_download(&s(a, 0)).await?),
         "relay:poll" => ok(pvauth::relay_poll(&v(a, 0), &s(a, 1)).await?),
         "pvauth:cancel" => { pvauth::cancel(); Ok(Value::Null) }
         "pvauth:exchange" => ok(pvauth::exchange(&s(a, 0), &s(a, 1), &s(a, 2), &s(a, 3)).await?),

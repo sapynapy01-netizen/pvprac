@@ -7,7 +7,9 @@ import { Rail } from './components/Rail'
 import type { Page } from './components/TitleBar'
 import { isBusy } from './components/PlayButton'
 import { Btn, Modal } from './components/N'
+import { ConfirmDialog } from './components/ConfirmDialog'
 import { Icon } from './components/Icon'
+import { Download } from 'lucide-react'
 import { Home, useSkin } from './pages/Home'
 import { useNews, SHOW_NEWS } from './lib/news'
 import { useNocturne } from './lib/prefs'
@@ -215,23 +217,43 @@ function Notifications({ onClose, onCreate }: { onClose: () => void; onCreate: (
 
 function UpdateBanner({ auto }: { auto: boolean }) {
   const [u, setU] = useState<{ version?: string; url?: string } | null>(null)
+  const [ask, setAsk] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const opened = useRef(true)   // the first check after the launcher opens installs on its own; later ones ask first
+  const known = useRef('')
+  const [boot, setBoot] = useState(false)   // true only for the check made as the launcher opens
   const install = async () => { setBusy(true); setErr(''); try { await window.api.installUpdate() } catch (e) { setBusy(false); setErr((e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')) } }
-  useEffect(() => { const t = setTimeout(() => { void window.api.checkUpdate().then(r => r.available && setU(r)).catch(() => {}) }, 2500); return () => clearTimeout(t) }, [])
-  // Auto-install each version only once: if the version numbers inside a release were not raised, this stops an update loop.
+  const check = () => { void window.api.checkUpdate().then(r => {
+    if (!r.available || !r.version || known.current === r.version) return
+    known.current = r.version; setU(r); if (opened.current) setBoot(true); else setAsk(true)
+  }).catch(() => {}) }
   useEffect(() => {
-    if (!u || !auto || busy || err) return
+    const t = setTimeout(() => { check(); opened.current = false }, 2500)
+    const iv = setInterval(check, 10 * 60_000)
+    window.addEventListener('pvprac:check-update', check)
+    return () => { clearTimeout(t); clearInterval(iv); window.removeEventListener('pvprac:check-update', check) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Opening PvpRac when an update exists installs it right away, with no question (each version only once, so a bad release cannot loop).
+  useEffect(() => {
+    if (!u || !auto || !boot || busy || err || ask) return
     try { if (localStorage.getItem('pvprac-auto-tried') === u.version) return; localStorage.setItem('pvprac-auto-tried', u.version ?? '') } catch { /* ignore */ }
     void install()
-  }, [u, auto]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!u) return null
+  }, [u, auto, boot, ask]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="toast" style={{ bottom: 'auto', top: 60, right: 22, display: 'flex', alignItems: 'center', gap: 12 }}>
-      <b>{busy ? 'Updating' : 'Update available'}</b><span className="muted">v{u.version}</span>
-      {busy ? <span className="muted">Downloading, the launcher will restart…</span> : <Btn v="primary" className="sm" onClick={() => void install()}>Update now</Btn>}
-      {err && <span style={{ color: '#ff8fa0', maxWidth: 240 }} title={err}>{err.slice(0, 60)}</span>}
-      {!busy && <Btn v="ghost" className="sm" aria-label="Dismiss" onClick={() => setU(null)}>×</Btn>}
-    </div>
+    <>
+      {ask && !busy && u && (
+        <ConfirmDialog title="A new PvpRac update is ready" icon={<Download size={26} />} confirmLabel="Yes, update now" cancelLabel="No, later"
+          onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); void install() }}>
+          <p>Version {u.version} is available. Do you want to update PvpRac right now? The launcher restarts when it is done. If you say no, it updates by itself the next time you open PvpRac.</p>
+        </ConfirmDialog>)}
+      {u && !ask && (
+        <div className="toast" style={{ bottom: 'auto', top: 60, right: 22, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <b>{busy ? 'Updating' : 'Update available'}</b><span className="muted">v{u.version}</span>
+          {busy ? <span className="muted">Downloading, the launcher will restart…</span> : <Btn v="primary" className="sm" onClick={() => void install()}>Update now</Btn>}
+          {err && <span style={{ color: '#ff8fa0', maxWidth: 240 }} title={err}>{err.slice(0, 60)}</span>}
+          {!busy && <Btn v="ghost" className="sm" aria-label="Dismiss" onClick={() => setU(null)}>×</Btn>}
+        </div>)}
+    </>
   )
 }

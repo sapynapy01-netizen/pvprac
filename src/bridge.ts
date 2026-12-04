@@ -137,6 +137,8 @@ const api = {
   openExternal: (url: string) => call<void>('shell:openExternal', url),
   relay: {
     post: (topic: string, body: string) => call<{ status: number }>('relay:post', topic, body),
+    upload: (topic: string, dataB64: string) => call<{ status: number; url?: string }>('relay:upload', topic, dataB64),
+    download: (url: string) => call<{ status: number; data: string }>('relay:download', url),
     poll: (topics: string[], since: string) => call<{ status: number; events: Array<{ id: string; time: number; topic: string; message: string }> }>('relay:poll', topics, since)
   },
   pvauth: {

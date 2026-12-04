@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, MessageCircle, Search, Send, Trash2, UserPlus, Users, X, Inbox, RotateCw, WifiOff, Lock } from 'lucide-react'
+import { Check, Copy, Download, FileText, LogOut, MessageCircle, Mic, Paperclip, Plus, Search, Send, Smile, Trash2, UserPlus, Users, X, Inbox, RotateCw, WifiOff, Lock } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Btn, Modal } from '../components/N'
+import { EMOJI } from '../lib/emoji'
+import { fileUrl, type FileRef } from '../lib/blobs'
 import { Head } from '../components/Head'
 import { toast } from '../lib/toast'
 import { copyText } from '../lib/clip'
-import { MAX_LEN, accept, cancelRequest, decline, discardMessage, markSeen, removeFriend, resendRequest, sendMessage, sendRequest, startSocial, unreadOf, usePeerSkin, useSocial, type Friend, type Msg, type Peer, type Req } from '../lib/social'
+import { MAX_FILE, MAX_LEN, accept, addToGroup, cancelRequest, createGroup, decline, discardMessage, leaveGroup, markSeen, removeFriend, resendRequest, sendMessage, sendRequest, startSocial, unreadOf, usePeerSkin, useSocial, type Attach, type Friend, type Group, type Msg, type Peer, type Req } from '../lib/social'
 
 type Tab = 'chats' | 'friends' | 'requests'
 const fmtUid = (u: string) => (u.length === 32 ? `${u.slice(0, 8)}-${u.slice(8, 12)}-${u.slice(12, 16)}-${u.slice(16, 20)}-${u.slice(20)}` : u)
@@ -18,6 +21,12 @@ function Face({ p, size = 44 }: { p: Peer; size?: number }) {
   const skin = usePeerSkin(p)
   return <span className="sp-av" style={{ width: size, height: size }}><Head skinUrl={skin} size={size} /></span>
 }
+
+/** A group has no face of its own: a round badge with its first letter. */
+function GroupFace({ g, size = 44 }: { g: Group; size?: number }) {
+  return <span className="sp-av sp-gface" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden="true">{g.name.slice(0, 1).toUpperCase() || <Users size={size * 0.5} />}</span>
+}
+const bytesLabel = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 
 function Empty({ icon, title, text, children }: { icon: React.ReactNode; title: string; text: string; children?: React.ReactNode }) {
   return <div className="sp-empty"><span aria-hidden="true">{icon}</span><b>{title}</b><small>{text}</small>{children}</div>
@@ -35,16 +44,24 @@ export function Social({ onAccounts }: { onAccounts: () => void }) {
   const [removing, setRemoving] = useState<Friend | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
   const [busyReq, setBusyReq] = useState<Record<string, boolean>>({})
+  const [newGroup, setNewGroup] = useState(false)
+  const [addTo, setAddTo] = useState<Group | null>(null)
+  const [leaving, setLeaving] = useState<Group | null>(null)
 
   useEffect(() => startSocial(true), [])
   const ready = s.status === 'ready'
   const lastAt = (id: string) => { const l = s.msgs[id]; return l && l.length ? l[l.length - 1].at : 0 }
   const friends = useMemo(() => [...s.friends].sort((a, b) => lastAt(b.id) - lastAt(a.id) || a.name.localeCompare(b.name)), [s.friends, s.msgs]) // eslint-disable-line react-hooks/exhaustive-deps
   const match = (p: Peer) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()) || p.uid.includes(q.trim().toLowerCase().replace(/-/g, ''))
-  const chats = friends.filter(f => (s.msgs[f.id]?.length ?? 0) > 0 && match(f))
+  type Chat = { chat: string; name: string; peer?: Friend; group?: Group }
+  const chats: Chat[] = [
+    ...s.groups.filter(g => !q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase())).map(g => ({ chat: g.chat, name: g.name, group: g })),
+    ...friends.filter(f => (s.msgs[f.id]?.length ?? 0) > 0 && match(f)).map(f => ({ chat: f.id, name: f.name, peer: f }))
+  ].sort((a, b) => lastAt(b.chat) - lastAt(a.chat))
   const list = friends.filter(match)
   const peer = open ? s.friends.find(f => f.id === open) ?? null : null
-  useEffect(() => { if (open && !peer && ready) setOpen(null) }, [open, peer, ready])
+  const group = open ? s.groups.find(g => g.chat === open) ?? null : null
+  useEffect(() => { if (open && !peer && !group && ready) setOpen(null) }, [open, peer, group, ready])
 
   const submit = async () => {
     if (adding || !uid.trim()) return
@@ -111,17 +128,22 @@ export function Social({ onAccounts }: { onAccounts: () => void }) {
             </div>)}
 
           <div className="sp-list">
-            {tab === 'chats' && (chats.length === 0
-              ? <Empty icon={<MessageCircle size={24} />} title="No chats yet" text={s.friends.length ? 'Open a friend and say hi.' : 'Add a friend first, then you can chat.'}><button type="button" className="nb sp-pill" onClick={() => setTab('friends')}>{s.friends.length ? 'Open Friends' : 'Add a friend'}</button></Empty>
-              : chats.map(f => {
-                const l = s.msgs[f.id]; const last = l[l.length - 1]; const un = unreadOf(s, f.id)
-                return (
-                  <button key={f.id} type="button" className={`sp-row${open === f.id ? ' on' : ''}`} onClick={() => setOpen(f.id)}>
-                    <Face p={f} />
-                    <span className="sp-who"><b>{f.name}</b><small>{last.from === 'me' ? 'You: ' : ''}{last.body}</small></span>
-                    <span className="sp-meta"><small>{clock(last.at)}</small>{un > 0 && <i className="sp-badge">{un}</i>}</span>
-                  </button>)
-              }))}
+            {tab === 'chats' && (
+              <>
+                <button type="button" className="nb sp-pill sp-newgroup" disabled={s.friends.length === 0} title={s.friends.length ? 'Start a group chat' : 'Add a friend first'} onClick={() => setNewGroup(true)}><Plus size={16} aria-hidden="true" /> New group</button>
+                {chats.length === 0
+                  ? <Empty icon={<MessageCircle size={24} />} title="No chats yet" text={s.friends.length ? 'Open a friend and say hi, or start a group.' : 'Add a friend first, then you can chat.'}><button type="button" className="nb sp-pill" onClick={() => setTab('friends')}>{s.friends.length ? 'Open Friends' : 'Add a friend'}</button></Empty>
+                  : chats.map(c => {
+                    const l = s.msgs[c.chat] ?? []; const last = l[l.length - 1]; const un = unreadOf(s, c.chat)
+                    const preview = !last ? 'No messages yet' : `${last.from === 'me' ? 'You: ' : c.group && last.by ? `${last.by}: ` : ''}${last.body || (last.file ? (last.file.mime.startsWith('audio/') ? '🎤 Voice message' : last.file.mime.startsWith('image/') ? '🖼️ Photo' : `📎 ${last.file.name}`) : '')}`
+                    return (
+                      <button key={c.chat} type="button" className={`sp-row${open === c.chat ? ' on' : ''}`} aria-label={c.group ? `Group ${c.name}` : `Chat with ${c.name}`} onClick={() => setOpen(c.chat)}>
+                        {c.group ? <GroupFace g={c.group} /> : <Face p={c.peer!} />}
+                        <span className="sp-who"><b>{c.name}</b><small>{preview}</small></span>
+                        <span className="sp-meta">{last && <small>{clock(last.at)}</small>}{un > 0 && <i className="sp-badge">{un}</i>}</span>
+                      </button>)
+                  })}
+              </>)}
 
             {tab === 'friends' && (list.length === 0
               ? <Empty icon={<Users size={24} />} title={s.friends.length ? 'No match' : 'No friends yet'} text={s.friends.length ? 'Nobody matches your search.' : 'Paste a friend’s UID above to send them a request. Your own UID is at the top.'} />
@@ -163,12 +185,24 @@ export function Social({ onAccounts }: { onAccounts: () => void }) {
 
         <section className="sp-chat" aria-label="Conversation">
           {peer
-            ? <Conversation key={peer.id} peer={peer} msgs={s.msgs[peer.id] ?? []} onRemove={() => setRemoving(peer)} />
-            : <Empty icon={<MessageCircle size={28} />} title="Pick a friend to chat" text={s.friends.length ? 'Your messages with a friend show up here.' : 'Add a friend by UID, and once they accept you can chat.'} />}
+            ? <Conversation key={peer.id} chat={peer.id} title={peer.name} sub={peer.premium ? 'Premium' : 'Offline name'} face={<Face p={peer} size={40} />} msgs={s.msgs[peer.id] ?? []}
+                actions={<button type="button" className="nb sp-ib sp-del" aria-label={`Remove ${peer.name}`} title="Remove friend" onClick={() => setRemoving(peer)}><Trash2 size={16} /></button>} />
+            : group
+              ? <Conversation key={group.chat} chat={group.chat} title={group.name} sub={group.members.map(m => m.name).join(', ')} face={<GroupFace g={group} size={40} />} msgs={s.msgs[group.chat] ?? []} group
+                  actions={<><button type="button" className="nb sp-ib" aria-label="Add people" title="Add people" onClick={() => setAddTo(group)}><UserPlus size={16} /></button><button type="button" className="nb sp-ib sp-del" aria-label={`Leave ${group.name}`} title="Leave group" onClick={() => setLeaving(group)}><LogOut size={16} /></button></>} />
+              : <Empty icon={<MessageCircle size={28} />} title="Pick a chat" text={s.friends.length ? 'Open a friend or a group to read and write messages.' : 'Add a friend by UID, and once they accept you can chat.'} />}
         </section>
       </div>
       <small className="sp-foot"><Lock size={12} aria-hidden="true" /> Messages are encrypted between you and your friend, and saved on this PC only.</small>
 
+      {newGroup && <GroupPicker title="New group" cta="Create group" named friends={s.friends} onClose={() => setNewGroup(false)} onDone={async (name, ids) => { const r = await createGroup(name, ids); toast(r.ok ? r.text : r.error); if (r.ok) { setNewGroup(false); setTab('chats') } }} />}
+      {addTo && <GroupPicker title={`Add people to ${addTo.name}`} cta="Add" friends={s.friends.filter(f => !addTo.members.some(m => m.uid === f.uid))} onClose={() => setAddTo(null)} onDone={async (_n, ids) => { const ok = await addToGroup(addTo.id, ids); toast(ok ? 'People added' : 'Could not add them. Try again.'); if (ok) setAddTo(null) }} />}
+      {leaving && (
+        <ConfirmDialog title="Are you sure you want to leave this group?" icon={<LogOut size={26} />} confirmLabel="Yes, leave" cancelLabel="No, stay"
+          onCancel={() => setLeaving(null)} onConfirm={async () => { const g = leaving; setLeaving(null); if (await leaveGroup(g.id)) { if (open === g.chat) setOpen(null); toast(`You left ${g.name}`) } }}
+          subject={<><GroupFace g={leaving} size={28} /><b>{leaving.name}</b></>}>
+          <p>The group chat is deleted from this PC. Someone has to add you again if you want to come back.</p>
+        </ConfirmDialog>)}
       {removing && (
         <ConfirmDialog title="Are you sure you want to remove this friend?" icon={<Trash2 size={26} />} confirmLabel="Yes, remove" cancelLabel="No, keep them" busy={removeBusy}
           onCancel={() => setRemoving(null)} onConfirm={() => void doRemove()}
@@ -179,53 +213,148 @@ export function Social({ onAccounts }: { onAccounts: () => void }) {
   )
 }
 
-function Conversation({ peer, msgs, onRemove }: { peer: Friend; msgs: Msg[]; onRemove: () => void }) {
+/** Choose friends (and, for a new group, a name). */
+function GroupPicker({ title, cta, named, friends, onClose, onDone }: { title: string; cta: string; named?: boolean; friends: Friend[]; onClose: () => void; onDone: (name: string, ids: string[]) => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const ok = picked.size > 0 && (!named || name.trim().length > 0)
+  return (
+    <Modal title={title} subtitle={named ? 'Pick a name and the friends to put in it.' : 'Pick the friends to add.'} onClose={onClose}
+      footer={<><Btn className="big" onClick={onClose}>Cancel</Btn><span className="spacer" /><Btn v="primary" className="big" disabled={!ok || busy} onClick={() => { setBusy(true); void onDone(name, [...picked]).finally(() => setBusy(false)) }}>{busy ? 'Working…' : cta}</Btn></>}>
+      {named && <input className="ap-input sp-gname" aria-label="Group name" placeholder="Group name" maxLength={40} value={name} onChange={e => setName(e.target.value)} autoFocus />}
+      <div className="sp-pick" role="group" aria-label="Friends">
+        {friends.length === 0 && <p className="sp-none">No friends to pick from.</p>}
+        {friends.map(f => (
+          <label key={f.id} className="sp-pickrow">
+            <input type="checkbox" checked={picked.has(f.id)} onChange={() => setPicked(p => { const n = new Set(p); if (n.has(f.id)) n.delete(f.id); else n.add(f.id); return n })} />
+            <Face p={f} size={32} /><span className="sp-who"><b>{f.name}</b></span>
+          </label>))}
+      </div>
+    </Modal>)
+}
+
+/** A file, picture, GIF or voice message inside a bubble. Files are fetched sealed from the relay once, then kept on this PC. */
+function FileBody({ f }: { f: FileRef }) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
+  useEffect(() => { if (f.id === 'pending') return; let live = true; setUrl(undefined); void fileUrl(f).then(u => { if (live) setUrl(u) }); return () => { live = false } }, [f.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (f.id === 'pending') return <span className="sp-file"><FileText size={18} aria-hidden="true" /><span><b>{f.name}</b><small>Uploading…</small></span></span>
+  if (url === undefined) return <span className="sp-file"><FileText size={18} aria-hidden="true" /><span><b>{f.name}</b><small>Loading…</small></span></span>
+  if (url === null) return <span className="sp-file gone"><FileText size={18} aria-hidden="true" /><span><b>{f.name}</b><small>No longer available (the relay keeps files for a few hours)</small></span></span>
+  if (f.mime.startsWith('image/')) return <a href={url} download={f.name} className="sp-imglink" title={`${f.name} · click to save`}><img className="sp-img" src={url} alt={f.name} /></a>
+  if (f.mime.startsWith('audio/')) return <span className="sp-voice"><audio controls preload="metadata" src={url} aria-label="Voice message" />{f.dur ? <small>{Math.floor(f.dur / 60)}:{String(Math.round(f.dur % 60)).padStart(2, '0')}</small> : null}</span>
+  return <a className="sp-file" href={url} download={f.name}><FileText size={18} aria-hidden="true" /><span><b>{f.name}</b><small>{bytesLabel(f.size)} · click to save</small></span><Download size={16} aria-hidden="true" /></a>
+}
+
+function Conversation({ chat, title, sub, face, msgs, actions, group }: { chat: string; title: string; sub: string; face: React.ReactNode; msgs: Msg[]; actions: React.ReactNode; group?: boolean }) {
   const [text, setText] = useState('')
+  const [emoji, setEmoji] = useState(false)
+  const [eTab, setETab] = useState(0)
+  const [secs, setSecs] = useState(0)   // > 0 while a voice message is being recorded
   const scroller = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const gifRef = useRef<HTMLInputElement>(null)
+  const rec = useRef<{ mr: MediaRecorder; stream: MediaStream; chunks: Blob[]; t0: number; timer: ReturnType<typeof setInterval>; keep: boolean } | null>(null)
   useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => () => { const r = rec.current; if (r) { r.keep = false; clearInterval(r.timer); try { r.mr.stop() } catch { /* already stopped */ } r.stream.getTracks().forEach(t => t.stop()) } }, [])
   // The newest message stays in view, unless the player scrolled up to read older ones.
   useLayoutEffect(() => { const el = scroller.current; if (el && stick.current) el.scrollTop = el.scrollHeight }, [msgs.length, msgs[msgs.length - 1]?.id])
-  useEffect(() => { if (document.visibilityState === 'visible') markSeen(peer.id) }, [msgs.length, peer.id])
-  useEffect(() => { const f = () => markSeen(peer.id); window.addEventListener('focus', f); return () => window.removeEventListener('focus', f) }, [peer.id])
+  useEffect(() => { if (document.visibilityState === 'visible') markSeen(chat) }, [msgs.length, chat])
+  useEffect(() => { const f = () => markSeen(chat); window.addEventListener('focus', f); return () => window.removeEventListener('focus', f) }, [chat])
 
   const send = async () => {
     const body = text.trim(); if (!body) return
-    setText(''); stick.current = true
-    await sendMessage(peer.id, body)
+    setText(''); setEmoji(false); stick.current = true
+    await sendMessage(chat, body)
     inputRef.current?.focus()
   }
-  const retry = (m: Msg) => { stick.current = true; void sendMessage(peer.id, m.body, m.id) }
+  const sendFile = async (file: File | undefined, asGif = false) => {
+    if (!file) return
+    if (file.size > MAX_FILE) { toast(`That file is ${bytesLabel(file.size)}. The limit is 5 MB.`); return }
+    if (asGif && file.type !== 'image/gif') { toast('Pick a GIF file'); return }
+    const att: Attach = { name: file.name.slice(0, 80), mime: file.type || 'application/octet-stream', bytes: new Uint8Array(await file.arrayBuffer()) }
+    const caption = text.trim(); setText(''); setEmoji(false); stick.current = true
+    await sendMessage(chat, caption, undefined, att)
+  }
+  const record = async () => {
+    if (rec.current) return
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { toast('Voice messages are not available on this PC'); return }
+    let stream: MediaStream
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { toast('PvpRac needs microphone access to record a voice message'); return }
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find(m => MediaRecorder.isTypeSupported(m)) ?? ''
+    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+    const r = { mr, stream, chunks: [] as Blob[], t0: Date.now(), timer: setInterval(() => { const n = Math.floor((Date.now() - r.t0) / 1000) + 1; setSecs(n); if (n > 120) stopRec(true) }, 250), keep: true }
+    rec.current = r; setSecs(1)
+    mr.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data) }
+    mr.onstop = async () => {
+      clearInterval(r.timer); stream.getTracks().forEach(t => t.stop()); rec.current = null; setSecs(0)
+      if (!r.keep) return
+      const type = (mr.mimeType || mime || 'audio/webm').split(';')[0]
+      const blob = new Blob(r.chunks, { type })
+      const dur = Math.max(1, Math.round((Date.now() - r.t0) / 1000))
+      if (blob.size < 200) { toast('That recording was empty'); return }
+      if (blob.size > MAX_FILE) { toast('That voice message is too long'); return }
+      stick.current = true
+      await sendMessage(chat, '', undefined, { name: `voice-message.${type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm'}`, mime: type, bytes: new Uint8Array(await blob.arrayBuffer()), dur })
+    }
+    mr.start()
+  }
+  function stopRec(keep: boolean) { const r = rec.current; if (!r) return; r.keep = keep; try { r.mr.stop() } catch { /* already stopped */ } }
+  const retry = (m: Msg) => { stick.current = true; void sendMessage(chat, m.body, m.id) }
   let day = ''
   return (
     <>
       <header className="sp-chead">
-        <Face p={peer} size={40} />
-        <span className="sp-who"><b>{peer.name}</b><small>{peer.premium ? 'Premium' : 'Offline name'}</small></span>
-        <button type="button" className="nb sp-ib sp-del" aria-label={`Remove ${peer.name}`} title="Remove friend" onClick={onRemove}><Trash2 size={16} /></button>
+        {face}
+        <span className="sp-who"><b>{title}</b><small>{sub}</small></span>
+        {actions}
       </header>
-      <div className="sp-msgs" ref={scroller} onScroll={e => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 }} role="log" aria-live="polite" aria-label={`Messages with ${peer.name}`}>
-        {msgs.length === 0 && <p className="sp-none mid">No messages yet. Say hi to {peer.name}!</p>}
+      <div className="sp-msgs" ref={scroller} onScroll={e => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 }} role="log" aria-live="polite" aria-label={`Messages in ${title}`}>
+        {msgs.length === 0 && <p className="sp-none mid">No messages yet. Say hi!</p>}
         {msgs.map(m => {
           const d = dayName(m.at); const head = d !== day; day = d
           const mine = m.from === 'me'
           return (
             <div key={m.id} className="sp-line">
               {head && <div className="sp-day"><span>{d}</span></div>}
-              <div className={`sp-msg2${mine ? ' me' : ''}${m.pending ? ' wait' : ''}${m.failed ? ' bad' : ''}`}>
-                <p>{m.body}</p>
-                <small>{m.failed ? <>Not sent · <button type="button" className="sp-link" onClick={() => retry(m)}>Retry</button> · <button type="button" className="sp-link" onClick={() => discardMessage(peer.id, m.id)}>Delete</button></> : m.pending ? 'Sending…' : clock(m.at)}</small>
+              <div className={`sp-msg2${mine ? ' me' : ''}${m.pending ? ' wait' : ''}${m.failed ? ' bad' : ''}${m.file ? ' hasfile' : ''}`}>
+                {group && !mine && m.by && <b className="sp-by">{m.by}</b>}
+                {m.file && <FileBody f={m.file} />}
+                {m.body && <p>{m.body}</p>}
+                <small>{m.failed ? <>Not sent · <button type="button" className="sp-link" onClick={() => retry(m)}>Retry</button> · <button type="button" className="sp-link" onClick={() => discardMessage(chat, m.id)}>Delete</button></> : m.pending ? 'Sending…' : clock(m.at)}</small>
               </div>
             </div>)
         })}
       </div>
-      <form className="sp-compose" onSubmit={e => { e.preventDefault(); void send() }}>
-        <textarea ref={inputRef} aria-label={`Message ${peer.name}`} placeholder={`Message ${peer.name}`} rows={1} maxLength={MAX_LEN} value={text}
-          onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }} />
-        <button type="submit" className="nb sp-send" aria-label="Send" title="Send" disabled={!text.trim()}><Send size={18} /></button>
-        {text.length > MAX_LEN - 100 && <small className="sp-count">{text.length}/{MAX_LEN}</small>}
-      </form>
+      {emoji && (
+        <div className="sp-emoji" role="dialog" aria-label="Emoji">
+          <div className="sp-etabs">{EMOJI.map((g, i) => <button key={g.name} type="button" className={i === eTab ? 'on' : ''} onClick={() => setETab(i)}>{g.name}</button>)}</div>
+          <div className="sp-egrid">{EMOJI[eTab].list.map(e => <button key={e} type="button" aria-label={e} onClick={() => { setText(t => (t + e).slice(0, MAX_LEN)); inputRef.current?.focus() }}>{e}</button>)}</div>
+        </div>)}
+      {secs > 0 ? (
+        <div className="sp-compose sp-recording" role="status" aria-label="Recording a voice message">
+          <span className="sp-recdot" aria-hidden="true" /><b>Recording</b><span className="sp-rect">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</span><span className="spacer" />
+          <button type="button" className="nb sp-ib" aria-label="Cancel recording" title="Cancel" onClick={() => stopRec(false)}><X size={17} /></button>
+          <button type="button" className="nb sp-send" aria-label="Send voice message" title="Send" onClick={() => stopRec(true)}><Send size={18} /></button>
+        </div>
+      ) : (
+        <form className="sp-compose" onSubmit={e => { e.preventDefault(); void send() }}>
+          <input ref={fileRef} type="file" hidden aria-label="Attach a file" onChange={e => { void sendFile(e.target.files?.[0]); e.target.value = '' }} />
+          <input ref={gifRef} type="file" accept="image/gif" hidden aria-label="Attach a GIF" onChange={e => { void sendFile(e.target.files?.[0], true); e.target.value = '' }} />
+          <button type="button" className="nb sp-ib" aria-label="Attach a file" title="Attach a file (5 MB)" onClick={() => fileRef.current?.click()}><Paperclip size={17} /></button>
+          <button type="button" className="nb sp-ib sp-gifbtn" aria-label="Send a GIF" title="Send a GIF" onClick={() => gifRef.current?.click()}>GIF</button>
+          <button type="button" className={`nb sp-ib${emoji ? ' on' : ''}`} aria-label="Emoji" aria-expanded={emoji} title="Emoji" onClick={() => setEmoji(v => !v)}><Smile size={17} /></button>
+          <textarea ref={inputRef} aria-label={`Message ${title}`} placeholder={`Message ${title}`} rows={1} maxLength={MAX_LEN} value={text}
+            onChange={e => setText(e.target.value)}
+            onPaste={e => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); void sendFile(f) } }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }} />
+          {text.trim()
+            ? <button type="submit" className="nb sp-send" aria-label="Send" title="Send"><Send size={18} /></button>
+            : <button type="button" className="nb sp-send" aria-label="Record a voice message" title="Record a voice message" onClick={() => void record()}><Mic size={18} /></button>}
+          {text.length > MAX_LEN - 100 && <small className="sp-count">{text.length}/{MAX_LEN}</small>}
+        </form>)}
     </>
   )
 }

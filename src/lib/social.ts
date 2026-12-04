@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getActive, subscribeIdentity } from './identity'
 import { toast } from './toast'
-import { derivePair, fingerprint, inboxTopic, makeIdentity, open, randomId, seal, unb64, type Identity, type Pair } from './e2e'
+import { bytesToB64, derivePair, fileTopic, fingerprint, groupPair, inboxTopic, makeIdentity, newGroupKey, open, randomId, seal, sealBytes, unb64, type Identity, type Pair } from './e2e'
+import { saveBlob, type FileRef } from './blobs'
 
 /** Friends, friend requests and chat between PvpRac players, with NO database and no server of ours.
  *  - A friend request is dropped in the other player's "inbox" (a room named after their UID on a public relay) and carries your public key.
@@ -12,15 +13,20 @@ import { derivePair, fingerprint, inboxTopic, makeIdentity, open, randomId, seal
 export interface Peer { id: string; uid: string; name: string; premium: boolean }
 export interface Friend extends Peer { topic: string }
 export interface Req { id: string; peer: Peer; at: number }
-export interface Msg { id: string; from: 'me' | 'them'; body: string; at: number; n: number; pending?: boolean; failed?: boolean }
+export interface Msg { id: string; from: 'me' | 'them'; body: string; at: number; n: number; by?: string; file?: FileRef; pending?: boolean; failed?: boolean }
+export interface Member { uid: string; name: string; premium: boolean }
+/** A group chat. Its chat id in `msgs` is `g:` + id. */
+export interface Group { id: string; chat: string; name: string; members: Member[]; owner: string; topic: string }
+export const MAX_FILE = 5 * 1024 * 1024
+export const MAX_GROUP = 12
 export type Status = 'signedout' | 'unlinked' | 'loading' | 'ready'
 
 export interface SocialState {
   status: Status; offline: boolean; error: string; me: Peer | null
-  friends: Friend[]; incoming: Req[]; outgoing: Req[]
+  friends: Friend[]; incoming: Req[]; outgoing: Req[]; groups: Group[]
   msgs: Record<string, Msg[]>; seen: Record<string, number>
 }
-const EMPTY: SocialState = { status: 'signedout', offline: false, error: '', me: null, friends: [], incoming: [], outgoing: [], msgs: {}, seen: {} }
+const EMPTY: SocialState = { status: 'signedout', offline: false, error: '', me: null, friends: [], incoming: [], outgoing: [], groups: [], msgs: {}, seen: {} }
 let state: SocialState = EMPTY
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
@@ -34,16 +40,17 @@ export const plain = (u: string) => u.replace(/-/g, '').toLowerCase()
 
 // ---------- what is kept on this PC
 interface SavedFriend { id: string; pk: string; uid: string; name: string; premium: boolean }
-interface SavedMsg { id: string; from: 'me' | 'them'; body: string; at: number; n: number }
+interface SavedMsg { id: string; from: 'me' | 'them'; body: string; at: number; n: number; by?: string; file?: FileRef }
+interface SavedGroup { id: string; name: string; key: string; members: Member[]; owner: string; at: number }
 interface Saved {
   v: 3; ident: Identity
   friends: Record<string, SavedFriend>
   incoming: Array<SavedFriend & { reqId: string; at: number }>
   outgoing: Array<{ reqId: string; uid: string; at: number }>
-  msgs: Record<string, SavedMsg[]>
+  msgs: Record<string, SavedMsg[]>; groups?: Record<string, SavedGroup>
   seen: Record<string, number>; n: number; cursor: number; handled: string[]
 }
-interface Ctx { pvId: string; saved: Saved; pairs: Map<string, Pair>; inbox: string; uid: string; name: string; premium: boolean; fid: string }
+interface Ctx { pvId: string; saved: Saved; pairs: Map<string, Pair>; gpairs: Map<string, Pair>; inbox: string; uid: string; name: string; premium: boolean; fid: string }
 let ctx: Ctx | null = null
 const pending: Record<string, Msg[]> = {}
 const key = (pvId: string) => `pvprac-social-v3:${pvId}`
@@ -56,7 +63,10 @@ async function load(pvId: string, uid: string, name: string, premium: boolean): 
   if (!saved) saved = { v: 3, ident: await makeIdentity(), friends: {}, incoming: [], outgoing: [], msgs: {}, seen: {}, n: 0, cursor: 0, handled: [] }
   const pairs = new Map<string, Pair>()
   for (const f of Object.values(saved.friends)) pairs.set(f.id, await derivePair(saved.ident, f.pk))
-  return { pvId, saved, pairs, inbox: await inboxTopic(uid), uid, name, premium, fid: await fingerprint(saved.ident.pub) }
+  saved.groups ??= {}
+  const gpairs = new Map<string, Pair>()
+  for (const g of Object.values(saved.groups)) gpairs.set(g.id, await groupPair(g.key))
+  return { pvId, saved, pairs, gpairs, inbox: await inboxTopic(uid), uid, name, premium, fid: await fingerprint(saved.ident.pub) }
 }
 
 const peerOf = (f: SavedFriend): Peer => ({ id: f.id, uid: f.uid, name: f.name, premium: f.premium })
@@ -67,11 +77,13 @@ function publish(extra: Partial<SocialState> = {}) {
   const s = ctx.saved
   const msgs: Record<string, Msg[]> = {}
   for (const id of Object.keys(s.friends)) msgs[id] = [...(s.msgs[id] ?? []), ...(pending[id] ?? [])].sort(byAt)
+  for (const g of Object.values(s.groups ?? {})) msgs['g:' + g.id] = [...(s.msgs['g:' + g.id] ?? []), ...(pending['g:' + g.id] ?? [])].sort(byAt)
   state = {
     ...state, ...extra, status: 'ready', error: extra.error ?? state.error,
     me: { id: ctx.fid, uid: ctx.uid, name: ctx.name, premium: ctx.premium },
     friends: Object.values(s.friends).map(f => ({ ...peerOf(f), topic: ctx!.pairs.get(f.id)?.topic ?? '' })),
     incoming: s.incoming.map(r => ({ id: r.reqId, peer: peerOf(r), at: r.at })),
+    groups: Object.values(s.groups ?? {}).map(g => ({ id: g.id, chat: 'g:' + g.id, name: g.name, members: g.members, owner: g.owner, topic: ctx!.gpairs.get(g.id)?.topic ?? '' })),
     outgoing: s.outgoing.map(r => ({ id: r.reqId, peer: { id: '', uid: r.uid, name: '', premium: false }, at: r.at })),
     msgs, seen: s.seen
   }
@@ -108,7 +120,7 @@ async function becomeFriends(p: SavedFriend) {
   ctx.saved.msgs[id] ??= []
   ctx.saved.incoming = ctx.saved.incoming.filter(r => r.uid !== p.uid && r.pk !== p.pk)
   ctx.saved.outgoing = ctx.saved.outgoing.filter(r => r.uid !== p.uid)
-  if (!had) pollFriendRoom(pair.topic)
+  if (!had) pollRoom(pair.topic)
 }
 
 async function handleInbox(raw: string) {
@@ -152,15 +164,60 @@ async function handleRoom(fid: string, raw: string) {
     delete ctx.saved.friends[fid]; ctx.pairs.delete(fid); delete ctx.saved.msgs[fid]; delete ctx.saved.seen[fid]; delete pending[fid]
     toast(`${f.name} removed you from their friends`); return
   }
+  if (env.t === 'ginv') { await joinGroup(env, f.name); return }
   if (env.t !== 'msg') return
-  const id = String(env.id ?? ''), body = String(env.body ?? '').slice(0, MAX_LEN), at = Number(env.at)
-  if (!id || id.length > 40 || !body) return
+  const id = String(env.id ?? ''), body = String(env.body ?? '').slice(0, MAX_LEN), at = Number(env.at), file = okFile(env.file)
+  if (!id || id.length > 40 || (!body && !file)) return
   const list = ctx.saved.msgs[fid] ??= []
   if (list.some(x => x.id === id)) return
   const from = env.from as Record<string, unknown> | undefined
   if (from) { const p = okPeer({ ...from, pk: f.pk }); if (p) { f.name = p.name; f.premium = p.premium; f.uid = p.uid } }
-  list.push({ id, from: 'them', body, at: Number.isFinite(at) ? at : Date.now(), n: ++ctx.saved.n })
+  list.push({ id, from: 'them', body, at: Number.isFinite(at) ? at : Date.now(), n: ++ctx.saved.n, ...(file ? { file } : {}) })
   if (list.length > 400) ctx.saved.msgs[fid] = list.slice(-400)
+}
+
+const okFile = (o: unknown): FileRef | undefined => {
+  const f = o as Record<string, unknown> | undefined
+  if (!f || typeof f !== 'object') return undefined
+  const id = String(f.id ?? ''), url = String(f.url ?? ''), key = String(f.key ?? ''), size = Number(f.size)
+  if (!id || id.length > 40 || !/^https?:\/\/[^\s]{1,190}$/.test(url) || !key || key.length > 64 || !(size > 0 && size <= MAX_FILE + 64)) return undefined
+  const dur = Number(f.dur)
+  return { id, url, key, size, name: String(f.name ?? 'file').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 80) || 'file', mime: String(f.mime ?? 'application/octet-stream').slice(0, 80), ...(dur > 0 && dur < 3700 ? { dur } : {}) }
+}
+const okMembers = (a: unknown): Member[] => (Array.isArray(a) ? a : []).slice(0, MAX_GROUP).flatMap(x => { const m = x as Record<string, unknown>; const uid = String(m?.uid ?? ''), name = String(m?.name ?? ''); return UID_RE.test(uid) && NAME_RE.test(name) ? [{ uid, name, premium: m.premium === true }] : [] })
+
+/** A friend invited you to a group: its key arrives sealed in your private room with them. */
+async function joinGroup(env: Record<string, unknown>, from: string) {
+  if (!ctx) return
+  const id = String(env.gid ?? ''), key = String(env.key ?? ''), name = String(env.name ?? '').slice(0, 40).trim()
+  if (!id || id.length > 40 || !key || key.length > 64 || !name) return
+  const groups = ctx.saved.groups ??= {}
+  if (groups[id] || Object.keys(groups).length >= 40) return
+  let pair: Pair; try { pair = await groupPair(key) } catch { return }
+  if (!ctx) return
+  groups[id] = { id, name, key, members: okMembers(env.members), owner: String(env.owner ?? ''), at: Date.now() }
+  ctx.gpairs.set(id, pair); ctx.saved.msgs['g:' + id] ??= []
+  pollRoom(pair.topic)
+  toast(`${from} added you to the group “${name}”`)
+}
+
+async function handleGroup(gid: string, raw: string) {
+  if (!ctx) return
+  const g = ctx.saved.groups?.[gid], pair = ctx.gpairs.get(gid); if (!g || !pair) return
+  const env = await open(pair.key, raw) as Record<string, unknown> | null
+  if (!ctx || !env || typeof env !== 'object' || env.k === ctx.fid) return
+  const from = env.from as Record<string, unknown> | undefined
+  const who = okMembers([from])[0]
+  if (env.t === 'leave') { if (who) g.members = g.members.filter(m => m.uid !== who.uid); return }
+  if (env.t === 'add') { for (const m of okMembers(env.members)) if (!g.members.some(x => x.uid === m.uid)) g.members.push(m); return }
+  if (env.t !== 'msg' || !who) return
+  const id = String(env.id ?? ''), body = String(env.body ?? '').slice(0, MAX_LEN), at = Number(env.at), file = okFile(env.file)
+  if (!id || id.length > 40 || (!body && !file)) return
+  const list = ctx.saved.msgs['g:' + gid] ??= []
+  if (list.some(x => x.id === id)) return
+  if (!g.members.some(m => m.uid === who.uid)) g.members.push(who)
+  list.push({ id, from: 'them', body, at: Number.isFinite(at) ? at : Date.now(), n: ++ctx.saved.n, by: who.name, ...(file ? { file } : {}) })
+  if (list.length > 400) ctx.saved.msgs['g:' + gid] = list.slice(-400)
 }
 
 let backoffUntil = 0
@@ -175,7 +232,7 @@ async function fetchEvents(topics: string[], since: string) {
   }
   return out
 }
-function pollFriendRoom(topic: string) {   // a room just opened: ask for anything already in it
+function pollRoom(topic: string) {   // a room just opened: ask for anything already in it
   void fetchEvents([topic], '12h').then(ev => ingest(ev)).catch(() => undefined)
 }
 
@@ -188,10 +245,10 @@ async function ingest(events: Array<{ id: string; time: number; topic: string; m
     if (!ctx || seen.has(e.id)) continue
     seen.add(e.id); ctx.saved.handled.push(e.id)
     if (e.time > ctx.saved.cursor) ctx.saved.cursor = e.time
-    rooms.clear(); for (const [id, p] of ctx.pairs) rooms.set(p.topic, id)
+    rooms.clear(); for (const [id, p] of ctx.pairs) rooms.set(p.topic, id); for (const [id, p] of ctx.gpairs) rooms.set(p.topic, 'g:' + id)
     try {
       if (e.topic === mine) await handleInbox(e.message)
-      else { const fid = rooms.get(e.topic); if (fid) await handleRoom(fid, e.message) }
+      else { const fid = rooms.get(e.topic); if (fid?.startsWith('g:')) await handleGroup(fid.slice(2), e.message); else if (fid) await handleRoom(fid, e.message) }
     } catch { /* one bad message must not stop the rest */ }
   }
   if (ctx && ctx.saved.handled.length > 800) ctx.saved.handled = ctx.saved.handled.slice(-500)
@@ -213,7 +270,7 @@ async function cycleOnce() {
   const c = ctx
   try {
     const since = c.saved.cursor ? String(Math.max(1, c.saved.cursor - 5)) : '12h'
-    const events = await fetchEvents([c.inbox, ...[...c.pairs.values()].map(p => p.topic)], since)
+    const events = await fetchEvents([c.inbox, ...[...c.pairs.values()].map(p => p.topic), ...[...c.gpairs.values()].map(p => p.topic)], since)
     if (ctx !== c) return
     await ingest(events)
     if (state.offline || state.error) publish({ offline: false, error: '' })
@@ -253,7 +310,7 @@ subscribeIdentity(() => { void cycle() })
 
 // ---------- actions
 export const unreadOf = (s: SocialState, id: string) => (s.msgs[id] ?? []).filter(m => m.from === 'them' && m.n > (s.seen[id] ?? 0)).length
-export const unreadTotal = (s: SocialState) => s.friends.reduce((n, f) => n + unreadOf(s, f.id), 0)
+export const unreadTotal = (s: SocialState) => Object.keys(s.msgs).reduce((n, id) => n + unreadOf(s, id), 0)
 export const badgeCount = (s: SocialState) => unreadTotal(s) + s.incoming.length
 
 export function markSeen(id: string) {
@@ -265,21 +322,83 @@ export function markSeen(id: string) {
 
 const errText = (e: unknown) => e instanceof RelayError ? (e.kind === 'offline' ? 'Could not reach the chat relay. Check your connection and try again.' : e.message) : (e as Error).message || 'Something went wrong.'
 
-/** Sends a message with an instant "sending…" copy; the real one replaces it, a failure leaves Retry. */
-export async function sendMessage(fid: string, text: string, retryId?: string): Promise<void> {
-  const c = ctx; const pair = c?.pairs.get(fid)
-  const body = text.trim().slice(0, MAX_LEN); if (!c || !pair || !body) return
+/** What the player attached: a file, a GIF or a recorded voice message. */
+export interface Attach { name: string; mime: string; bytes: Uint8Array; dur?: number }
+const retryAtt = new Map<string, Attach>()
+const roomOf = (c: Ctx, chat: string): Pair | undefined => (chat.startsWith('g:') ? c.gpairs.get(chat.slice(2)) : c.pairs.get(chat))
+
+/** Sends a message (text, emoji, file, GIF or voice) to a friend or a group with an instant "sending…" copy; the real one replaces it, a failure leaves Retry. */
+export async function sendMessage(chat: string, text: string, retryId?: string, att?: Attach): Promise<void> {
+  const c = ctx; const pair = c ? roomOf(c, chat) : undefined
+  const body = text.trim().slice(0, MAX_LEN)
+  const attach = att ?? (retryId ? retryAtt.get(retryId) : undefined)
+  if (!c || !pair || (!body && !attach)) return
   const id = retryId ?? randomId(), at = Date.now()
-  const set = (m: Msg) => { pending[fid] = [...(pending[fid] ?? []).filter(x => x.id !== id), m]; publish() }
-  set({ id, from: 'me', body, at, n: 0, pending: true })
+  const shown = (extra: Partial<Msg>): Msg => ({ id, from: 'me', body, at, n: 0, ...(attach ? { file: { id: 'pending', name: attach.name, mime: attach.mime, size: attach.bytes.length, url: '', key: '', dur: attach.dur } } : {}), ...extra })
+  const set = (m: Msg) => { pending[chat] = [...(pending[chat] ?? []).filter(x => x.id !== id), m]; publish() }
+  if (attach && attach.bytes.length > MAX_FILE) { toast('That file is bigger than 5 MB'); return }
+  set(shown({ pending: true }))
   try {
-    await post(pair.topic, await seal(pair.key, { t: 'msg', id, at, k: c.fid, from: { uid: c.uid, name: c.name, premium: c.premium }, body }))
-    pending[fid] = (pending[fid] ?? []).filter(x => x.id !== id)
-    if (ctx === c && c.saved.friends[fid]) { (c.saved.msgs[fid] ??= []).push({ id, from: 'me', body, at, n: ++c.saved.n }); c.saved.seen[fid] = Math.max(c.saved.seen[fid] ?? 0, c.saved.n); persist() }
+    let file: FileRef | undefined
+    if (attach) {
+      retryAtt.set(id, attach)
+      const sealed = await sealBytes(attach.bytes)
+      const r = await window.api.relay.upload(fileTopic(), bytesToB64(sealed.data)).catch((e: Error) => { throw new RelayError('offline', e.message) })
+      if (r.status === 429) throw new RelayError('limit', 'The free chat relay is busy or its daily limit is used up. Try again in a while.')
+      if (r.status !== 200 || !r.url) throw new RelayError('other', `The chat relay refused the file (${r.status}).`)
+      file = { id: randomId(), name: attach.name, mime: attach.mime, size: attach.bytes.length, url: r.url, key: sealed.key, ...(attach.dur ? { dur: attach.dur } : {}) }
+      void saveBlob(file.id, file.mime, attach.bytes)
+    }
+    const me = { uid: c.uid, name: c.name, premium: c.premium }
+    await post(pair.topic, await seal(pair.key, { t: 'msg', id, at, k: c.fid, from: me, body, ...(file ? { file } : {}) }))
+    retryAtt.delete(id)
+    pending[chat] = (pending[chat] ?? []).filter(x => x.id !== id)
+    const known = chat.startsWith('g:') ? c.saved.groups?.[chat.slice(2)] : c.saved.friends[chat]
+    if (ctx === c && known) { (c.saved.msgs[chat] ??= []).push({ id, from: 'me', body, at, n: ++c.saved.n, ...(file ? { file } : {}) }); c.saved.seen[chat] = Math.max(c.saved.seen[chat] ?? 0, c.saved.n); persist() }
     publish({ offline: false, error: '' })
-  } catch (e) { set({ id, from: 'me', body, at, n: 0, failed: true }); publish({ error: errText(e) }) }
+  } catch (e) { set(shown({ failed: true })); publish({ error: errText(e) }) }
 }
-export function discardMessage(fid: string, id: string) { pending[fid] = (pending[fid] ?? []).filter(m => m.id !== id); publish() }
+export function discardMessage(chat: string, id: string) { retryAtt.delete(id); pending[chat] = (pending[chat] ?? []).filter(m => m.id !== id); publish() }
+
+/** Makes a group with some of your friends: they each get its key, sealed, in your private room with them. */
+export async function createGroup(name: string, friendIds: string[]): Promise<Result> {
+  const c = ctx; const title = name.trim().slice(0, 40)
+  if (!c) return { ok: false, error: 'Social is not ready yet.' }
+  if (!title) return { ok: false, error: 'Give the group a name.' }
+  const pals = friendIds.map(i => c.saved.friends[i]).filter(Boolean)
+  if (pals.length === 0) return { ok: false, error: 'Pick at least one friend.' }
+  if (pals.length + 1 > MAX_GROUP) return { ok: false, error: `A group can have ${MAX_GROUP} people at most.` }
+  if (Object.keys(c.saved.groups ??= {}).length >= 40) return { ok: false, error: 'You are in too many groups already.' }
+  const id = randomId(), key = newGroupKey()
+  const members: Member[] = [{ uid: c.uid, name: c.name, premium: c.premium }, ...pals.map(f => ({ uid: f.uid, name: f.name, premium: f.premium }))]
+  c.saved.groups[id] = { id, name: title, key, members, owner: c.uid, at: Date.now() }
+  c.gpairs.set(id, await groupPair(key)); c.saved.msgs['g:' + id] ??= []
+  persist(); publish()
+  let sent = 0
+  for (const f of pals) { try { await inviteTo(c, f.id, c.saved.groups[id]); sent++ } catch { /* they can be added again later */ } }
+  return sent === pals.length ? { ok: true, text: `Group “${title}” created.` } : { ok: true, text: `Group created, but ${pals.length - sent} invite${pals.length - sent === 1 ? '' : 's'} could not be sent. Add them again in a moment.` }
+}
+async function inviteTo(c: Ctx, friendId: string, g: SavedGroup) {
+  const pair = c.pairs.get(friendId); if (!pair) throw new RelayError('other', 'Not friends.')
+  await post(pair.topic, await seal(pair.key, { t: 'ginv', k: c.fid, gid: g.id, name: g.name, key: g.key, owner: g.owner, members: g.members }))
+}
+export async function addToGroup(gid: string, friendIds: string[]): Promise<boolean> {
+  const c = ctx; const g = c?.saved.groups?.[gid]; const pair = c?.gpairs.get(gid); if (!c || !g || !pair) return false
+  const pals = friendIds.map(i => c.saved.friends[i]).filter(f => f && !g.members.some(m => m.uid === f.uid)); if (!pals.length || g.members.length + pals.length > MAX_GROUP) return false
+  for (const f of pals) g.members.push({ uid: f.uid, name: f.name, premium: f.premium })
+  persist(); publish()
+  try {
+    for (const f of pals) await inviteTo(c, f.id, g)
+    await post(pair.topic, await seal(pair.key, { t: 'add', k: c.fid, from: { uid: c.uid, name: c.name, premium: c.premium }, members: g.members }))
+    return true
+  } catch { return false }
+}
+export async function leaveGroup(gid: string): Promise<boolean> {
+  const c = ctx; const g = c?.saved.groups?.[gid]; const pair = c?.gpairs.get(gid); if (!c || !g || !pair) return false
+  try { await post(pair.topic, await seal(pair.key, { t: 'leave', k: c.fid, from: { uid: c.uid, name: c.name, premium: c.premium } })) } catch { /* leaving still works here */ }
+  delete c.saved.groups![gid]; c.gpairs.delete(gid); delete c.saved.msgs['g:' + gid]; delete c.saved.seen['g:' + gid]; delete pending['g:' + gid]
+  persist(); publish(); return true
+}
 
 export type Result = { ok: true; text: string } | { ok: false; error: string }
 const fail = (error: string): Result => ({ ok: false, error })

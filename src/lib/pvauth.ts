@@ -8,14 +8,34 @@ export type Provider = 'google' | 'discord'
 export interface PvUser { id: string; email: string; name: string; provider: string }
 interface Session { access_token: string; refresh_token: string; expires_at: number; user: PvUser }
 
-const KEY = 'pvprac-session-v1'
+/** Every Minecraft account has its own PvpRac account (its own sign-in, coins and friends). `scope` is the Minecraft account in use. */
+const LEGACY = 'pvprac-session-v1'   // 0.9.21 and older: one sign-in for the whole launcher
+const PREFIX = 'pvprac-session-v2:'
+let scope = ''
+const KEY_NOW = () => (scope ? PREFIX + scope : LEGACY)
 const subs = new Set<() => void>()
 
-function read(): Session | null {
-  try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return v && v.user && typeof v.access_token === 'string' ? v as Session : null } catch { return null }
+function parse(raw: string | null): Session | null {
+  try { const v = JSON.parse(raw ?? 'null'); return v && v.user && typeof v.access_token === 'string' ? v as Session : null } catch { return null }
 }
+function read(): Session | null { try { return parse(localStorage.getItem(KEY_NOW())) } catch { return null } }
+function write(s: Session | null) { try { if (s) localStorage.setItem(KEY_NOW(), JSON.stringify(s)); else localStorage.removeItem(KEY_NOW()) } catch { /* storage unavailable */ } }
 const emit = () => subs.forEach(f => f())
 
+/** The launcher tells us which Minecraft account is in use; the PvpRac sign-in follows it. An old single sign-in moves to the account it was linked to. */
+export function setSessionScope(id: string) {
+  if (id === scope) return
+  scope = id
+  try {
+    const old = parse(localStorage.getItem(LEGACY))
+    if (old && id) {
+      const binds = JSON.parse(localStorage.getItem('pvprac-ign-v1') ?? '{}') as Record<string, { id?: string }>
+      const bound = binds[old.user.id]?.id
+      if (!bound || bound === id) { if (!localStorage.getItem(PREFIX + id)) localStorage.setItem(PREFIX + id, JSON.stringify(old)); localStorage.removeItem(LEGACY) }
+    }
+  } catch { /* storage unavailable */ }
+  emit()
+}
 export const getPvUser = (): PvUser | null => read()?.user ?? null
 
 export function subscribePv(f: () => void) { subs.add(f); return () => { subs.delete(f) } }
@@ -25,7 +45,7 @@ export function usePvUser(): PvUser | null {
   return u
 }
 
-export function signOut() { try { localStorage.removeItem(KEY) } catch { /* storage unavailable */ } emit() }
+export function signOut() { write(null); emit() }
 /** Asks the app to open the PvpRac account window (used by the "sign in" prompts on Store, Rewards and Wardrobe). */
 export const openSignInDialog = () => window.dispatchEvent(new Event('pvprac:signin'))
 
@@ -53,7 +73,7 @@ export async function beginSignIn(provider: Provider): Promise<{ url: string; do
     if (!r.access_token || !r.user?.id) throw new Error('Sign-in failed. Try again.')
     const m = r.user.user_metadata ?? {}
     const user: PvUser = { id: r.user.id, email: r.user.email ?? '', name: m.full_name ?? m.name ?? m.user_name ?? m.preferred_username ?? (r.user.email ?? 'Player').split('@')[0], provider: r.user.app_metadata?.provider ?? provider }
-    try { localStorage.setItem(KEY, JSON.stringify({ access_token: r.access_token, refresh_token: r.refresh_token ?? '', expires_at: Date.now() + (r.expires_in ?? 3600) * 1000, user })) } catch { /* storage unavailable */ }
+    write({ access_token: r.access_token, refresh_token: r.refresh_token ?? '', expires_at: Date.now() + (r.expires_in ?? 3600) * 1000, user })
     emit()
     return user
   })()

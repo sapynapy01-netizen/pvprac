@@ -102,6 +102,14 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
+## 0.9.23 - Group chats, files, GIFs, emoji, voice; one PvpRac account per Minecraft account; update popup
+- PvpRac sign-in is now per Minecraft account: each account (or none) has its own PvpRac session, so different accounts get different PvpRac IDs. An account with no PvpRac account offers "Create an account".
+- PvpRac account window: plain rows (no banners), cleaner layout.
+- Social: group chats (create, add people, leave with confirmation, max 12 people), emoji picker, file attachments (5 MB), GIFs (.gif files), pasted images, voice messages (microphone permission needed).
+- Files go sealed (end-to-end encrypted) through the relay, which keeps them only a few hours; they are cached on this PC once opened.
+- Updates: a new update while PvpRac is running asks "Do you want to update" (Yes / No). Opening PvpRac with an update waiting installs it without asking.
+- Not verified on real devices: relay limits, microphone, update install.
+
 ## 0.9.22 - Account banners, confirm-to-switch, Social follows the account in use
 - Account cards use the new picture with a black tilt; Add account is laid out like Create version with Online and Offline picture cards.
 - Pressing an account card asks "Do you want to use this account?" and everything (top bar, Wardrobe, Social) follows at once.

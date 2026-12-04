@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { PublicAccount } from '@shared/types'
-import { getPvUser, subscribePv, type PvUser } from './pvauth'
+import { getPvUser, setSessionScope, subscribePv, type PvUser } from './pvauth'
 
 /** Who owns the coins, cosmetics and quest progress on screen: the signed-in PvpRac account, never the Minecraft name.
  *  - A PvpRac account is linked to ONE Minecraft account (IGN) at a time. On that IGN it has its coins and items.
@@ -85,7 +85,7 @@ function recompute() {
 }
 
 /** Called by the app whenever the Minecraft accounts or the selected account change. */
-export function setActiveAccount(account: PublicAccount | null, all: PublicAccount[]) { accounts = all; selected = account; recompute() }
+export function setActiveAccount(account: PublicAccount | null, all: PublicAccount[]) { accounts = all; selected = account; setSessionScope(account?.id ?? ''); recompute() }
 subscribePv(recompute)
 
 export const getActive = () => current

@@ -49,3 +49,34 @@ export async function open(key: CryptoKey, text: string): Promise<unknown | null
     return JSON.parse(dec.decode(await subtle().decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12))))
   } catch { return null }
 }
+
+// ---------- files, voice messages and groups
+const std = (u: Uint8Array): string => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s) }
+const unstd = (s: string): Uint8Array => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u }
+/** Plain base64 of bytes, for handing a file to the Rust side. */
+export const bytesToB64 = std
+export const b64ToBytes = unstd
+
+/** Seals a file with a fresh key. The relay only ever gets `data`; the key travels inside the (sealed) chat message. */
+export async function sealBytes(bytes: Uint8Array): Promise<{ data: Uint8Array; key: string }> {
+  const raw = globalThis.crypto.getRandomValues(new Uint8Array(32))
+  const key = await subtle().importKey('raw', raw, 'AES-GCM', false, ['encrypt'])
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
+  const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv }, key, bytes as unknown as ArrayBuffer))
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12)
+  return { data: out, key: b64(raw) }
+}
+export async function openBytes(data: Uint8Array, keyB64: string): Promise<Uint8Array | null> {
+  try {
+    const key = await subtle().importKey('raw', unb64(keyB64) as unknown as ArrayBuffer, 'AES-GCM', false, ['decrypt'])
+    return new Uint8Array(await subtle().decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12)))
+  } catch { return null }
+}
+export const fileTopic = (): string => `pvprac-f-${[...globalThis.crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('')}`
+
+/** A group is one random key shared with its members (through their private friend rooms). The key also names the group's room. */
+export const newGroupKey = (): string => b64(globalThis.crypto.getRandomValues(new Uint8Array(32)))
+export async function groupPair(keyB64: string): Promise<Pair> {
+  const key = await subtle().importKey('raw', unb64(keyB64) as unknown as ArrayBuffer, 'AES-GCM', false, ['encrypt', 'decrypt'])
+  return { key, topic: `pvprac-g-${(await sha256hex(`pvprac-group-v1:${keyB64}`)).slice(0, 40)}` }
+}

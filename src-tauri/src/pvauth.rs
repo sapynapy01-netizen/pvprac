@@ -135,3 +135,29 @@ pub async fn relay_poll(topics: &Value, since: &str) -> Result<Value, String> {
     }
     Ok(json!({ "status": status, "events": events }))
 }
+
+/// Uploads one sealed (encrypted) file to its own throw-away room on the relay and returns the link: { status, url }.
+pub async fn relay_upload(topic: &str, data_b64: &str) -> Result<Value, String> {
+    use base64::engine::general_purpose::STANDARD;
+    if !topic.starts_with("pvprac-f-") || !word(topic, 64) { return Err("That room is not allowed.".to_string()); }
+    let bytes = STANDARD.decode(data_b64.trim()).map_err(|_| "Bad file data.".to_string())?;
+    if bytes.is_empty() || bytes.len() > 6_500_000 { return Err("That file is too big to send (5 MB at most).".to_string()); }
+    let r = crate::http::client().put(format!("{RELAY}/{topic}")).header("Filename", "f.bin").header("Content-Type", "application/octet-stream").body(bytes)
+        .timeout(Duration::from_secs(90)).send().await.map_err(|e| format!("Could not reach the chat relay: {e}"))?;
+    let status = r.status().as_u16();
+    let text = r.text().await.unwrap_or_default();
+    let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    Ok(json!({ "status": status, "url": v["attachment"]["url"] }))
+}
+
+/// Fetches a sealed file from the relay by its link (only the relay's own file links): { status, data } with the bytes as base64.
+pub async fn relay_download(url: &str) -> Result<Value, String> {
+    use base64::engine::general_purpose::STANDARD;
+    if !url.starts_with(&format!("{RELAY}/file/")) || url.len() > 200 || url.contains("..") || url.contains('?') { return Err("That file link is not allowed.".to_string()); }
+    let r = crate::http::client().get(url).timeout(Duration::from_secs(90)).send().await.map_err(|e| format!("Could not reach the chat relay: {e}"))?;
+    let status = r.status().as_u16();
+    if status != 200 { return Ok(json!({ "status": status, "data": "" })); }
+    let b = r.bytes().await.map_err(|e| format!("Could not read the file: {e}"))?;
+    if b.len() > 6_500_000 { return Err("That file is too big.".to_string()); }
+    Ok(json!({ "status": status, "data": STANDARD.encode(&b) }))
+}

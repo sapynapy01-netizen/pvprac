@@ -12,6 +12,13 @@
   const server = { id: 's1', name: 'My server', kind: 'paper', mcVersion: '1.21.1', ramMb: 2048, port: 25565, jvmArgs: '' }
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
   try { if (!localStorage.getItem('__seeded')) { localStorage.setItem('__seeded', '1'); localStorage.setItem('pvprac-session-v1', JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() + 3600e3, user: JSON.parse(localStorage.getItem('__pvuser') || 'null') || { id: 'pv-1', email: 'tester@example.com', name: 'Tester One', provider: 'google' } })) } } catch { /* storage unavailable */ }
+  // The PvpRac sign-in is kept per Minecraft account (pvprac-session-v2:<account id>); tests read and write the one for the account in use.
+  window.__sess = {
+    key: () => 'pvprac-session-v2:' + settings.selectedAccount,
+    get: () => { try { return JSON.parse(localStorage.getItem(window.__sess.key()) || localStorage.getItem('pvprac-session-v1')) } catch { return null } },
+    set: v => { localStorage.setItem(window.__sess.key(), JSON.stringify(v)); localStorage.removeItem('pvprac-session-v1') },
+    clear: () => { for (const k of Object.keys(localStorage)) if (k.startsWith('pvprac-session-')) localStorage.removeItem(k) }
+  }
   // Friends and chat travel through a relay: in tests it is a tiny HTTP server started by run.mjs, shared by every test page.
   const RELAY = 'http://localhost:4174'
   const relayPost = async (topic, body) => { if (localStorage.getItem('__relaydown')) throw new Error('Could not reach the chat relay: offline'); const r = await fetch(RELAY + '/post?topic=' + encodeURIComponent(topic), { method: 'POST', body }); return { status: r.status } }
@@ -24,6 +31,8 @@
       case 'pvauth:start': return { port: 53682, verifier: 'v'.repeat(64), challenge: 'c'.repeat(43) }
       case 'relay:post': return relayPost(a[0], a[1])
       case 'relay:poll': return relayPoll(a[0], a[1])
+      case 'relay:upload': { if (localStorage.getItem('__relaydown')) throw new Error('Could not reach the chat relay: offline'); return fetch(RELAY + '/upload?topic=' + encodeURIComponent(a[0]), { method: 'PUT', body: a[1] }).then(r => r.json()) }
+      case 'relay:download': { if (localStorage.getItem('__relaydown')) throw new Error('Could not reach the chat relay: offline'); return fetch(a[0]).then(async r => r.status === 200 ? { status: 200, data: await r.text() } : { status: r.status, data: '' }) }
       case 'skin:forget': window.__forgot = (window.__forgot || []).concat([JSON.stringify(a)]); return null
       case 'pvauth:wait': if (window.__pvhold) return new Promise(r => { window.__pvrelease = () => r('code=abc123') }); if (window.__pvfail) return 'error=access_denied&error_description=The+user+denied+access'; return 'code=abc123'
       case 'pvauth:cancel': return null
@@ -55,7 +64,8 @@
       case 'logs:get': return '[INFO] Launcher log line one\n[WARN] A warning\n[ERROR] An error'
       case 'worlds:list': return [{ name: 'New World', modified: now }]
       case 'worlds:all': return [{ profileId: 'p2', profileName: 'Vanilla 1.8.9', mcVersion: '1.8.9', name: 'Survival', size: 5e7, modified: now, icon: null }]
-      case 'app:checkUpdate': return { available: false, current: '0.6.0' }
+      case 'app:checkUpdate': { const v = localStorage.getItem('__upd'); return v ? { available: true, version: v, current: '0.6.0' } : { available: false, current: '0.6.0' } }
+      case 'app:installUpdate': window.__installed = (window.__installed || 0) + 1; return null
       case 'setup:status': return { javaMajor: 21, javaReady: true, gameReady: true }
       default: return /list|all$/.test(c) ? [] : null
     }
