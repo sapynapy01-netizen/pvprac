@@ -102,11 +102,10 @@
 ## 0.8.1
 - Removed all cosmetics except glasses and emotes; store item page with 3D preview on your own skin (Steve for offline); legs default; real Steve skin (legacy layout converted); rail icons red on grey, no tooltip overlay; no default cape on Home; Home welcome strip.
 
-## 0.9.16 - Home mixed from Fast Client and Dawn
-- **Play dock removed.** The Play control is now a big Launch block right under the character (like Fast Client): a large Play button that shows the version's name, an arrow that opens a list to switch version, and the version settings button. While the game runs it shows Stop as well.
-- **Three quick slots** under it hold your other versions (most recently played first); one click makes a version the one Play launches. Empty slots say "Add a version".
-- **New background**: a dark Minecraft cave drawn for PvpRac (a glowing lava column, purple crystals, a soft spotlight behind the character, embers drifting up). Still picture when Animations are off.
-- **Last played** (like Dawn's library): one big row with the version you played last and a Play button, and three buttons under it: Manage all versions, New version, Add mods.
+## 0.9.16 - Home mixed from Fast Client and Dawn, cave banner
+- **Home**: the Play control is a big Launch block right under the character (like Fast Client): a large Play button that shows the version's name, an arrow that opens a list to switch version, and the version settings button (Stop appears while the game runs). Under the scene: **Last played** (one big row, like Dawn's library) and three buttons: Manage all versions, New version, Add mods. Nothing else, so the page stays clean.
+- **Background**: your cave picture (full resolution, high-quality WebP). It drifts very slowly while Animations are on.
+- **Banners removed** from the Versions, Clips and Store pages (they are plain titles again).
 - Removed from Home: the right column, the chip row, the shield/daily/memory/tune-up cards (the daily reward is on Rewards, memory in Settings, the mod warning still pops up by itself).
 
 ## 0.9.15 - Home redesign

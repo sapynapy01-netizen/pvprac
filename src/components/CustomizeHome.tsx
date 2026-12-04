@@ -7,7 +7,7 @@ import { Toggle } from './ui'
 import type { Loadout } from './Worn'
 import { setNocturne, useNocturne } from '../lib/prefs'
 import { POSES, DEFAULT_POSE, poseAnimation } from '../lib/poses'
-import scenePoster from '../assets/nocturne/home-scene-still.svg'
+import scenePoster from '../assets/home-cave.webp'
 import { BG_RULES, checkBgFile, saveBg, deleteBg, useStoredBg, type BgKind } from '../lib/homebg'
 
 /** One small, locked, animated character. Used for the pose cards and for the big preview. */
@@ -119,7 +119,7 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
                   <span className="pbadge"><Icon name="check" /></span>
                 </button>
                 <div className="bdrop has bscenepic" data-testid="scene-pic"><i style={{ backgroundImage: `url(${scenePoster})` }} /></div>
-                <div className="brow"><span><b>Animate</b><small>Flickering lava glow and drifting embers</small></span><Toggle on={animate} onChange={setAnimate} label="Animate" /></div>
+                <div className="brow"><span><b>Animate</b><small>A slow, gentle camera drift</small></span><Toggle on={animate} onChange={setAnimate} label="Animate" /></div>
               </section>
 
               {(['image', 'animated'] as const).map(kind => {

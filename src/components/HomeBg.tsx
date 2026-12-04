@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import sceneArt from '../assets/nocturne/home-scene.svg'
-import sceneStill from '../assets/nocturne/home-scene-still.svg'
+import sceneArt from '../assets/home-cave.webp'
 
 export type BgMode = 'scene' | 'image' | 'animated'
 
@@ -25,7 +24,7 @@ function useStill(url: string | null, on: boolean): string | null {
   return still
 }
 
-/** The picture behind the Home character: the PvpRac scene (a dark cave drawn in SVG), or an uploaded image / animated image. */
+/** The picture behind the Home character: the PvpRac scene (the cave picture), or an uploaded image / animated image. */
 export function HomeBg({ mode, imageUrl, animatedUrl, play, animate, className = 'herobg' }: {
   mode: BgMode; imageUrl: string | null; animatedUrl: string | null
   /** The launcher-wide Animations setting. */ play: boolean
@@ -37,6 +36,6 @@ export function HomeBg({ mode, imageUrl, animatedUrl, play, animate, className =
 
   if (mode === 'image' && imageUrl) return <div className={className} data-bg="image" style={{ backgroundImage: `url(${imageUrl})` }} />
   if (mode === 'animated' && animatedUrl) return <div className={className} data-bg="animated" style={{ backgroundImage: `url(${play ? animatedUrl : stillUrl ?? animatedUrl})` }} />
-  // The PvpRac scene: a dark cave drawn for PvpRac (lava glow, crystals, drifting embers). It is a still picture when animations are off.
-  return <div className={className} data-bg="scene" style={{ backgroundImage: `url(${running ? sceneArt : sceneStill})` }} />
+  // The PvpRac scene: the cave picture; it drifts very slowly while animations are on and stays still otherwise.
+  return <div className={`${className} scenebg${running ? ' live' : ''}`} data-bg="scene" style={{ backgroundImage: `url(${sceneArt})` }} />
 }

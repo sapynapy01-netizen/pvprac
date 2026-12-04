@@ -73,7 +73,7 @@ export function Home(p: {
   const heroRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = heroRef.current; if (!el) return
-    const set = () => el.style.setProperty('--s', String(Math.max(0.6, Math.min(1.45, (el.clientHeight - 175) / 255))))
+    const set = () => el.style.setProperty('--s', String(Math.max(0.6, Math.min(1.45, (el.clientHeight - 135) / 255))))
     set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect()
   }, [])
 
@@ -89,8 +89,6 @@ export function Home(p: {
 
   const sel = p.profiles.find(x => x.id === p.selected) ?? p.profiles[0] ?? null
   // The selected version is the Play dock in the hero; below it sits the one version that was played last.
-  // The three quick slots under the Play button: the other versions, most recently played first.
-  const quick = [...p.profiles].filter(x => x.id !== sel?.id).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).slice(0, 3)
   const last = [...p.profiles].filter(x => x.lastPlayed).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? ''))[0] ?? null
   const selState = sel ? p.states[sel.id] : undefined
   const selRunning = selState?.stage === 'running'
@@ -126,14 +124,6 @@ export function Home(p: {
                             </button>))}
                           <button type="button" className="vmenu-new" onClick={() => { setMenu(false); p.onNew() }}><Icon name="plus" /> New version</button>
                         </div>)}
-                    </div>
-                    <div className="slots">
-                      {[0, 1, 2].map(i => {
-                        const pr = quick[i]
-                        return pr
-                          ? <button key={pr.id} type="button" className="slot" aria-label={`Switch to ${pr.name}`} onClick={() => p.onSelect(pr.id)}><ProfileIcon profile={pr} size={26} /><span><b>{pr.name}</b><small>{profileSubtitle(pr)}</small></span></button>
-                          : <button key={`add${i}`} type="button" className="slot add" aria-label="Add a version" onClick={p.onNew}><Icon name="plus" /><span><b>Add a version</b></span></button>
-                      })}
                     </div>
                   </>
                 : <div className="launch"><Btn v="primary" className="big" onClick={p.account ? p.onNew : p.onAddAccount}>{p.account ? <><Icon name="plus" /> Create your first version</> : 'Add account'}</Btn></div>}

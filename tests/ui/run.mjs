@@ -65,7 +65,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     // instance page
     await page.goto('http://localhost:4173/'); await page.waitForTimeout(800)
     await page.getByRole('button', { name: 'Versions', exact: true }).first().click(); await page.waitForTimeout(400)
-    report.push(`Versions page has the generated art banner with title and total playtime: ${await page.locator('.vhero h1').count() === 1 && /url\(/.test(await page.locator('.vhero').evaluate(e => getComputedStyle(e).backgroundImage)) && /\d+ versions?/.test(await page.locator('.vhero small').innerText()) ? 'PASS' : 'FAIL'}`)
+    report.push(`Versions page has a plain title with the New version button (no banner): ${await page.locator('.vhero').count() === 0 && await page.getByRole('heading', { name: 'Versions' }).count() >= 1 ? 'PASS' : 'FAIL'}`)
     await page.getByRole('button', { name: 'Wardrobe', exact: true }).first().click(); await page.waitForTimeout(500)
     report.push(`Character preview stands on the generated stage art: ${/url\(/.test(await page.locator('.wprev .pv').evaluate(e => getComputedStyle(e).backgroundImage)) ? 'PASS' : 'FAIL'}`)
     await shot('wardrobe-stage')
