@@ -1763,7 +1763,7 @@ input.cp-vol{flex:none;width:96px}
 .soc-me{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:12px;background:#101010;border:1px solid #2a2a2a}
 .soc-me>span{flex:1;min-width:0;display:grid}
 .soc-me small{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
-.soc-me code{font:12px/1.35 ui-monospace,Consolas,monospace;color:#e6e6e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+.soc-me code{font:11.5px/1.35 ui-monospace,Consolas,monospace;color:#e6e6e6;white-space:normal;overflow-wrap:anywhere;user-select:text}
 .social .soc-copy{width:34px;height:34px;padding:0;display:inline-grid;place-items:center;border-radius:9px;background:#303030;border-color:#525252}
 .social .soc-copy:hover{background:#3b3b3b;border-color:#6b6b6b}
 .soc-hint{flex-basis:100%;color:var(--muted)}
