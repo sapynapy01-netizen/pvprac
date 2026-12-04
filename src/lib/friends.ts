@@ -27,6 +27,7 @@ export type AddResult = { ok: true; friend: Friend } | { ok: false; error: strin
 export async function addFriend(query: string, nameHint: string, selfUid?: string): Promise<AddResult> {
   const q = query.trim()
   if (!q) return { ok: false, error: 'Paste their UID first.' }
+  if (selfUid && plainUid(q) === plainUid(selfUid)) return { ok: false, error: 'That is your own UID.' }
   let found: { uuid: string; name: string; premium: boolean }
   try { found = await window.api.mc.lookup(q, nameHint) }
   catch (e) {

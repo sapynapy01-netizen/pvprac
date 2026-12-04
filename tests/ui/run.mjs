@@ -279,7 +279,7 @@ for (const [w, h] of [[1280, 800], [1000, 600], [1456, 836]]) {
     check('Home buttons are fully curved pills', await page.evaluate(() => [...document.querySelectorAll('.homebtns .nb')].every(b => parseFloat(getComputedStyle(b).borderTopLeftRadius) >= 20)))
     check('There is a clear gap (>= 18px) between the Last played card and the buttons', await page.evaluate(() => { const c = document.querySelector('.minis .mini').getBoundingClientRect(), b = document.querySelector('.homebtns').getBoundingClientRect(); return b.top - c.bottom >= 18 }))
     check('Pencil button is the same grey as the others, a square with a small curve', await page.evaluate(() => { const e = document.querySelector('.hero .heroedit'), c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.backgroundColor === 'rgb(48, 48, 48)' && c.borderTopColor === 'rgb(82, 82, 82)' && Math.abs(r.width - r.height) < 2 && parseFloat(c.borderTopLeftRadius) >= 6 && parseFloat(c.borderTopLeftRadius) <= 14 }))
-    check('Top bar shows the PvpRac wordmark picture', await page.evaluate(() => { const i = document.querySelector('.top .brand img.wmark'); return !!i && i.naturalWidth > 100 && i.getBoundingClientRect().height >= 24 }))
+    check('Top bar shows PvpRac as plain text', /PvpRac/.test(await page.locator('.top .brand').innerText()) && await page.locator('.top .brand img:not(.logo)').count() === 0)
     // ---- Friends window (opened from Home): friends are added by UID
     await page.evaluate(() => { localStorage.removeItem('pvprac-friends-v2'); window.__skinCalls = [] })
     await page.getByRole('button', { name: 'Friends', exact: true }).click(); await page.waitForTimeout(400)
