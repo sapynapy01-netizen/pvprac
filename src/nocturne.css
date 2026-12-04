@@ -1615,3 +1615,8 @@ input.cp-vol{flex:none;width:96px}
 .mem{gap:8px!important}
 .mem input[type=range]{margin:0}
 @media(max-width:1180px){.page.home .homegrid.fill{grid-template-columns:minmax(0,1fr)}}
+.minis{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.minis .mini:nth-child(3){display:flex}
+.mini{max-width:560px}
+.tune-row small{margin-top:0}
+.tcard.tune{gap:4px}

@@ -197,7 +197,7 @@ export function Home(p: {
               <header><h2>Daily reward</h2><small>{rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></header>
               <div className="dr-row">
                 <span className="dr-coin"><Coin size={30} /></span>
-                <div className="dr-txt"><b>{rw.ready ? `+${rw.coins} coins` : fmtWait(rw.waitMs)}</b><small>{rw.ready ? `Day ${rw.day} reward is ready` : `until day ${rw.day} (+${rw.coins})`}</small></div>
+                <div className="dr-txt"><b>{rw.ready ? `+${rw.coins} coins` : fmtWait(rw.waitMs)}</b><small>{rw.ready ? `Day ${rw.day} is ready` : `until day ${rw.day} (+${rw.coins})`}</small></div>
                 <Btn v="primary" className="hd-btn" disabled={!rw.ready} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins} coins` : <><Clock size={13} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
               </div>
               <div className="dr-ladder" aria-label={`Streak progress, day ${rw.streak} of ${MAX_DAY}`}>
@@ -221,7 +221,7 @@ export function Home(p: {
               <header><h2><Zap size={16} aria-hidden="true" /> PvP tune-up</h2>{tune.canUndo && <button type="button" className="nb ghost" onClick={() => tuneDo(() => window.api.options.undo(sel.id))}><Undo2 size={14} /> Undo</button>}</header>
               {tune.items.map(t => (
                 <div key={t.key} className="tune-row">
-                  <div><b>{t.label}</b><small>{t.current} → {t.suggested}. {t.why}</small></div>
+                  <div title={t.why}><b>{t.label}</b><small>{t.key === 'maxFps' ? `${t.current} fps → ${t.suggested === '260' ? 'unlimited' : t.suggested}` : `${t.current === 'true' ? 'on' : t.current === 'false' ? 'off' : t.current} → ${t.suggested === 'true' ? 'on' : t.suggested === 'false' ? 'off' : t.suggested}`}</small></div>
                   <button type="button" className="nb" aria-label={`Fix ${t.label}`} onClick={() => tuneDo(() => window.api.options.apply(sel.id, t.key))}>Fix</button>
                 </div>))}
               {tune.items.length === 0 && <small>All set. Your changes can be undone.</small>}
