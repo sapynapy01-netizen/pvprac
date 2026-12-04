@@ -28,7 +28,7 @@
     return rows }
   function social(method, path, body) {
     if (window.__socdown) throw new Error('Could not reach the server: offline')
-    if (window.__socnosetup) return { status: 404, body: { code: 'PGRST205', message: "Could not find the table 'public.profiles' in the schema cache" } }
+    if (window.__socnosetup || localStorage.getItem('__socnosetup')) return { status: 404, body: { code: 'PGRST205', message: "Could not find the table 'public.profiles' in the schema cache" } }
     const me = meId(); const [pth, query = ''] = path.split('?'); const table = pth.replace('/rest/v1/', '')
     const qs = query ? query.split('&').map(x => { const i = x.indexOf('='); return [x.slice(0, i), decodeURIComponent(x.slice(i + 1))] }) : []
     const d = db(); const ok = (b, st = 200) => { save(d); return { status: st, body: b } }
