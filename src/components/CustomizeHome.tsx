@@ -81,7 +81,7 @@ export function CustomizeHome({ skinUrl, slim, loadout, onClose }: { skinUrl?: s
       </>}>
       <div className="chd-modal">
         <div className="chd-prev" data-testid="chd-preview">
-          <HomeBg mode={effective} imageUrl={url.image} animatedUrl={url.animated} play animate={animate} className="chd-bg" />
+          <HomeBg mode={effective} imageUrl={url.image} animatedUrl={url.animated} play animate className="chd-bg" />
           <span className="chd-chip"><Icon name="eye" /> Preview</span>
           <Mini animation={poseAnimation(pose)} skinUrl={skinUrl} slim={slim} loadout={loadout} />
         </div>
