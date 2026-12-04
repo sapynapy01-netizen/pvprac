@@ -1705,15 +1705,15 @@ input.cp-vol{flex:none;width:96px}
 .page.home .hero .heroedit{width:42px;height:42px;border-radius:10px;background:#303030;border:1px solid #525252;backdrop-filter:none;color:#fff}
 .page.home .hero .heroedit:hover{background:#3b3b3b;border-color:#6b6b6b}
 /* top bar */
-.top .wmark{height:30px;width:auto;display:block;margin-left:2px}
+.top .wmark{height:38px;width:auto;display:block;margin-left:2px}
 .top .brand small{margin-left:2px}
 .top .signup{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;background:#303030;border:1px solid #525252;color:#fff;font-size:14px;font-weight:650;white-space:nowrap}
 .top .signup:hover{background:#3b3b3b;border-color:#6b6b6b}
 @media(max-width:900px){.top .signup span{display:none}.top .signup{padding:0 12px}}
-.wmark-h{height:44px;width:auto;vertical-align:middle;margin-right:6px;position:relative;top:-3px}
+.wmark-h{height:54px;width:auto;vertical-align:middle;margin-right:6px;position:relative;top:-3px}
 /* create account / sign in */
 .signin{display:grid;gap:14px;justify-items:center}
-.si-mark{height:64px;width:auto;margin:2px 0 4px}
+.si-mark{height:84px;width:auto;margin:2px 0 4px}
 .si-list{display:grid;gap:10px;width:100%}
 .modal .si-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:48px;border-radius:999px;background:#303030;border:1px solid #525252;color:#fff;font-size:14.5px;font-weight:650}
 .modal .si-btn:hover{background:#3b3b3b;border-color:#6b6b6b}
