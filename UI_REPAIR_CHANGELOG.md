@@ -105,9 +105,7 @@
 ## 0.9.15 - Home redesign
 - **New Home background**: the fireplace video is gone. Home now uses the Minecraft cinema picture (the crowd of characters in the red seats). It drifts very slowly while animations are on and is still otherwise. No version uses this picture as its banner any more (1.12 got another one).
 - **Whole Home layout redone**: the right column is removed. The character stands in the middle, with the name tag above and a slim version dock at the bottom centre (version icon, name, last played, Play, settings). Customize Home is the pencil in the bottom-right corner, the coin balance is top-right.
-- **One row of chips under the scene** instead of cards: Mod shield (click to open Mods), Daily reward with its Claim button, Game memory (opens a small slider), PvP tune-up (opens the list with Fix and Undo; only shown when there is something to fix) and the latest news.
-- **New coin icon** (vector gold coin) in a dark glass pill.
-- **Your versions**: the section header carries "Manage all versions" and "New version"; the other versions are small cards with their own Play button.
+- **Last played**: under the scene there is one card, the version you played last, with its own Play button. "Manage all versions" and "New version" sit in its header. (The mod shield, daily reward, memory slider and PvP tune-up cards are no longer on Home; the shield warning still pops up on its own, the daily reward is on the Rewards page and memory is in Settings.)
 
 ## 0.9.14 - instant warning, harder scanner, new Home and art
 - **Instant warning**: every profile's mods are checked when the launcher opens and whenever you come back to it, so a cheat jar you dropped in while it was closed is switched off and the warning is on screen straight away. No need to open the Mods page. They are checked once more right before the game starts.

@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Head } from '../components/Head'
-import type { LaunchState, OptionAudit, Profile, PublicAccount, SkinInfo } from '@shared/types'
+import type { LaunchState, Profile, PublicAccount, SkinInfo } from '@shared/types'
 import { Btn } from '../components/N'
-import { useNews, SHOW_NEWS } from '../lib/news'
-import { Clock, Lock, Play, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { Lock, Play } from 'lucide-react'
 import { PlayButton, isBusy } from '../components/PlayButton'
 import { ProfileIcon, profileSubtitle } from '../components/ProfileIcon'
-import { useScan } from '../lib/protect'
 import { Banner } from '../components/Banner'
-import { ChevronDown, MemoryStick, Newspaper, Undo2, Zap } from 'lucide-react'
-import { LinkButton } from '../components/LinkGate'
-import { MAX_DAY, claimDaily, fmtWait, rewardStatus, useNow, useRewards } from '../lib/rewards'
-import { toast } from '../lib/toast'
 import { useStore } from '../lib/loadout'
 import { useIdentity } from '../lib/identity'
 import { Icon } from '../components/Icon'
@@ -70,10 +64,8 @@ export function Home(p: {
   const imageUrl = useStoredBg('image', n.hasImage, n.bgRev)
   const animatedUrl = useStoredBg('animated', n.hasAnimated, n.bgRev)
   const skin = useSkin(p.account)
-  const { news } = useNews()
   const store = useStore()
   const idn = useIdentity()
-  const rewards = useRewards()
   const equipped = store.equipped
   const [yaw, setYaw] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -86,41 +78,10 @@ export function Home(p: {
   }, [])
 
   const sel = p.profiles.find(x => x.id === p.selected) ?? p.profiles[0] ?? null
-  // The selected version is the big Play block in the hero; the row below holds the others, most recently played first.
-  const others = [...p.profiles].filter(x => x.id !== sel?.id).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? '')).slice(0, 3)
+  // The selected version is the Play dock in the hero; below it sits the one version that was played last.
+  const last = [...p.profiles].filter(x => x.lastPlayed).sort((a, b) => (b.lastPlayed ?? '').localeCompare(a.lastPlayed ?? ''))[0] ?? null
   const selState = sel ? p.states[sel.id] : undefined
   const selRunning = selState?.stage === 'running'
-  // PvP tune-up: settings in this version's options.txt that cost reaction time. Shown only when there is something to say.
-  const [tune, setTune] = useState<OptionAudit | null>(null)
-  const [tuneErr, setTuneErr] = useState('')
-  const tuneId = sel?.id
-  useEffect(() => { if (!tuneId) { setTune(null); return }; let live = true; void window.api.options.audit(tuneId).then(a => { if (live) setTune(a) }).catch(() => undefined); return () => { live = false } }, [tuneId, selState?.stage === 'running'])
-  const tuneDo = (run: () => Promise<OptionAudit>) => { setTuneErr(''); run().then(setTune).catch(e => setTuneErr(e instanceof Error ? e.message : String(e))) }
-  const scan = useScan()
-  // One small popover at a time (game memory or PvP tune-up); it closes on Escape or a click anywhere else.
-  const [pop, setPop] = useState<'mem' | 'tune' | null>(null)
-  const chipsRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!pop) return
-    const down = (e: MouseEvent) => { if (!chipsRef.current?.contains(e.target as Node)) setPop(null) }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setPop(null) }
-    document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
-  }, [pop])
-  // Game memory: the slider changes this version's own setting when it has one, otherwise the launcher-wide one.
-  const [totalMb, setTotalMb] = useState(16384)
-  useEffect(() => { void window.api.system().then(i => { if (i?.totalMemMb) setTotalMb(i.totalMemMb) }).catch(() => undefined) }, [])
-  const ownRam = sel?.ramMb
-  const ram = ownRam ?? p.ramMb ?? 4096
-  const maxRam = Math.max(4096, Math.min(16384, Math.floor(totalMb * 0.75 / 512) * 512))
-  const setRam = (mb: number) => { if (ownRam && sel) void window.api.profiles.update(sel.id, { ramMb: mb }).then(() => p.onChanged?.()).catch(() => undefined); else p.onRam?.(mb) }
-  const ramNote = ram < 3072 ? 'Low: the game may stutter' : ram > 8192 ? 'Very high: long pauses are more likely' : ram >= 4096 && ram <= 6144 ? 'Good for PvP' : 'Fine for most setups'
-
-  const items = !SHOW_NEWS ? [] : news.filter(x => x.type === 'release').slice(0, 2).concat(news.filter(x => x.type !== 'release').slice(0, 2))
-  const open = idn.access === 'premium' || idn.access === 'linked'
-  const now = useNow(open && !rewardStatus(rewards).ready)   // a one-second clock only while the reward timer is counting down
-  const rw = rewardStatus(rewards, Math.max(now, Date.now() - 1500))
-  const takeDaily = () => { const c = claimDaily(); if (c) toast(`Daily reward: +${c} coins`) }
   return (
     <div className="page home">
       <div className="homegrid fill">
@@ -156,73 +117,14 @@ export function Home(p: {
             </div>
           </div>
 
-          <div className="chips" ref={chipsRef}>
-            <button type="button" className={`chip shield${scan && scan.flagged > 0 ? ' warn' : ''}`} aria-label="Mod shield" onClick={p.onMods}>
-              <span className="chip-ico" aria-hidden="true">{scan && scan.flagged > 0 ? <ShieldAlert size={19} /> : <ShieldCheck size={19} />}</span>
-              <span className="chip-txt"><b>{!scan ? 'Mod shield is on' : scan.flagged > 0 ? `${scan.flagged} mod${scan.flagged === 1 ? '' : 's'} flagged` : 'No cheat clients found'}</b>
-                <small>{scan ? `${scan.jars} mod file${scan.jars === 1 ? '' : 's'} checked ${timeAgo(new Date(scan.at * 1000).toISOString())}` : 'Checked at start and before every launch'}</small></span>
-            </button>
-            {open
-              ? <div className={`chip daily${rw.ready ? ' ready' : ''}`} role="group" aria-label="Daily reward">
-                  <span className="chip-ico coin-ico" aria-hidden="true"><Coin size={24} /></span>
-                  <span className="chip-txt"><b>Daily reward</b><small>{rw.ready ? 'Ready to claim' : rw.streak > 0 ? `${rw.streak}-day streak` : 'Start a streak'}</small></span>
-                  <Btn v="primary" className="hd-btn" disabled={!rw.ready} aria-label={rw.ready ? `Claim ${rw.coins} coins` : undefined} onClick={takeDaily}>{rw.ready ? `Claim ${rw.coins}` : <><Clock size={13} /> Next in {fmtWait(rw.waitMs)}</>}</Btn>
-                </div>
-              : idn.access === 'locked'
-                ? <div className="chip lockcard" role="group" aria-label="Link Discord">
-                    <span className="chip-ico" aria-hidden="true"><Lock size={19} /></span>
-                    <span className="chip-txt"><b>Daily rewards</b><small>Link Discord to earn coins</small></span>
-                    <LinkButton account={p.account} />
-                  </div>
-                : null}
-            <div className="chipwrap">
-              <button type="button" className={`chip mem${pop === 'mem' ? ' on' : ''}`} aria-label="Game memory" aria-expanded={pop === 'mem'} onClick={() => setPop(pop === 'mem' ? null : 'mem')}>
-                <span className="chip-ico" aria-hidden="true"><MemoryStick size={19} /></span>
-                <span className="chip-txt"><b>{(ram / 1024).toFixed(ram % 1024 ? 1 : 0)} GB memory</b><small>{ramNote}</small></span>
-                <ChevronDown size={15} className="chev" aria-hidden="true" />
-              </button>
-              {pop === 'mem' && (
-                <div className="pop mem" role="dialog" aria-label="Game memory">
-                  <header><h2>Game memory</h2><b>{(ram / 1024).toFixed(ram % 1024 ? 1 : 0)} GB</b></header>
-                  <input type="range" aria-label="Game memory" min={2048} max={maxRam} step={512} value={Math.min(Math.max(ram, 2048), maxRam)} onChange={e => setRam(Number(e.target.value))} />
-                  <small>{ramNote}{ownRam ? ` · only for ${sel?.name}` : ' · all versions'}</small>
-                </div>)}
-            </div>
-            {sel && tune && (tune.items.length > 0 || tune.canUndo) && (
-              <div className="chipwrap">
-                <button type="button" className={`chip tune${pop === 'tune' ? ' on' : ''}`} aria-label="PvP tune-up" aria-expanded={pop === 'tune'} onClick={() => setPop(pop === 'tune' ? null : 'tune')}>
-                  <span className="chip-ico" aria-hidden="true"><Zap size={19} /></span>
-                  <span className="chip-txt"><b>PvP tune-up</b><small>{tune.items.length > 0 ? `${tune.items.length} setting${tune.items.length === 1 ? '' : 's'} to fix` : 'All set'}</small></span>
-                  <ChevronDown size={15} className="chev" aria-hidden="true" />
-                </button>
-                {pop === 'tune' && (
-                  <div className="pop tune" role="dialog" aria-label="PvP tune-up">
-                    <header><h2>PvP tune-up</h2>{tune.canUndo && <button type="button" className="nb ghost" onClick={() => tuneDo(() => window.api.options.undo(sel.id))}><Undo2 size={14} /> Undo</button>}</header>
-                    {tune.items.map(t => (
-                      <div key={t.key} className="tune-row">
-                        <div title={t.why}><b>{t.label}</b><small>{t.key === 'maxFps' ? `${t.current} fps → ${t.suggested === '260' ? 'unlimited' : t.suggested}` : `${t.current === 'true' ? 'on' : t.current === 'false' ? 'off' : t.current} → ${t.suggested === 'true' ? 'on' : t.suggested === 'false' ? 'off' : t.suggested}`}</small></div>
-                        <button type="button" className="nb" aria-label={`Fix ${t.label}`} onClick={() => tuneDo(() => window.api.options.apply(sel.id, t.key))}>Fix</button>
-                      </div>))}
-                    {tune.items.length === 0 && <small>All set. Your changes can be undone.</small>}
-                    {tuneErr && <small className="tune-err" role="alert">{tuneErr}</small>}
-                  </div>)}
-              </div>)}
-            {SHOW_NEWS && (
-              <button type="button" className="chip news" aria-label="Latest news" onClick={() => (items[0]?.type === 'release' ? p.onCreateVersion(items[0].version) : p.onNews())}>
-                <span className="chip-ico" aria-hidden="true"><Newspaper size={19} /></span>
-                <span className="chip-txt"><b>{items[0] ? items[0].title.replace(/^Minecraft:? (Java Edition )?/, '') : 'Latest news'}</b>
-                  <small>{items[0] ? `${items[0].type === 'release' ? 'Release' : 'Snapshot'} · ${timeAgo(items[0].date)}` : 'Nothing new right now'}</small></span>
-              </button>)}
-          </div>
-
-          <div className="spread sectionhead vhead"><h2>Your versions</h2>
+          <div className="spread sectionhead vhead"><h2>Last played</h2>
             <div className="actions">
               <Btn onClick={p.onAll}><Icon name="versions" /> Manage all versions</Btn>
               <Btn v="primary" onClick={p.onNew}><Icon name="plus" /> New version</Btn>
             </div>
           </div>
-          {others.length > 0
-            ? <div className="minis">{others.map(pr => {
+          {last
+            ? <div className="minis one">{[last].map(pr => {
               const st = p.states[pr.id]; const run = st?.stage === 'running'
               return (
                 <div key={pr.id} className={`mini${run ? ' live' : ''}`}>
@@ -234,7 +136,7 @@ export function Home(p: {
                   <button type="button" className="mini-play" disabled={isBusy(st) && !run} aria-label={run ? `Launch another instance of ${pr.name}` : `Play ${pr.name}`} title={run ? 'Launch another' : isBusy(st) ? 'Starting' : 'Play'} onClick={() => p.onLaunch(pr.id)}>{isBusy(st) && !run ? <span className="mini-pct">{st?.progress == null ? '…' : `${Math.round(st.progress * 100)}%`}</span> : <Play size={15} fill="currentColor" />}</button>
                 </div>)
             })}</div>
-            : <div className="minis-empty">Your other versions will show up here, with their own Play button.</div>}
+            : <div className="minis-empty">The version you play last will show up here.</div>}
         </div>
       </div>
       {editing && <CustomizeHome skinUrl={skin?.dataUrl} slim={n.slim === 'auto' ? !!skin?.slim : n.slim === 'slim'} loadout={equipped} onClose={() => setEditing(false)} />}
